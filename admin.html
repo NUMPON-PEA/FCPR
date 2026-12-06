@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin · ศูนย์รวมระบบงานไฟฟ้า</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero slim">
+  <div class="band">
+    <div class="wrap">
+      <div class="bar">
+        <div class="brand"><i><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></i>ระบบงานไฟฟ้า</div>
+        <div class="ctl">
+          <a class="btn" href="index.html">← กลับหน้าหลัก</a>
+          <div class="chip" id="chip" hidden><img id="avatar" alt="" referrerpolicy="no-referrer" hidden><span id="uname"></span></div>
+          <button class="btn" id="signout" hidden>ออกจากระบบ</button>
+        </div>
+      </div>
+      <h1>หน้า Admin</h1>
+      <p>จัดการการ์ดระบบ รายชื่อผู้ใช้ Gmail และการตั้งค่าล็อกอิน การบันทึกจะ commit ขึ้น GitHub โดยตรง</p>
+    </div>
+  </div>
+</header>
+
+<section class="band gate" id="sLoading"><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div><h2>กำลังตรวจสอบสิทธิ์…</h2><p id="loadMsg">รอสักครู่</p></div></section>
+<section class="band gate" id="sLogin" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+  <h2>ล็อกอินผู้ดูแล</h2><p>ล็อกอินด้วย Gmail ที่เป็น Admin เพื่อเข้าหน้านี้</p>
+  <div class="gbtn" id="gbtn"></div><p class="gerr" id="loginErr" role="alert"></p></div></section>
+<section class="band gate" id="sDenied" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+  <h2>ไม่มีสิทธิ์ Admin</h2><p>บัญชี <b id="deniedEmail"></b> ไม่ได้เป็นผู้ดูแล หน้านี้เปิดให้เฉพาะ Admin</p>
+  <div class="acts"><a class="btn go" href="index.html">กลับหน้าหลัก</a><button class="btn" id="signout2">เปลี่ยนบัญชี</button></div></div></section>
+
+<main class="band" id="adm" hidden><div class="wrap">
+
+  <div class="panel">
+    <div class="ph"><div><h2>เชื่อมต่อ GitHub</h2><p id="loginState">กำลังตรวจสอบ…</p></div></div>
+    <div class="acc">
+      <details><summary>วิธีสร้าง GitHub Token (ทำครั้งเดียว)</summary>
+        <ol>
+          <li>เปิด <code>github.com/settings/personal-access-tokens/new</code></li>
+          <li>ตั้งชื่อ เช่น <code>hub-admin</code> และเลือกวันหมดอายุ</li>
+          <li>Repository access เลือก <b>Only select repositories</b> แล้วเลือก repo ของเว็บนี้</li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li>
+          <li>กด Generate token แล้วคัดลอกมาวางด้านล่าง</li>
+        </ol>
+        <p>Token เก็บในหน่วยความจำของแท็บนี้เท่านั้น ปิดหรือรีเฟรชหน้าแล้วต้องวางใหม่ ไม่ถูกบันทึกลงเว็บหรือ repo</p>
+      </details>
+      <div class="tokenrow"><input id="token" type="password" placeholder="วาง GitHub Token ที่นี่" autocomplete="off" aria-label="GitHub Token"><button class="btn go" id="connect">เชื่อมต่อ</button></div>
+      <p class="msg" id="ghMsg" style="padding:0"></p>
+    </div>
+  </div>
+
+  <div id="editors" hidden style="display:grid;gap:26px">
+    <div class="panel">
+      <div class="ph"><div><h2>การ์ดระบบ</h2><p id="pState">ใส่ลิงก์ Web App ที่ลงท้ายด้วย /exec</p></div><div class="ra"><button class="btn sm" id="addCard">+ เพิ่มการ์ด</button><button class="btn sm go" id="saveP" disabled>บันทึกขึ้น GitHub</button></div></div>
+      <div id="cards"></div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><h2>ผู้ใช้ (Gmail)</h2><p id="uState">เก็บเป็นรหัสแฮช ไม่เก็บอีเมลจริงใน repo</p></div><button class="btn sm go" id="saveU" disabled>บันทึกขึ้น GitHub</button></div>
+      <div id="users"></div>
+      <div class="row"><div class="ed add">
+        <label>อีเมล Gmail<input id="uEmail" type="email" placeholder="name@gmail.com" autocomplete="off"></label>
+        <label>ชื่อเรียก<input id="uLabel" placeholder="เช่น ชื่อพนักงาน"></label>
+        <label>สิทธิ์<select id="uRole"><option value="user">ผู้ใช้ทั่วไป</option><option value="admin">ผู้ดูแล (Admin)</option></select></label>
+        <button class="btn sm" id="addUser">+ เพิ่ม</button>
+      </div></div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><div><h2>ตั้งค่าล็อกอิน Google</h2><p id="cState"></p></div><button class="btn sm go" id="saveC">บันทึกขึ้น GitHub</button></div>
+      <div class="acc">
+        <details><summary>วิธีสร้าง Google Client ID (ทำครั้งเดียว)</summary>
+          <ol>
+            <li>เปิด <code>console.cloud.google.com</code> สร้าง Project ใหม่</li>
+            <li>APIs &amp; Services → OAuth consent screen เลือก External ใส่ชื่อแอปกับอีเมล แล้วกด Publish app ให้เป็น In production</li>
+            <li>Credentials → Create credentials → OAuth client ID → Web application</li>
+            <li>Authorized JavaScript origins ใส่ <code id="origin"></code> (ไม่มี / ท้าย และไม่มี path)</li>
+            <li>คัดลอก Client ID ที่ลงท้าย <code>.apps.googleusercontent.com</code> มาวางด้านล่าง</li>
+          </ol>
+        </details>
+        <label>Google Client ID (เว้นว่าง = ปิดล็อกอิน)<input id="clientId" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></label>
+        <p class="warn" id="cWarn" hidden>ก่อนเปิดล็อกอิน ตรวจว่ามี Gmail ของคุณเป็น Admin ในรายชื่อผู้ใช้แล้ว ไม่งั้นจะเข้าหน้านี้ไม่ได้ (แก้ได้โดยลบ Client ID ออกจาก config.json บน GitHub)</p>
+      </div>
+    </div>
+  </div>
+</div></main>
+<footer>หน้า Admin · การเปลี่ยนแปลงใช้เวลาประมาณ 1 นาทีให้ GitHub Pages อัปเดต</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="hub.js"></script>
+<script>
+{
+const { $, esc, okUrl, say, sha256 } = Hub;
+const VIEWS = ["sLoading", "sLogin", "sDenied", "adm"];
+const show = v => VIEWS.forEach(x => { $(x).hidden = x !== v; });
+const API = "https://api.github.com";
+let token = null, repo = "NUMPON-PEA/FCPR", branch = "main", cfgDoc = {};
+const P = { list: [], sha: null, dirty: false }, U = { list: [], sha: null, dirty: false }, C = { sha: null };
+
+/* ---------- GitHub API ---------- */
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) } });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.message || String(r.status)); e.status = r.status; throw e; }
+  return r.json();
+}
+const dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), c => c.charCodeAt(0)));
+const enc = str => { let s = ""; new TextEncoder().encode(str).forEach(x => { s += String.fromCharCode(x); }); return btoa(s); };
+const readFile = async path => { const j = await gh(`/repos/${repo}/contents/${path}?ref=${branch}`); return { sha: j.sha, data: JSON.parse(dec(j.content)) }; };
+async function writeFile(path, obj, sha, message) {
+  const body = { message, content: enc(JSON.stringify(obj, null, 2) + "\n"), branch }; if (sha) body.sha = sha;
+  return (await gh(`/repos/${repo}/contents/${path}`, { method: "PUT", body: JSON.stringify(body) })).content.sha;
+}
+const errMsg = e => e.status === 401 ? "Token ไม่ถูกต้องหรือหมดอายุ"
+  : e.status === 403 || e.status === 404 ? "Token ไม่มีสิทธิ์กับ repo นี้ (ต้องเลือก repo และตั้ง Contents: Read and write)"
+  : e.status === 409 || e.status === 422 ? "ไฟล์ถูกแก้ที่อื่นไปแล้ว กด “เชื่อมต่อ” ใหม่เพื่อโหลดล่าสุด แล้วแก้อีกครั้ง"
+  : "เกิดข้อผิดพลาด: " + e.message;
+async function commit(path, obj, st, message, btn) {
+  btn.disabled = true;
+  let ok = false;
+  try { st.sha = await writeFile(path, obj, st.sha, message); st.dirty = false; ok = true; say("บันทึกขึ้น GitHub แล้ว รอ Pages อัปเดตประมาณ 1 นาที"); }
+  catch (e) { say(errMsg(e)); }
+  btn.disabled = false; refreshBtns(); return ok;
+}
+function refreshBtns() { $("saveP").disabled = !P.dirty; $("saveU").disabled = !U.dirty; $("pState").textContent = P.dirty ? "มีการแก้ไขที่ยังไม่ได้บันทึก" : "ใส่ลิงก์ Web App ที่ลงท้ายด้วย /exec"; $("uState").textContent = U.dirty ? "มีการแก้ไขที่ยังไม่ได้บันทึก" : "เก็บเป็นรหัสแฮช ไม่เก็บอีเมลจริงใน repo"; }
+window.addEventListener("beforeunload", e => { if (P.dirty || U.dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+/* ---------- cards ---------- */
+function renderCards() {
+  $("cards").innerHTML = P.list.length ? P.list.map((p, i) => `<div class="row" data-i="${i}"><div class="ed">
+    <label>ชื่อ<input data-f="name" value="${esc(p.name)}"></label>
+    <label>คำอธิบาย<input data-f="desc" value="${esc(p.desc)}" placeholder="ไม่ใส่ก็ได้"></label>
+    <label>ลิงก์ Web App<input data-f="url" value="${esc(p.url)}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></label>
+    <div class="ra"><button class="btn sm" data-a="up" ${i === 0 ? "disabled" : ""} aria-label="เลื่อนขึ้น">↑</button><button class="btn sm" data-a="down" ${i === P.list.length - 1 ? "disabled" : ""} aria-label="เลื่อนลง">↓</button><button class="btn sm danger" data-a="del">ลบ</button></div>
+  </div></div>`).join("") : '<div class="msg">ยังไม่มีการ์ด กด “+ เพิ่มการ์ด”</div>';
+}
+$("cards").addEventListener("input", e => { const f = e.target.dataset.f; if (!f) return; P.list[+e.target.closest(".row").dataset.i][f] = e.target.value; P.dirty = true; refreshBtns(); });
+$("cards").addEventListener("click", e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const i = +b.closest(".row").dataset.i, a = b.dataset.a;
+  if (a === "del") { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "ยืนยันลบ?"; return; } P.list.splice(i, 1); }
+  else { const j = a === "up" ? i - 1 : i + 1; if (j < 0 || j >= P.list.length) return; [P.list[i], P.list[j]] = [P.list[j], P.list[i]]; }
+  P.dirty = true; renderCards(); refreshBtns();
+});
+$("addCard").addEventListener("click", () => { P.list.push({ name: "ระบบใหม่", desc: "", url: "" }); P.dirty = true; renderCards(); refreshBtns(); });
+$("saveP").addEventListener("click", () => {
+  const bad = P.list.find(p => !String(p.name).trim() || (String(p.url).trim() && !okUrl(p.url)));
+  if (bad) return say("ตรวจชื่อและลิงก์ (ลิงก์ต้องขึ้นต้นด้วย https://)");
+  commit("projects.json", { projects: P.list.map(p => ({ name: p.name.trim(), desc: p.desc.trim(), url: p.url.trim() })) }, P, "Update projects from admin page", $("saveP"));
+});
+
+/* ---------- users ---------- */
+const adminCount = () => U.list.filter(u => u.role === "admin").length;
+function renderUsers() {
+  $("users").innerHTML = U.list.length ? U.list.map((u, i) => `<div class="row"><div class="ed u" data-i="${i}">
+    <label>ชื่อเรียก<input data-f="label" value="${esc(u.label)}"></label>
+    <label>สิทธิ์<select data-f="role"><option value="user" ${u.role === "user" ? "selected" : ""}>ผู้ใช้ทั่วไป</option><option value="admin" ${u.role === "admin" ? "selected" : ""}>ผู้ดูแล (Admin)</option></select></label>
+    <label>รหัสแฮช<input value="${esc(String(u.h).slice(0, 12))}…" readonly></label>
+    <div class="ra"><button class="btn sm danger" data-a="del">ลบ</button></div></div></div>`).join("") : '<div class="msg">ยังไม่มีผู้ใช้</div>';
+}
+$("users").addEventListener("input", e => { if (e.target.dataset.f !== "label") return; U.list[+e.target.closest(".ed").dataset.i].label = e.target.value; U.dirty = true; refreshBtns(); });
+$("users").addEventListener("change", e => {
+  if (e.target.dataset.f !== "role") return;
+  const u = U.list[+e.target.closest(".ed").dataset.i], old = u.role; u.role = e.target.value;
+  if (!adminCount()) { u.role = old; e.target.value = old; return say("ต้องมี Admin อย่างน้อย 1 คน"); }
+  U.dirty = true; refreshBtns();
+});
+$("users").addEventListener("click", e => {
+  const b = e.target.closest("[data-a=del]"); if (!b) return;
+  const i = +b.closest(".ed").dataset.i;
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "ยืนยันลบ?"; return; }
+  const gone = U.list[i]; U.list.splice(i, 1);
+  if (!adminCount()) { U.list.splice(i, 0, gone); return say("ต้องมี Admin อย่างน้อย 1 คน"); }
+  U.dirty = true; renderUsers(); refreshBtns();
+});
+$("addUser").addEventListener("click", async () => {
+  const em = $("uEmail").value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return say("อีเมลไม่ถูกต้อง");
+  const h = await sha256(em);
+  if (U.list.some(u => u.h === h)) return say("อีเมลนี้อยู่ในรายชื่อแล้ว");
+  U.list.push({ h, label: $("uLabel").value.trim() || "ผู้ใช้", role: $("uRole").value });
+  $("uEmail").value = ""; $("uLabel").value = ""; U.dirty = true; renderUsers(); refreshBtns();
+});
+$("saveU").addEventListener("click", () => {
+  if (!adminCount()) return say("ต้องมี Admin อย่างน้อย 1 คน");
+  commit("users.json", { users: U.list.map(u => ({ h: u.h, label: String(u.label).trim() || "ผู้ใช้", role: u.role })) }, U, "Update users from admin page", $("saveU"));
+});
+
+/* ---------- login config ---------- */
+$("clientId").addEventListener("input", () => { $("cWarn").hidden = !$("clientId").value.trim(); });
+$("saveC").addEventListener("click", async () => {
+  const id = $("clientId").value.trim();
+  if (id && !/^[\w-]+(\.[\w-]+)*\.apps\.googleusercontent\.com$/.test(id)) return say("Client ID ไม่ถูกต้อง ต้องลงท้าย .apps.googleusercontent.com");
+  if (id && !adminCount()) return say("ต้องมี Admin อย่างน้อย 1 คนก่อนเปิดล็อกอิน");
+  cfgDoc = { ...cfgDoc, googleClientId: id, repo, branch };
+  if (await commit("config.json", cfgDoc, C, id ? "Enable Google sign-in" : "Disable Google sign-in", $("saveC")))
+    $("cState").innerHTML = id ? '<i class="led"></i>ตั้งค่า Client ID แล้ว' : '<i class="led warn"></i>ล็อกอินปิดอยู่';
+});
+
+/* ---------- connect ---------- */
+$("connect").addEventListener("click", async () => {
+  const t = $("token").value.trim(); if (!t) return say("วาง GitHub Token ก่อน");
+  token = t; $("connect").disabled = true; $("ghMsg").textContent = "กำลังเชื่อมต่อ…";
+  try {
+    await gh(`/repos/${repo}`);
+    const [p, u, c] = await Promise.all([readFile("projects.json"), readFile("users.json").catch(() => ({ sha: null, data: {} })), readFile("config.json").catch(() => ({ sha: null, data: {} }))]);
+    P.list = (p.data.projects || []).map(x => ({ name: x.name || "", desc: x.desc || "", url: x.url || "" })); P.sha = p.sha; P.dirty = false;
+    U.list = (u.data.users || []).map(x => ({ h: x.h, label: x.label || "", role: x.role === "admin" ? "admin" : "user" })); U.sha = u.sha; U.dirty = false;
+    cfgDoc = c.data || {}; C.sha = c.sha;
+    $("clientId").value = cfgDoc.googleClientId || ""; $("cWarn").hidden = true;
+    $("cState").innerHTML = cfgDoc.googleClientId ? '<i class="led"></i>ตั้งค่า Client ID แล้ว' : '<i class="led warn"></i>ล็อกอินปิดอยู่';
+    $("token").value = ""; $("ghMsg").textContent = "เชื่อมต่อแล้ว · repo " + repo;
+    $("editors").hidden = false; renderCards(); renderUsers(); refreshBtns();
+  } catch (e) { token = null; $("ghMsg").textContent = errMsg(e); }
+  $("connect").disabled = false;
+});
+
+/* ---------- boot ---------- */
+$("signout").addEventListener("click", Hub.signOut); $("signout2").addEventListener("click", Hub.signOut);
+(async () => {
+  let g;
+  try { g = await Hub.gate({ onLogin: () => show("sLogin"), mount: $("gbtn"), onError: m => { show("sLogin"); $("loginErr").textContent = m; } }); }
+  catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
+  if (g.mode === "user") {
+    $("uname").textContent = g.user.name || g.user.email; $("chip").hidden = false; $("signout").hidden = false;
+    if (g.user.picture) { $("avatar").src = g.user.picture; $("avatar").hidden = false; }
+    if (g.role !== "admin") { $("deniedEmail").textContent = g.user.email; return show("sDenied"); }
+  }
+  repo = g.config.repo || repo; branch = g.config.branch || branch;
+  $("origin").textContent = location.origin;
+  $("loginState").innerHTML = g.mode === "open" ? '<i class="led warn"></i>ล็อกอินยังปิดอยู่ (ยังไม่ได้ใส่ Google Client ID) การแก้ไขยังต้องใช้ GitHub Token' : '<i class="led"></i>ล็อกอินเปิดอยู่ · เข้าได้เฉพาะ Admin';
+  show("adm");
+})();
+}
+</script>
+</body>
+</html>
