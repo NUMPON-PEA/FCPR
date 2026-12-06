@@ -83,3 +83,8 @@ code{font-size:14px;background:var(--soft);padding:1px 6px;border-radius:6px;ove
 
 footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);text-align:center}
 .toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:92vw;text-align:center}.toast.on{opacity:1}
+
+.ic .emo{font-size:26px;line-height:1}
+.ipick{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}.ipick button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--blue);display:grid;place-items:center;cursor:pointer;padding:0}.ipick button svg{width:22px;height:22px}.ipick button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}.ipick input{width:90px;min-height:40px}
+.pw{display:grid;gap:12px;padding:16px 20px;max-width:420px}.pw label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.gform{display:grid;gap:12px;margin-top:20px;text-align:left}.gform label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
