@@ -47,6 +47,10 @@ a{color:inherit}:focus-visible{outline:3px solid var(--spark);outline-offset:3px
 .gcard h2{font-size:28px}.gcard p{color:var(--mute);margin:10px 0 0}.gcard .acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .gcard .note{font-size:14px;margin-top:16px}.gbtn{display:flex;justify-content:center;margin-top:22px;min-height:44px}.gerr{color:var(--red);font-size:14px;margin-top:12px}
 
+.stack{display:grid;gap:12px;margin-top:22px}.btn.big{min-height:56px;font-size:17px;width:100%}
+.btn.spark{background:var(--spark);border-color:var(--spark);color:#0a1330}.btn.spark:hover{filter:brightness(1.05)}
+.gcard .statline{justify-content:center;margin:18px 0 0;font-size:14px;font-weight:600}
+
 /* cards */
 .statline{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 22px;font-weight:600;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px}

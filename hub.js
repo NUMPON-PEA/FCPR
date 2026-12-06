@@ -25,27 +25,33 @@ const Hub = (() => {
   });
   const signOut = () => { try { sessionStorage.removeItem(SK); } catch {} try { google.accounts.id.disableAutoSelect(); } catch {} location.reload(); };
 
-  /* o: { onLogin(), onError(msg), mount: element for the Google button }
-     resolves { mode: "open"|"user", user, role: "admin"|"user"|null, config, users } */
-  async function gate(o) {
+  /* config + user list; id = Google Client ID ("" = sign-in switched off) */
+  async function load() {
     const config = await getJSON("config.json").catch(() => ({}));
     const users = ((await getJSON("users.json").catch(() => ({}))).users) || [];
-    const id = String(config.googleClientId || "").trim();
+    return { config, users, id: String(config.googleClientId || "").trim() };
+  }
+  /* shows the Google button in `mount`; resolves with the signed-in user */
+  async function signIn(id, mount, onError) {
+    try { await loadGsi(); } catch { onError("โหลด Google Sign-In ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้"); return new Promise(() => {}); }
+    return new Promise(resolve => {
+      google.accounts.id.initialize({
+        client_id: id, auto_select: false,
+        callback: r => { const u = toUser(r.credential, id); if (!u) return onError("ล็อกอินไม่สำเร็จ ตรวจสอบ Client ID และบัญชี Gmail"); try { sessionStorage.setItem(SK, JSON.stringify(u)); } catch {} resolve(u); }
+      });
+      mount.innerHTML = "";
+      google.accounts.id.renderButton(mount, { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with", locale: "th", width: 260 });
+    });
+  }
+  const roleOf = async (user, users) => { const h = await sha256(user.email), me = users.find(u => u.h === h); return me ? me.role : null; };
+
+  /* o: { onLogin(), onError(msg), mount }; resolves { mode: "open"|"user", user, role: "admin"|"user"|null, config, users } */
+  async function gate(o) {
+    const { config, users, id } = await load();
     if (!id) return { mode: "open", user: null, role: null, config, users };
     let user = readSession(id);
-    if (!user) {
-      o.onLogin();
-      try { await loadGsi(); } catch { o.onError("โหลด Google Sign-In ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้านี้"); return new Promise(() => {}); }
-      user = await new Promise(resolve => {
-        google.accounts.id.initialize({
-          client_id: id, auto_select: false,
-          callback: r => { const u = toUser(r.credential, id); if (!u) return o.onError("ล็อกอินไม่สำเร็จ ตรวจสอบ Client ID และบัญชี Gmail"); try { sessionStorage.setItem(SK, JSON.stringify(u)); } catch {} resolve(u); }
-        });
-        google.accounts.id.renderButton(o.mount, { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with", locale: "th", width: 260 });
-      });
-    }
-    const h = await sha256(user.email), me = users.find(u => u.h === h);
-    return { mode: "user", user, role: me ? me.role : null, config, users };
+    if (!user) { o.onLogin(); user = await signIn(id, o.mount, o.onError); }
+    return { mode: "user", user, role: await roleOf(user, users), config, users };
   }
-  return { $, esc, okUrl, say, sha256, getJSON, gate, signOut };
+  return { $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
 })();
