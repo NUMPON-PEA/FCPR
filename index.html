@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ศูนย์รวมระบบงานไฟฟ้า</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident utility-control-room; one tap to a system
+   IDEA: a transmission line — towers, sagging wires, a pulse of current travelling along them
+   PICTURE: full-bleed tower scene closing the blue hero, wires carry a yellow pulse
+   COLOUR/TYPE: electric blue field, spark yellow accent, white cards, ink #0a1330; Kanit + IBM Plex Sans Thai
+   LAYOUT: hero (title, search, scene) / status line + card grid / footer */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#050b1f);--ink:light-dark(#0a1330,#eaf0ff);--mute:light-dark(#4a5679,#9fb0dd);--blue:light-dark(#0b4dff,#2f6bff);--hero:light-dark(#0b4dff,#0a2a9e);--spark:#ffd60a;--card:light-dark(#fff,#0c1736);--soft:light-dark(#eef2ff,#102050);--line:light-dark(#d5ddf5,#223468);--ok:light-dark(#0a8f4f,#3ddc84);--warn:light-dark(#b45f00,#ffb547)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-weight:700;line-height:1.15;text-wrap:balance;margin:0}
+a{color:inherit}:focus-visible{outline:3px solid var(--spark);outline-offset:3px}[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;font:600 15px "IBM Plex Sans Thai",sans-serif;text-decoration:none;cursor:pointer;border:1.5px solid var(--line);background:transparent;color:var(--ink);white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--blue)}.btn.go{background:var(--blue);border-color:var(--blue);color:#fff}.btn.go:hover{filter:brightness(1.1)}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 25%,transparent)}
+.led.warn{background:var(--warn);box-shadow:0 0 0 4px color-mix(in srgb,var(--warn) 25%,transparent)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--hero) radial-gradient(rgba(255,255,255,.14) 1.2px,transparent 1.5px) 0 0/22px 22px;color:#fff;padding-top:clamp(18px,3vw,32px)}
+.bar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font:700 18px Kanit,sans-serif}
+.brand i{width:38px;height:38px;border-radius:50%;background:var(--spark);display:grid;place-items:center}
+.brand svg{width:20px;height:20px;fill:#0a1330}
+.search{flex:1 1 220px;max-width:380px;position:relative}
+.search input{width:100%;font:16px "IBM Plex Sans Thai",sans-serif;padding:9px 16px 9px 42px;border:0;border-radius:999px;background:#fff;color:#0a1330;min-height:44px}
+.search svg{position:absolute;left:15px;top:50%;translate:0 -50%;width:18px;height:18px;color:#4a5679}
+.hero h1{font-size:clamp(34px,5.4vw,52px);margin-top:clamp(28px,5vw,56px)}
+.hero p{margin:10px 0 0;font-size:17px;max-width:52ch;opacity:.92}
+.scene{display:block;width:100%;height:clamp(220px,27vw,310px);margin-top:clamp(8px,2vw,24px)}
+.tw{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.wire{fill:none;stroke:rgba(255,255,255,.85);stroke-width:2}
+.pulse{fill:none;stroke:var(--spark);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:4 96;animation:flow 3.4s linear infinite}
+@keyframes flow{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+</style>
+<header class="hero">
+  <div class="band" style="padding-bottom:0">
+    <div class="wrap">
+      <div class="bar">
+        <div class="brand"><i><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></i>ระบบงานไฟฟ้า</div>
+        <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="ค้นหาระบบ…" aria-label="ค้นหาระบบ"></label>
+      </div>
+      <h1>ศูนย์รวมระบบงานไฟฟ้า</h1>
+      <p>เข้าถึงทุกระบบงานของทีมได้จากที่เดียว</p>
+    </div>
+  </div>
+  <svg class="scene" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><g id="tw" class="tw"><path d="M-34 0L-9 -170M34 0L9 -170M-27 -40H27M-21 -85H21M-15 -125H15M-34 0L28 -40M34 0L-28 -40M-28 -40L21 -85M28 -40L-21 -85M-21 -85L15 -125M21 -85L-15 -125M-9 -170L0 -190L9 -170M-70 -150H70M-52 -112H52M-70 -150v10M70 -150v10M-52 -112v10M52 -112v10"/></g></defs>
+    <g class="wire"><path d="M220 142Q375 206 530 142"/><path d="M670 142Q825 206 980 142"/><path d="M202 180Q375 250 548 180"/><path d="M652 180Q825 250 998 180"/><path d="M80 142Q30 160 -30 150"/><path d="M1120 142Q1170 160 1230 150"/><path d="M98 180Q40 200 -30 190"/><path d="M1102 180Q1160 200 1230 190"/></g>
+    <g>
+      <path class="pulse" pathLength="100" d="M220 142Q375 206 530 142"/>
+      <path class="pulse" pathLength="100" style="animation-delay:-1.1s" d="M670 142Q825 206 980 142"/>
+      <path class="pulse" pathLength="100" style="animation-delay:-2.2s" d="M202 180Q375 250 548 180"/>
+      <path class="pulse" pathLength="100" style="animation-delay:-.6s" d="M652 180Q825 250 998 180"/>
+    </g>
+    <use href="#tw" x="150" y="282"/><use href="#tw" x="600" y="282"/><use href="#tw" x="1050" y="282"/>
+    <circle cx="600" cy="46" r="26" fill="#ffd60a"/><path d="M603 30 591 49H599L597 62 609 42H601Z" fill="#0a1330"/>
+    <rect x="0" y="282" width="1200" height="18" fill="rgba(0,0,0,.25)"/>
+  </svg>
+</header>
+
+<style>
+.statline{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 22px;font-weight:600;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:18px}
+.card{display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:var(--blue);box-shadow:0 12px 28px -14px color-mix(in srgb,var(--blue) 60%,transparent)}
+.ct{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ic{width:48px;height:48px;border-radius:50%;background:var(--soft);color:var(--blue);display:grid;place-items:center}.ic svg{width:26px;height:26px}
+.st{font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:center}.st .led{margin-right:12px}
+.card h2{font-size:21px}.card p{margin:0;color:var(--mute);flex:1;min-height:1.6em}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts .go{flex:1}
+.empty{grid-column:1/-1;text-align:center;padding:44px 20px;color:var(--mute);border:1.5px dashed var(--line);border-radius:18px}
+footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}.toast.on{opacity:1}
+</style>
+<main class="band"><div class="wrap"><p class="statline" id="stat"></p><div class="grid" id="grid"><div class="empty">กำลังโหลดรายการระบบ…</div></div></div></main>
+<footer>ศูนย์รวมระบบงานไฟฟ้า · <a id="editLink" href="#" target="_blank" rel="noopener" hidden>แก้ไขรายการระบบ (เฉพาะเจ้าของ repo)</a></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okUrl = u => /^https:\/\//.test(String(u || "").trim());
+let tt; const say = m => { $("toast").textContent = m; $("toast").classList.add("on"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.remove("on"), 1800); };
+let items = [];
+const ICONS = ['<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>','<path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/>','<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/>','<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>','<path d="M2 12h4l3-7 4 14 3-7h6"/>'];
+const icon = i => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[i % ICONS.length]}</svg>`;
+
+function render(){
+  const ready = items.filter(p => okUrl(p.url)).length, k = $("q").value.trim().toLowerCase();
+  $("stat").innerHTML = `<span><i class="led"></i>พร้อมใช้งาน ${ready}</span><span><i class="led warn"></i>รอใส่ลิงก์ ${items.length - ready}</span>`;
+  const list = items.filter(p => !k || (String(p.name) + " " + String(p.desc || "")).toLowerCase().includes(k));
+  $("grid").innerHTML = list.length ? list.map(p => {
+    const has = okUrl(p.url);
+    return `<article class="card"><div class="ct"><div class="ic">${icon(items.indexOf(p))}</div><div class="st"><i class="led${has ? "" : " warn"}"></i>${has ? "พร้อมใช้งาน" : "รอใส่ลิงก์"}</div></div>
+      <h2>${esc(p.name)}</h2><p>${esc(p.desc || "")}</p>
+      <div class="acts"><a class="btn go" ${has ? `href="${esc(p.url)}" target="_blank" rel="noopener"` : 'aria-disabled="true"'}>${has ? "เปิดระบบ →" : "ยังไม่ได้ใส่ลิงก์"}</a>${has ? `<button class="btn" data-copy="${items.indexOf(p)}">คัดลอก</button>` : ""}</div></article>`;
+  }).join("") : `<div class="empty">${items.length ? "ไม่พบระบบที่ค้นหา" : "ยังไม่มีระบบ"}</div>`;
+}
+$("q").addEventListener("input", render);
+$("grid").addEventListener("click", async e => {
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(items[+b.dataset.copy].url); say("คัดลอกลิงก์แล้ว"); } catch { say("คัดลอกไม่สำเร็จ"); }
+});
+
+/* the edit link points at this site's own repo on GitHub; GitHub itself only lets people with write access commit */
+const m = location.hostname.match(/^([^.]+)\.github\.io$/);
+if (m) { const repo = location.pathname.split("/")[1] || location.hostname; $("editLink").href = `https://github.com/${m[1]}/${repo}/edit/main/projects.json`; $("editLink").hidden = false; }
+
+(async () => {
+  try {
+    const r = await fetch("projects.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error(r.status);
+    items = ((await r.json()).projects || []).filter(p => p && p.name);
+    render();
+  } catch { $("grid").innerHTML = '<div class="empty">โหลดรายการระบบไม่สำเร็จ (projects.json) ถ้าเปิดไฟล์จากเครื่องโดยตรง ให้เปิดผ่านเว็บเซิร์ฟเวอร์หรือ GitHub Pages แทน</div>'; }
+})();
+}
+</script>
+</body>
+</html>
