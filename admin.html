@@ -56,17 +56,17 @@
   </div>
 
   <div class="panel">
+    <div class="ph"><div><h2>การ์ดระบบ</h2><p id="pState">ใส่ลิงก์ Web App ที่ลงท้ายด้วย /exec</p></div><div class="ra"><button class="btn sm" id="addCard">+ เพิ่มการ์ด</button><button class="btn sm go" id="saveP" disabled>บันทึกขึ้น GitHub</button></div></div>
+    <div id="cards"></div>
+  </div>
+
+  <div class="panel">
     <div class="ph"><div><h2>โปรเจ็คใน Apps Script</h2><p id="drInfo">รายการจาก Google Drive ของคุณ</p></div><button class="btn sm" id="drReload">โหลดใหม่</button></div>
     <div id="drList"><div class="msg">กำลังโหลด…</div></div>
   </div>
 
 
   <div id="editors" hidden style="display:grid;gap:26px">
-    <div class="panel">
-      <div class="ph"><div><h2>การ์ดระบบ</h2><p id="pState">ใส่ลิงก์ Web App ที่ลงท้ายด้วย /exec</p></div><div class="ra"><button class="btn sm" id="addCard">+ เพิ่มการ์ด</button><button class="btn sm go" id="saveP" disabled>บันทึกขึ้น GitHub</button></div></div>
-      <div id="cards"></div>
-    </div>
-
     <div class="panel">
       <div class="ph"><div><h2>เปลี่ยนรหัสผ่าน Admin</h2><p>ชื่อผู้ใช้ปัจจุบัน: <b id="pwUser"></b></p></div></div>
       <form class="pw" id="pwForm" autocomplete="off">
@@ -146,6 +146,7 @@ async function commit(path, obj, st, message, btn) {
 function refreshBtns() { $("saveP").disabled = !P.dirty; $("saveU").disabled = !U.dirty; $("pState").textContent = P.dirty ? "มีการแก้ไขที่ยังไม่ได้บันทึก" : "ใส่ลิงก์ Web App ที่ลงท้ายด้วย /exec"; $("uState").textContent = U.dirty ? "มีการแก้ไขที่ยังไม่ได้บันทึก" : "เก็บเป็นรหัสแฮช ไม่เก็บอีเมลจริงใน repo"; }
 window.addEventListener("beforeunload", e => { if (P.dirty || U.dirty) { e.preventDefault(); e.returnValue = ""; } });
 
+const toList = a => (a || []).map(x => ({ name: x.name || "", desc: x.desc || "", url: x.url || "", icon: x.icon || "", fileId: x.fileId || "", editUrl: x.editUrl || "" }));
 /* ---------- cards ---------- */
 function renderCards() {
   $("cards").innerHTML = P.list.length ? P.list.map((p, i) => `<div class="row" data-i="${i}"><div class="ed">
@@ -168,6 +169,7 @@ $("cards").addEventListener("click", e => {
 });
 $("addCard").addEventListener("click", () => { P.list.push({ name: "ระบบใหม่", desc: "", url: "", icon: "" }); P.dirty = true; renderCards(); refreshBtns(); });
 $("saveP").addEventListener("click", () => {
+  if (!token) return say("วาง GitHub Token แล้วกด “เชื่อมต่อ” ก่อน จึงจะบันทึกขึ้น GitHub ได้");
   const bad = P.list.find(p => !String(p.name).trim() || (String(p.url).trim() && !okUrl(p.url)));
   if (bad) return say("ตรวจชื่อและลิงก์ (ลิงก์ต้องขึ้นต้นด้วย https://)");
   commit("projects.json", { projects: P.list.map(p => ({ name: p.name.trim(), desc: p.desc.trim(), url: p.url.trim(), icon: String(p.icon || "").trim(), ...(p.fileId ? { fileId: p.fileId, editUrl: p.editUrl || "" } : {}) })) }, P, "Update projects from admin page", $("saveP"));
@@ -181,7 +183,7 @@ function renderScripts() {
   const on = new Set(P.list.map(p => p.fileId).filter(Boolean));
   $("drInfo").textContent = `พบ ${SC.scripts.length} โปรเจ็ค · ข้อมูลล่าสุด ${SC.updated || "-"}`;
   $("drList").innerHTML = SC.scripts.map(f => `<div class="row dr" data-file="${esc(f.id)}"><div class="nm"><b>${esc(f.title)}</b><span>แก้ไขล่าสุด ${esc(f.modified || "")}</span></div>
-    ${on.has(f.id) ? '<span class="badge">✓ อยู่บนหน้าเว็บ</span>' : (token ? '<button class="btn sm go" data-add>+ เพิ่มลงหน้าเว็บ</button>' : '<span class="badge" style="color:var(--mute)">เชื่อมต่อ GitHub เพื่อเพิ่ม</span>')}
+    ${on.has(f.id) ? '<span class="badge">✓ อยู่บนหน้าเว็บ</span>' : '<button class="btn sm go" data-add>+ เพิ่มลงหน้าเว็บ</button>'}
     <a class="btn sm" href="${esc(f.editUrl)}" target="_blank" rel="noopener">แก้ใน Apps Script ↗</a></div>`).join("");
 }
 async function loadScripts() { try { SC = await Hub.getJSON("scripts.json"); } catch { SC = { error: "โหลด scripts.json ไม่สำเร็จ" }; } renderScripts(); }
@@ -248,7 +250,7 @@ $("connect").addEventListener("click", async () => {
     await gh(`/repos/${repo}`);
     const [p, u, c, au] = await Promise.all([readFile("projects.json"), readFile("users.json").catch(() => ({ sha: null, data: {} })), readFile("config.json").catch(() => ({ sha: null, data: {} })), readFile("auth.json").catch(() => ({ sha: null, data: null }))]);
     A.sha = au.sha;
-    P.list = (p.data.projects || []).map(x => ({ name: x.name || "", desc: x.desc || "", url: x.url || "", icon: x.icon || "", fileId: x.fileId || "", editUrl: x.editUrl || "" })); P.sha = p.sha; P.dirty = false;
+    if (!P.dirty) P.list = toList(p.data.projects); P.sha = p.sha;
     U.list = (u.data.users || []).map(x => ({ h: x.h, label: x.label || "", role: x.role === "admin" ? "admin" : "user" })); U.sha = u.sha; U.dirty = false;
     cfgDoc = c.data || {}; C.sha = c.sha;
     $("clientId").value = cfgDoc.googleClientId || ""; $("cWarn").hidden = true;
@@ -289,7 +291,8 @@ $("pwForm").addEventListener("submit", async e => {
 (async () => {
   try { AUTH = await Hub.getJSON("auth.json"); const g = await Hub.load(); repo = g.config.repo || repo; branch = g.config.branch || branch; $("clientId").value = ""; $("origin").textContent = location.origin; $("loginState").innerHTML = '<i class="led"></i>เข้าสู่ระบบ Admin แล้ว · การแก้ไขต้องใช้ GitHub Token'; }
   catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
-  loadScripts();
+  try { P.list = toList((await Hub.getJSON("projects.json")).projects); } catch {}
+  renderCards(); refreshBtns(); loadScripts();
   if (sessionOk()) enter(); else show("sLogin");
 })();
 }
