@@ -55,6 +55,12 @@
     </div>
   </div>
 
+  <div class="panel">
+    <div class="ph"><div><h2>โปรเจ็คใน Apps Script</h2><p id="drInfo">รายการจาก Google Drive ของคุณ</p></div><button class="btn sm" id="drReload">โหลดใหม่</button></div>
+    <div id="drList"><div class="msg">กำลังโหลด…</div></div>
+  </div>
+
+
   <div id="editors" hidden style="display:grid;gap:26px">
     <div class="panel">
       <div class="ph"><div><h2>การ์ดระบบ</h2><p id="pState">ใส่ลิงก์ Web App ที่ลงท้ายด้วย /exec</p></div><div class="ra"><button class="btn sm" id="addCard">+ เพิ่มการ์ด</button><button class="btn sm go" id="saveP" disabled>บันทึกขึ้น GitHub</button></div></div>
@@ -147,7 +153,7 @@ function renderCards() {
     <label>คำอธิบาย<input data-f="desc" value="${esc(p.desc)}" placeholder="ไม่ใส่ก็ได้"></label>
     <label>ลิงก์ Web App<input data-f="url" value="${esc(p.url)}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></label>
     <div class="ipick" role="group" aria-label="ไอคอน">${Hub.ICON_KEYS.map(k => `<button type="button" data-ic="${k}" aria-pressed="${p.icon === k}" aria-label="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${Hub.ICONS[k]}</svg></button>`).join("")}<input data-f="icon" value="${Hub.ICONS[p.icon] ? "" : esc(p.icon)}" placeholder="หรืออีโมจิ 🔌" maxlength="4" aria-label="อีโมจิไอคอน"></div>
-    <div class="ra"><button class="btn sm" data-a="up" ${i === 0 ? "disabled" : ""} aria-label="เลื่อนขึ้น">↑</button><button class="btn sm" data-a="down" ${i === P.list.length - 1 ? "disabled" : ""} aria-label="เลื่อนลง">↓</button><button class="btn sm danger" data-a="del">ลบ</button></div>
+    <div class="ra"><button class="btn sm" data-a="up" ${i === 0 ? "disabled" : ""} aria-label="เลื่อนขึ้น">↑</button><button class="btn sm" data-a="down" ${i === P.list.length - 1 ? "disabled" : ""} aria-label="เลื่อนลง">↓</button><button class="btn sm danger" data-a="del">ลบ</button>${/^https:\/\//.test(p.editUrl) ? `<a class="btn sm" href="${esc(p.editUrl)}" target="_blank" rel="noopener">แก้ใน Apps Script ↗</a>` : ""}</div>
   </div></div>`).join("") : '<div class="msg">ยังไม่มีการ์ด กด “+ เพิ่มการ์ด”</div>';
 }
 $("cards").addEventListener("input", e => { const f = e.target.dataset.f; if (!f) return; P.list[+e.target.closest(".row").dataset.i][f] = e.target.value; if (f === "icon") e.target.closest(".ipick").querySelectorAll("[data-ic]").forEach(b => { b.setAttribute("aria-pressed", "false"); }); P.dirty = true; refreshBtns(); });
@@ -158,13 +164,32 @@ $("cards").addEventListener("click", e => {
   const i = +b.closest(".row").dataset.i, a = b.dataset.a;
   if (a === "del") { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "ยืนยันลบ?"; return; } P.list.splice(i, 1); }
   else { const j = a === "up" ? i - 1 : i + 1; if (j < 0 || j >= P.list.length) return; [P.list[i], P.list[j]] = [P.list[j], P.list[i]]; }
-  P.dirty = true; renderCards(); refreshBtns();
+  P.dirty = true; renderCards(); renderScripts(); refreshBtns();
 });
 $("addCard").addEventListener("click", () => { P.list.push({ name: "ระบบใหม่", desc: "", url: "", icon: "" }); P.dirty = true; renderCards(); refreshBtns(); });
 $("saveP").addEventListener("click", () => {
   const bad = P.list.find(p => !String(p.name).trim() || (String(p.url).trim() && !okUrl(p.url)));
   if (bad) return say("ตรวจชื่อและลิงก์ (ลิงก์ต้องขึ้นต้นด้วย https://)");
-  commit("projects.json", { projects: P.list.map(p => ({ name: p.name.trim(), desc: p.desc.trim(), url: p.url.trim(), icon: String(p.icon || "").trim() })) }, P, "Update projects from admin page", $("saveP"));
+  commit("projects.json", { projects: P.list.map(p => ({ name: p.name.trim(), desc: p.desc.trim(), url: p.url.trim(), icon: String(p.icon || "").trim(), ...(p.fileId ? { fileId: p.fileId, editUrl: p.editUrl || "" } : {}) })) }, P, "Update projects from admin page", $("saveP"));
+});
+
+/* ---------- Apps Script list ---------- */
+let SC = null;
+function renderScripts() {
+  if (!SC) return;
+  if (SC.error) { $("drList").innerHTML = `<div class="msg">${esc(SC.error)}</div>`; return; }
+  const on = new Set(P.list.map(p => p.fileId).filter(Boolean));
+  $("drInfo").textContent = `พบ ${SC.scripts.length} โปรเจ็ค · ข้อมูลล่าสุด ${SC.updated || "-"}`;
+  $("drList").innerHTML = SC.scripts.map(f => `<div class="row dr" data-file="${esc(f.id)}"><div class="nm"><b>${esc(f.title)}</b><span>แก้ไขล่าสุด ${esc(f.modified || "")}</span></div>
+    ${on.has(f.id) ? '<span class="badge">✓ อยู่บนหน้าเว็บ</span>' : (token ? '<button class="btn sm go" data-add>+ เพิ่มลงหน้าเว็บ</button>' : '<span class="badge" style="color:var(--mute)">เชื่อมต่อ GitHub เพื่อเพิ่ม</span>')}
+    <a class="btn sm" href="${esc(f.editUrl)}" target="_blank" rel="noopener">แก้ใน Apps Script ↗</a></div>`).join("");
+}
+async function loadScripts() { try { SC = await Hub.getJSON("scripts.json"); } catch { SC = { error: "โหลด scripts.json ไม่สำเร็จ" }; } renderScripts(); }
+$("drReload").addEventListener("click", loadScripts);
+$("drList").addEventListener("click", e => {
+  if (!e.target.closest("[data-add]")) return;
+  const f = SC.scripts.find(x => x.id === e.target.closest("[data-file]").dataset.file);
+  P.list.push({ name: f.title, desc: "", url: "", icon: "", fileId: f.id, editUrl: f.editUrl }); P.dirty = true; renderCards(); renderScripts(); refreshBtns(); say("เพิ่มการ์ดแล้ว ใส่ลิงก์ Web App แล้วกดบันทึกขึ้น GitHub");
 });
 
 /* ---------- users ---------- */
@@ -223,13 +248,13 @@ $("connect").addEventListener("click", async () => {
     await gh(`/repos/${repo}`);
     const [p, u, c, au] = await Promise.all([readFile("projects.json"), readFile("users.json").catch(() => ({ sha: null, data: {} })), readFile("config.json").catch(() => ({ sha: null, data: {} })), readFile("auth.json").catch(() => ({ sha: null, data: null }))]);
     A.sha = au.sha;
-    P.list = (p.data.projects || []).map(x => ({ name: x.name || "", desc: x.desc || "", url: x.url || "", icon: x.icon || "" })); P.sha = p.sha; P.dirty = false;
+    P.list = (p.data.projects || []).map(x => ({ name: x.name || "", desc: x.desc || "", url: x.url || "", icon: x.icon || "", fileId: x.fileId || "", editUrl: x.editUrl || "" })); P.sha = p.sha; P.dirty = false;
     U.list = (u.data.users || []).map(x => ({ h: x.h, label: x.label || "", role: x.role === "admin" ? "admin" : "user" })); U.sha = u.sha; U.dirty = false;
     cfgDoc = c.data || {}; C.sha = c.sha;
     $("clientId").value = cfgDoc.googleClientId || ""; $("cWarn").hidden = true;
     $("cState").innerHTML = cfgDoc.googleClientId ? '<i class="led"></i>ตั้งค่า Client ID แล้ว' : '<i class="led warn"></i>ล็อกอินปิดอยู่';
     $("token").value = ""; $("ghMsg").textContent = "เชื่อมต่อแล้ว · repo " + repo;
-    $("editors").hidden = false; renderCards(); renderUsers(); refreshBtns();
+    $("editors").hidden = false; renderCards(); renderUsers(); refreshBtns(); renderScripts();
   } catch (e) { token = null; $("ghMsg").textContent = errMsg(e); }
   $("connect").disabled = false;
 });
@@ -264,6 +289,7 @@ $("pwForm").addEventListener("submit", async e => {
 (async () => {
   try { AUTH = await Hub.getJSON("auth.json"); const g = await Hub.load(); repo = g.config.repo || repo; branch = g.config.branch || branch; $("clientId").value = ""; $("origin").textContent = location.origin; $("loginState").innerHTML = '<i class="led"></i>เข้าสู่ระบบ Admin แล้ว · การแก้ไขต้องใช้ GitHub Token'; }
   catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
+  loadScripts();
   if (sessionOk()) enter(); else show("sLogin");
 })();
 }
