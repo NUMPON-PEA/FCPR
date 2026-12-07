@@ -4,6 +4,11 @@
       "h": "e2fb767c592d68a62e7d386177620d229b868da8d10d5c03279be58e9c85274b",
       "label": "เจ้าของ",
       "role": "admin"
+    },
+    {
+      "h": "4f7dd18d0f3d9c3618d8d4170c2d040d6ea841c4f4d3329034aa9d0b5b6fd38e",
+      "label": "ผู้ใช้",
+      "role": "user"
     }
   ]
 }
