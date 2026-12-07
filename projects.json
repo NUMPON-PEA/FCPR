@@ -39,6 +39,12 @@
       "icon": "doc",
       "fileId": "1h6V5MWN05_V4zMZnvMLUTJ4CBlSNtXX2W8kMvTSbqIpwyCMZW4rTBcsH",
       "editUrl": "https://script.google.com/d/1h6V5MWN05_V4zMZnvMLUTJ4CBlSNtXX2W8kMvTSbqIpwyCMZW4rTBcsH/edit"
+    },
+    {
+      "name": "ตรวจนับมิเตอร์",
+      "desc": "ตรวจนับมิเตอร์",
+      "url": "https://numpon-pea.github.io/PEA2/",
+      "icon": "phone"
     }
   ]
 }
