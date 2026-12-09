@@ -32,6 +32,12 @@ const Hub = (() => {
     const key = ICONS[k] ? k : (!k ? ICON_KEYS[i % 5] : null);
     return key ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[key]}</svg>` : `<span class="emo">${esc(String(k).slice(0, 4))}</span>`;
   };
+  /* Apps Script backend: POST text/plain (no CORS preflight) */
+  async function api(url, body) {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  }
   /* config + user list; id = Google Client ID ("" = sign-in switched off) */
   async function load() {
     const config = await getJSON("config.json").catch(() => ({}));
@@ -60,5 +66,5 @@ const Hub = (() => {
     if (!user) { o.onLogin(); user = await signIn(id, o.mount, o.onError); }
     return { mode: "user", user, role: await roleOf(user, users), config, users };
   }
-  return { ICONS, ICON_KEYS, icon, $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
+  return { api, ICONS, ICON_KEYS, icon, $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
 })();

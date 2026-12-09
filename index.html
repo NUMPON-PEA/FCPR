@@ -18,7 +18,7 @@
           <label class="search" id="searchBox" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="ค้นหาระบบ…" aria-label="ค้นหาระบบ"></label>
           <button class="btn" id="toLanding" hidden>← หน้าแรก</button>
           <a class="btn spark" id="toAdmin" href="admin.html" hidden>หน้า Admin</a>
-          <div class="chip" id="chip" hidden><img id="avatar" alt="" referrerpolicy="no-referrer" hidden><span id="uname"></span></div>
+          <div class="chip" id="chip" hidden><span id="uname"></span></div>
           <button class="btn" id="signout" hidden>ออกจากระบบ</button>
         </div>
       </div>
@@ -54,17 +54,24 @@
 </div></section>
 
 <section class="band gate" id="sLogin" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
-  <h2 id="loginTitle">เข้าสู่ระบบด้วย Gmail</h2><p id="loginText">ล็อกอินด้วยบัญชี Gmail ที่ได้รับสิทธิ์</p>
-  <div class="gbtn" id="gbtn"></div><p class="gerr" id="loginErr" role="alert"></p>
+  <h2>เข้าสู่ระบบ</h2><p>กรอกรหัสพนักงานของคุณ</p>
+  <form class="gform" id="loginForm"><label>รหัสพนักงาน<input id="fId" autocomplete="off" autocapitalize="characters" inputmode="text" required></label>
+  <button class="btn go big" type="submit" id="loginBtn">เข้าสู่ระบบ</button></form><p class="gerr" id="loginErr" role="alert"></p>
   <div class="acts"><button class="btn" data-back>← กลับ</button></div></div></section>
 
-<section class="band gate" id="sSetup" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
-  <h2>ยังไม่ได้เชื่อมต่อ Gmail</h2><p>การล็อกอินด้วย Gmail ต้องมี Google Client ID ก่อน ซึ่งตั้งค่าได้ที่หน้า Admin (ใช้ GitHub Token เข้า) ในหน้านั้นมีขั้นตอนสร้าง Client ID อธิบายไว้ครบ</p>
-  <div class="acts"><a class="btn go" href="admin.html">ไปหน้า Admin →</a><button class="btn" data-back>← กลับ</button></div></div></section>
+<section class="band gate" id="sReg" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+  <h2>ลงทะเบียนครั้งแรก</h2><p>ไม่พบรหัส <b id="regId"></b> ในระบบ กรอกข้อมูลเพื่อสร้างบัญชี</p>
+  <form class="gform" id="regForm">
+    <label>ชื่อ<input id="rName" autocomplete="given-name" required maxlength="60"></label>
+    <label>นามสกุล<input id="rSurname" autocomplete="family-name" required maxlength="60"></label>
+    <label>ตำแหน่ง<input id="rPos" required maxlength="80"></label>
+    <button class="btn go big" type="submit" id="regBtn">ลงทะเบียนและเข้าใช้งาน</button></form><p class="gerr" id="regErr" role="alert"></p>
+  <p class="note">หลังลงทะเบียน ผู้ดูแลจะกำหนดว่าคุณเข้าระบบใดได้บ้าง</p>
+  <div class="acts"><button class="btn" id="regBack">← แก้รหัส</button></div></div></section>
 
-<section class="band gate" id="sDenied" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
-  <h2 id="deniedTitle">ยังไม่มีสิทธิ์เข้าใช้</h2><p>บัญชี <b id="deniedEmail"></b> <span id="deniedText"></span></p>
-  <div class="acts"><button class="btn go" id="deniedGo" hidden>เข้าใช้งานระบบ</button><button class="btn" id="signout2">เปลี่ยนบัญชี</button><button class="btn" data-back>← หน้าแรก</button></div></div></section>
+<section class="band gate" id="sSetup" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+  <h2>ยังไม่ได้เชื่อมต่อฐานข้อมูล</h2><p>ผู้ดูแลต้องติดตั้ง Apps Script และใส่ลิงก์ API ในหน้า Admin ก่อน จึงจะล็อกอินด้วยรหัสพนักงานได้</p>
+  <div class="acts"><a class="btn go" href="admin.html">ไปหน้า Admin →</a><button class="btn" data-back>← กลับ</button></div></div></section>
 
 <main class="band" id="home" hidden><div class="wrap"><p class="statline" id="stat"></p><div class="grid" id="grid"></div></div></main>
 <footer>ศูนย์รวมระบบงานไฟฟ้า</footer>
@@ -74,73 +81,72 @@
 <script>
 {
 const { $, esc, okUrl, say } = Hub;
-let items = [], loaded = false, S = { config: {}, users: [], id: "" }, who = null, role = null;
-const VIEWS = ["sLoading", "sLanding", "sLogin", "sSetup", "sDenied", "home"];
+const KEY = "hub.emp";
+let items = [], S = { config: {}, api: "" }, who = null, loaded = false;
+const VIEWS = ["sLoading", "sLanding", "sLogin", "sReg", "sSetup", "home"];
 function show(v) {
   VIEWS.forEach(x => { $(x).hidden = x !== v; });
   const inHome = v === "home";
-  $("searchBox").hidden = !inHome; $("toLanding").hidden = !inHome; $("toAdmin").hidden = !(inHome && role === "admin");
+  $("searchBox").hidden = !inHome; $("toLanding").hidden = !inHome; $("toAdmin").hidden = true;
   $("chip").hidden = !who; $("signout").hidden = !who;
 }
-
-function render(){
+function render() {
   const ready = items.filter(p => okUrl(p.url)).length, k = $("q").value.trim().toLowerCase();
   $("stat").innerHTML = `<span><i class="led"></i>พร้อมใช้งาน ${ready}</span><span><i class="led warn"></i>รอใส่ลิงก์ ${items.length - ready}</span>`;
   const list = items.filter(p => !k || (String(p.name) + " " + String(p.desc || "")).toLowerCase().includes(k));
-  $("grid").innerHTML = list.length ? list.map(p => {
-    const has = okUrl(p.url), n = items.indexOf(p);
+  $("grid").innerHTML = list.length ? list.map((p, n) => {
+    const has = okUrl(p.url);
     return `<article class="card"><div class="ct"><div class="ic">${Hub.icon(p.icon, n)}</div><div class="st"><i class="led${has ? "" : " warn"}"></i>${has ? "พร้อมใช้งาน" : "รอใส่ลิงก์"}</div></div>
       <h2>${esc(p.name)}</h2><p>${esc(p.desc || "")}</p>
-      <div class="acts2"><a class="btn go" ${has ? `href="${esc(p.url)}" target="_blank" rel="noopener"` : 'aria-disabled="true"'}>${has ? "เปิดระบบ →" : "ยังไม่ได้ใส่ลิงก์"}</a>${has ? `<button class="btn" data-copy="${n}">คัดลอก</button>` : ""}</div></article>`;
-  }).join("") : `<div class="empty">${items.length ? "ไม่พบระบบที่ค้นหา" : "ยังไม่มีระบบ"}</div>`;
+      <div class="acts2"><a class="btn go" ${has ? `href="${esc(p.url)}" target="_blank" rel="noopener"` : 'aria-disabled="true"'}>${has ? "เปิดระบบ →" : "ยังไม่ได้ใส่ลิงก์"}</a>${has ? `<button class="btn" data-copy="${esc(p.id)}">คัดลอก</button>` : ""}</div></article>`;
+  }).join("") : `<div class="empty">${items.length ? "ไม่พบระบบที่ค้นหา" : "ยังไม่ได้รับสิทธิ์เข้าระบบใด — แจ้งผู้ดูแลเพื่อขอสิทธิ์"}</div>`;
 }
 $("q").addEventListener("input", render);
 $("grid").addEventListener("click", async e => {
   const b = e.target.closest("[data-copy]"); if (!b) return;
-  try { await navigator.clipboard.writeText(items[+b.dataset.copy].url); say("คัดลอกลิงก์แล้ว"); } catch { say("คัดลอกไม่สำเร็จ"); }
+  try { await navigator.clipboard.writeText(items.find(x => x.id === b.dataset.copy).url); say("คัดลอกลิงก์แล้ว"); } catch { say("คัดลอกไม่สำเร็จ"); }
 });
+const ERR = { not_found: "ไม่พบรหัสพนักงาน", blocked: "บัญชีนี้ถูกระงับ ติดต่อผู้ดูแล", empty_id: "กรอกรหัสพนักงาน", bad_id: "รหัสใช้ได้เฉพาะ A-Z และตัวเลข 3-20 ตัว", missing_fields: "กรอกข้อมูลให้ครบ", exists: "รหัสนี้ลงทะเบียนแล้ว" };
+const errText = e => ERR[e] || "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง";
 
-async function showHome() {
-  if (!loaded) {
-    try { items = ((await Hub.getJSON("projects.json")).projects || []).filter(p => p && p.name); loaded = true; }
-    catch { $("grid").innerHTML = '<div class="empty">โหลดรายการระบบไม่สำเร็จ (projects.json)</div>'; }
-  }
+function enterHome(res) {
+  who = res.employee; items = res.links || [];
+  $("uname").textContent = who.name + " " + who.surname + (who.role === "admin" ? " (Admin)" : "");
+  try { sessionStorage.setItem(KEY, who.id); } catch {}
   show("home"); render();
 }
-function setWho(u) {
-  who = u; $("uname").textContent = u.name || u.email;
-  if (u.picture) { $("avatar").src = u.picture; $("avatar").hidden = false; }
-}
-async function afterAuth(u, intent) {
-  setWho(u); role = await Hub.roleOf(u, S.users);
-  if (role && (intent === "user" || role === "admin")) { if (intent === "admin") { location.href = "admin.html"; return; } return showHome(); }
-  $("deniedEmail").textContent = u.email;
-  $("deniedTitle").textContent = role ? "ไม่มีสิทธิ์ Admin" : "ยังไม่มีสิทธิ์เข้าใช้";
-  $("deniedText").textContent = role ? "ไม่ได้เป็นผู้ดูแล หน้า Admin เปิดให้เฉพาะ Admin" : "ยังไม่อยู่ในรายชื่อผู้ใช้ ส่งอีเมล Gmail นี้ให้ผู้ดูแลเพื่อขอสิทธิ์ หรือเปลี่ยนไปใช้บัญชีอื่น";
-  $("deniedGo").hidden = !role; show("sDenied");
-}
-async function enter(intent) {
-  if (!S.id) return intent === "admin" ? show("sSetup") : showHome();
-  let u = Hub.session(S.id);
-  if (!u) {
-    $("loginTitle").textContent = intent === "admin" ? "เข้าสู่ระบบ Admin" : "เข้าสู่ระบบด้วย Gmail";
-    $("loginText").textContent = intent === "admin" ? "ล็อกอินด้วย Gmail ที่เป็นผู้ดูแล" : "ล็อกอินด้วยบัญชี Gmail ที่ได้รับสิทธิ์";
-    $("loginErr").textContent = ""; show("sLogin");
-    u = await Hub.signIn(S.id, $("gbtn"), m => { $("loginErr").textContent = m; });
-  }
-  afterAuth(u, intent);
-}
-$("btnUser").addEventListener("click", () => enter("user"));
+let pendingId = "";
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("loginErr").textContent = ""; const id = $("fId").value.trim().toUpperCase(); if (!id) return;
+  $("loginBtn").disabled = true;
+  try {
+    const r = await Hub.api(S.api, { action: "login", id });
+    if (r.ok) enterHome(r);
+    else if (r.error === "not_found") { pendingId = id; $("regId").textContent = id; $("regErr").textContent = ""; show("sReg"); }
+    else $("loginErr").textContent = errText(r.error);
+  } catch { $("loginErr").textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"; }
+  $("loginBtn").disabled = false;
+});
+$("regForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("regErr").textContent = ""; $("regBtn").disabled = true;
+  try {
+    const r = await Hub.api(S.api, { action: "register", id: pendingId, name: $("rName").value, surname: $("rSurname").value, position: $("rPos").value });
+    if (r.ok) enterHome(r); else $("regErr").textContent = errText(r.error);
+  } catch { $("regErr").textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง"; }
+  $("regBtn").disabled = false;
+});
+$("regBack").addEventListener("click", () => show("sLogin"));
+$("btnUser").addEventListener("click", () => { if (!S.api) return show("sSetup"); $("loginErr").textContent = ""; show("sLogin"); $("fId").focus(); });
 $("btnAdmin").addEventListener("click", () => { location.href = "admin.html"; });
-$("deniedGo").addEventListener("click", () => { role = "user"; showHome(); });
 $("toLanding").addEventListener("click", () => show("sLanding"));
 document.addEventListener("click", e => { if (e.target.closest("[data-back]")) show("sLanding"); });
-$("signout").addEventListener("click", Hub.signOut); $("signout2").addEventListener("click", Hub.signOut);
+$("signout").addEventListener("click", () => { try { sessionStorage.removeItem(KEY); } catch {} location.reload(); });
 
 (async () => {
-  try { S = await Hub.load(); } catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
-  $("loginStat").innerHTML = S.id ? '<span><i class="led"></i>ล็อกอิน Gmail เปิดใช้งาน</span>' : '<span><i class="led warn"></i>ล็อกอิน Gmail ยังไม่ได้ตั้งค่า</span>';
-  const u = S.id && Hub.session(S.id); if (u) setWho(u);
+  try { S.config = await Hub.getJSON("config.json"); S.api = String(S.config.apiUrl || "").trim(); } catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
+  $("loginStat").innerHTML = S.api ? '<span><i class="led"></i>ฐานข้อมูลพนักงานเชื่อมต่อแล้ว</span>' : '<span><i class="led warn"></i>ยังไม่ได้เชื่อมต่อฐานข้อมูล</span>';
+  let id = ""; try { id = sessionStorage.getItem(KEY) || ""; } catch {}
+  if (S.api && id) { try { const r = await Hub.api(S.api, { action: "login", id }); if (r.ok) return enterHome(r); } catch {} }
   show("sLanding");
 })();
 }
