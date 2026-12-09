@@ -85,6 +85,13 @@
   </div>
 
   <div class="panel">
+    <div class="ph"><div><h2>ประวัติการเข้าใช้งาน</h2><p id="hState">เข้าสู่ระบบ ออกจากระบบ และการเปิดแต่ละระบบ</p></div><button class="btn sm" id="hReload">โหลดใหม่</button></div>
+    <div class="hf"><label>รหัสพนักงาน<input id="hId" placeholder="ทั้งหมด" autocomplete="off"></label>
+      <label>เหตุการณ์<select id="hEv"><option value="">ทั้งหมด</option><option>เข้าสู่ระบบ</option><option>ออกจากระบบ</option><option>เปิดระบบ</option><option>ลงทะเบียน</option></select></label></div>
+    <div class="tw"><table class="ht"><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>เหตุการณ์</th><th>ระบบที่ใช้</th></tr></thead><tbody id="hBody"><tr><td colspan="5" class="msg">ยังไม่ได้เชื่อมต่อฐานข้อมูล</td></tr></tbody></table></div>
+  </div>
+
+  <div class="panel">
     <div class="ph"><div><h2>โปรเจ็คใน Apps Script</h2><p id="drInfo">รายการจาก Google Drive ของคุณ</p></div><button class="btn sm" id="drReload">โหลดใหม่</button></div>
     <div id="drList"><div class="msg">กำลังโหลด…</div></div>
   </div>
@@ -240,6 +247,20 @@ $("emps").addEventListener("click", async e => {
   } catch (err) { say(apiErr(err)); b.disabled = false; }
 });
 
+/* ---------- history ---------- */
+async function loadHistory() {
+  if (!apiUrl) return;
+  $("hState").textContent = "กำลังโหลด…";
+  try {
+    const r = await call("history", { limit: 300, filterId: $("hId").value.trim(), event: $("hEv").value });
+    $("hState").textContent = `ล่าสุด ${r.rows.length} รายการ`;
+    $("hBody").innerHTML = r.rows.length ? r.rows.map(x => `<tr><td>${esc(x.time)}</td><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join("") : '<tr><td colspan="5" class="msg">ยังไม่มีประวัติ</td></tr>';
+  } catch (e) { $("hState").textContent = apiErr(e); }
+}
+$("hReload").addEventListener("click", loadHistory);
+$("hEv").addEventListener("change", loadHistory);
+$("hId").addEventListener("change", loadHistory);
+
 /* ---------- API url ---------- */
 function apiState() { $("apiState").innerHTML = apiUrl ? '<i class="led"></i>เชื่อมต่อลิงก์ API แล้ว' : '<i class="led warn"></i>ยังไม่ได้ตั้งลิงก์ API ผู้ใช้จึงล็อกอินด้วยรหัสพนักงานไม่ได้'; }
 $("testApi").addEventListener("click", async () => {
@@ -278,6 +299,7 @@ async function enter() {
 async function loadAll() {
   apiState(); $("apiUrl").value = apiUrl;
   if (apiUrl) {
+    loadHistory();
     const r = await loadEmps();
     if (r) { P.list = r.links.map(l => ({ id: l.id, name: l.name || "", desc: l.desc || "", url: l.url || "", icon: l.icon || "", editUrl: "" })); P.dirty = false; }
   }

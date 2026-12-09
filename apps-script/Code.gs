@@ -7,7 +7,8 @@
  * Admin: ส่งรหัสผ่านแอดมินมากับทุกคำสั่ง (เก็บเป็นแฮชใน Script Properties)
  */
 const SHEET_ID = "1B1wus7l4NpB078BrDTLhjomxmOkBX3imgApG31OTSUY";
-const T_EMP = "พนักงาน", T_LINK = "ลิงก์ระบบ", T_ACC = "สิทธิ์";
+const T_EMP = "พนักงาน", T_LINK = "ลิงก์ระบบ", T_ACC = "สิทธิ์", T_LOG = "ประวัติ";
+const LOG_HEAD = ["เวลา", "รหัสพนักงาน", "ชื่อ-สกุล", "เหตุการณ์", "รายละเอียด"];
 
 /* ---------- ติดตั้งครั้งแรก: รันฟังก์ชันนี้หนึ่งครั้งใน Apps Script ---------- */
 function setup() {
@@ -16,7 +17,8 @@ function setup() {
   const ss = SpreadsheetApp.openById(SHEET_ID);
   [[T_EMP, ["รหัสพนักงาน", "ชื่อ", "นามสกุล", "ตำแหน่ง", "สิทธิ์ (user/admin)", "สถานะ (active/blocked)", "ลงทะเบียนเมื่อ", "เข้าใช้ล่าสุด"]],
    [T_LINK, ["รหัสระบบ", "ชื่อระบบ", "คำอธิบาย", "ไอคอน", "ลิงก์ Web App", "ลำดับ"]],
-   [T_ACC, ["รหัสพนักงาน", "รหัสระบบ"]]].forEach(([n, h]) => {
+   [T_ACC, ["รหัสพนักงาน", "รหัสระบบ"]],
+   [T_LOG, LOG_HEAD]].forEach(([n, h]) => {
     const s = ss.getSheetByName(n) || ss.insertSheet(n);
     if (s.getLastRow() === 0) s.getRange(1, 1, 1, h.length).setValues([h]);
   });
@@ -58,6 +60,14 @@ function findRow_(id) {
 }
 const session_ = e => ({ ok: true, employee: e, links: linksFor_(e) });
 
+/* ---------- ประวัติการใช้งาน ---------- */
+function log_(e, event, detail) {
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  let s = ss.getSheetByName(T_LOG);
+  if (!s) { s = ss.insertSheet(T_LOG); s.getRange(1, 1, 1, LOG_HEAD.length).setValues([LOG_HEAD]); }
+  s.getRange(s.getLastRow() + 1, 1, 1, 5).setValues([[now_(), "'" + e.id, (e.name + " " + e.surname).trim(), event, detail || ""]]);
+}
+
 /* ---------- ทางเข้า ---------- */
 function doGet() { return out_({ ok: true, service: "employee-hub" }); }
 function doPost(ev) {
@@ -66,6 +76,7 @@ function doPost(ev) {
     const q = JSON.parse(ev.postData.contents || "{}"), a = q.action;
     if (a === "login") return out_(login_(q));
     if (a === "register") return out_(register_(q));
+    if (a === "log") return out_(userLog_(q));
     if (!isAdmin_(q.pw)) return out_({ ok: false, error: "bad_admin_password" });
     return out_(admin_(a, q));
   } catch (err) { return out_({ ok: false, error: "server_error" }); }
@@ -77,6 +88,7 @@ function login_(q) {
   const f = findRow_(id); if (!f) return { ok: false, error: "not_found" };
   const e = emp_(f.data); if (e.status === "blocked") return { ok: false, error: "blocked" };
   f.sheet.getRange(f.row, 8).setValue(now_());
+  if (!q.silent) log_(e, "เข้าสู่ระบบ", "");
   return session_(e);
 }
 function register_(q) {
@@ -86,7 +98,21 @@ function register_(q) {
   if (findRow_(id)) return { ok: false, error: "exists" };
   const s = sheet_(T_EMP), t = now_();
   s.getRange(s.getLastRow() + 1, 1, 1, 8).setValues([[id, name, surname, position, "user", "active", t, t]]);
-  return session_({ id, name, surname, position, role: "user", status: "active", created: t, last: t });
+  const e = { id, name, surname, position, role: "user", status: "active", created: t, last: t };
+  log_(e, "ลงทะเบียน", position);
+  return session_(e);
+}
+
+function userLog_(q) {
+  const f = findRow_(normId_(q.id)); if (!f) return { ok: false, error: "not_found" };
+  const e = emp_(f.data); if (e.status === "blocked") return { ok: false, error: "blocked" };
+  if (q.event === "logout") { log_(e, "ออกจากระบบ", ""); return { ok: true }; }
+  if (q.event === "open") {
+    const l = links_().find(x => x.id === String(q.linkId));
+    if (!l || (e.role !== "admin" && accessOf_(e.id).indexOf(l.id) < 0)) return { ok: false, error: "no_access" };
+    log_(e, "เปิดระบบ", l.name); return { ok: true };
+  }
+  return { ok: false, error: "bad_event" };
 }
 
 function admin_(a, q) {
@@ -94,6 +120,15 @@ function admin_(a, q) {
   if (a === "list") {
     const acc = {}; rows_(T_ACC).forEach(r => { (acc[String(r[0])] = acc[String(r[0])] || []).push(String(r[1])); });
     return { ok: true, employees: rows_(T_EMP).filter(r => r[0] !== "").map(emp_), access: acc, links: links_() };
+  }
+  if (a === "history") {
+    const s = SpreadsheetApp.openById(SHEET_ID).getSheetByName(T_LOG), n = s ? s.getLastRow() : 0;
+    if (n < 2) return { ok: true, rows: [] };
+    const lim = Math.min(Number(q.limit) || 300, 1000), from = Math.max(2, n - 1999);
+    let r = s.getRange(from, 1, n - from + 1, 5).getValues().map(x => ({ time: String(x[0]), id: String(x[1]).replace(/^'/, ""), name: x[2], event: x[3], detail: x[4] }));
+    if (q.filterId) r = r.filter(x => x.id === normId_(q.filterId));
+    if (q.event) r = r.filter(x => x.event === q.event);
+    return { ok: true, rows: r.reverse().slice(0, lim) };
   }
   if (a === "setLinks") {
     const list = Array.isArray(q.links) ? q.links.slice(0, 200) : [];

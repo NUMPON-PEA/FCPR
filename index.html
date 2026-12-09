@@ -98,10 +98,12 @@ function render() {
     const has = okUrl(p.url);
     return `<article class="card"><div class="ct"><div class="ic">${Hub.icon(p.icon, n)}</div><div class="st"><i class="led${has ? "" : " warn"}"></i>${has ? "พร้อมใช้งาน" : "รอใส่ลิงก์"}</div></div>
       <h2>${esc(p.name)}</h2><p>${esc(p.desc || "")}</p>
-      <div class="acts2"><a class="btn go" ${has ? `href="${esc(p.url)}" target="_blank" rel="noopener"` : 'aria-disabled="true"'}>${has ? "เปิดระบบ →" : "ยังไม่ได้ใส่ลิงก์"}</a>${has ? `<button class="btn" data-copy="${esc(p.id)}">คัดลอก</button>` : ""}</div></article>`;
+      <div class="acts2"><a class="btn go" data-lid="${esc(p.id)}" ${has ? `href="${esc(p.url)}" target="_blank" rel="noopener"` : 'aria-disabled="true"'}>${has ? "เปิดระบบ →" : "ยังไม่ได้ใส่ลิงก์"}</a>${has ? `<button class="btn" data-copy="${esc(p.id)}">คัดลอก</button>` : ""}</div></article>`;
   }).join("") : `<div class="empty">${items.length ? "ไม่พบระบบที่ค้นหา" : "ยังไม่ได้รับสิทธิ์เข้าระบบใด — แจ้งผู้ดูแลเพื่อขอสิทธิ์"}</div>`;
 }
 $("q").addEventListener("input", render);
+const track = (event, linkId) => { if (!S.api || !who) return Promise.resolve(); return fetch(S.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "log", id: who.id, event, linkId }), keepalive: true }).catch(() => {}); };
+$("grid").addEventListener("click", e => { const a = e.target.closest("a[data-lid][href]"); if (a) track("open", a.dataset.lid); });
 $("grid").addEventListener("click", async e => {
   const b = e.target.closest("[data-copy]"); if (!b) return;
   try { await navigator.clipboard.writeText(items.find(x => x.id === b.dataset.copy).url); say("คัดลอกลิงก์แล้ว"); } catch { say("คัดลอกไม่สำเร็จ"); }
@@ -140,13 +142,13 @@ $("btnUser").addEventListener("click", () => { if (!S.api) return show("sSetup")
 $("btnAdmin").addEventListener("click", () => { location.href = "admin.html"; });
 $("toLanding").addEventListener("click", () => show("sLanding"));
 document.addEventListener("click", e => { if (e.target.closest("[data-back]")) show("sLanding"); });
-$("signout").addEventListener("click", () => { try { sessionStorage.removeItem(KEY); } catch {} location.reload(); });
+$("signout").addEventListener("click", async () => { $("signout").disabled = true; await Promise.race([track("logout"), new Promise(r => setTimeout(r, 2500))]); try { sessionStorage.removeItem(KEY); } catch {} location.reload(); });
 
 (async () => {
   try { S.config = await Hub.getJSON("config.json"); S.api = String(S.config.apiUrl || "").trim(); } catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
   $("loginStat").innerHTML = S.api ? '<span><i class="led"></i>ฐานข้อมูลพนักงานเชื่อมต่อแล้ว</span>' : '<span><i class="led warn"></i>ยังไม่ได้เชื่อมต่อฐานข้อมูล</span>';
   let id = ""; try { id = sessionStorage.getItem(KEY) || ""; } catch {}
-  if (S.api && id) { try { const r = await Hub.api(S.api, { action: "login", id }); if (r.ok) return enterHome(r); } catch {} }
+  if (S.api && id) { try { const r = await Hub.api(S.api, { action: "login", id, silent: true }); if (r.ok) return enterHome(r); } catch {} }
   show("sLanding");
 })();
 }
