@@ -32,6 +32,8 @@ const Hub = (() => {
     const key = ICONS[k] ? k : (!k ? ICON_KEYS[i % 5] : null);
     return key ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[key]}</svg>` : `<span class="emo">${esc(String(k).slice(0, 4))}</span>`;
   };
+  /* วันที่ปัจจุบันตามเวลาไทย (ใช้บังคับให้ล็อกอินใหม่ทุกวัน) */
+  const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
   /* Apps Script backend: POST text/plain (no CORS preflight) */
   async function api(url, body) {
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
@@ -66,5 +68,5 @@ const Hub = (() => {
     if (!user) { o.onLogin(); user = await signIn(id, o.mount, o.onError); }
     return { mode: "user", user, role: await roleOf(user, users), config, users };
   }
-  return { api, ICONS, ICON_KEYS, icon, $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
+  return { today, api, ICONS, ICON_KEYS, icon, $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
 })();

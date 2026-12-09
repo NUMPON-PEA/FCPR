@@ -291,9 +291,9 @@ $("connect").addEventListener("click", async () => {
 /* ---------- admin password ---------- */
 const hashPw = async (salt, user, pw) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${user}:${pw}`))), x => x.toString(16).padStart(2, "0")).join("");
 const SK = "hub.admin";
-const sessionOk = () => { try { const j = JSON.parse(sessionStorage.getItem(SK)); if (j && j.exp > Date.now()) { adminPw = j.pw || ""; return !!adminPw; } } catch {} return false; };
+const sessionOk = () => { try { const j = JSON.parse(sessionStorage.getItem(SK)); if (j && j.exp > Date.now() && j.day === Hub.today()) { adminPw = j.pw || ""; return !!adminPw; } } catch {} return false; };
 async function enter() {
-  try { sessionStorage.setItem(SK, JSON.stringify({ exp: Date.now() + 8 * 3600e3, pw: adminPw })); } catch {}
+  try { sessionStorage.setItem(SK, JSON.stringify({ exp: Date.now() + 8 * 3600e3, day: Hub.today(), pw: adminPw })); } catch {}
   $("signout").hidden = false; $("pwUser").textContent = AUTH.user; show("adm"); loadAll();
 }
 async function loadAll() {
@@ -325,7 +325,7 @@ $("pwForm").addEventListener("submit", async e => {
   if (apiUrl) { try { await call("changePassword", { newPw: n }); } catch (err) { return say("เปลี่ยนรหัสผ่านในฐานข้อมูลไม่สำเร็จ: " + apiErr(err)); } }
   const salt = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, "0")).join("");
   const doc = { user: AUTH.user, salt, hash: await hashPw(salt, AUTH.user, n) };
-  if (await commit("auth.json", doc, A, "Change admin password", $("pwSave"))) { AUTH = doc; adminPw = n; try { sessionStorage.setItem(SK, JSON.stringify({ exp: Date.now() + 8 * 3600e3, pw: n })); } catch {} $("pwForm").reset(); say("เปลี่ยนรหัสผ่านแล้ว (มีผลหลัง Pages อัปเดตประมาณ 1 นาที)"); }
+  if (await commit("auth.json", doc, A, "Change admin password", $("pwSave"))) { AUTH = doc; adminPw = n; try { sessionStorage.setItem(SK, JSON.stringify({ exp: Date.now() + 8 * 3600e3, day: Hub.today(), pw: n })); } catch {} $("pwForm").reset(); say("เปลี่ยนรหัสผ่านแล้ว (มีผลหลัง Pages อัปเดตประมาณ 1 นาที)"); }
 });
 
 /* ---------- boot ---------- */

@@ -114,7 +114,7 @@ const errText = e => ERR[e] || "เกิดข้อผิดพลาด ล�
 function enterHome(res) {
   who = res.employee; items = res.links || [];
   $("uname").textContent = who.name + " " + who.surname + (who.role === "admin" ? " (Admin)" : "");
-  try { sessionStorage.setItem(KEY, who.id); } catch {}
+  try { sessionStorage.setItem(KEY, JSON.stringify({ id: who.id, day: Hub.today() })); } catch {}
   show("home"); render();
 }
 let pendingId = "";
@@ -144,10 +144,14 @@ $("toLanding").addEventListener("click", () => show("sLanding"));
 document.addEventListener("click", e => { if (e.target.closest("[data-back]")) show("sLanding"); });
 $("signout").addEventListener("click", async () => { $("signout").disabled = true; await Promise.race([track("logout"), new Promise(r => setTimeout(r, 2500))]); try { sessionStorage.removeItem(KEY); } catch {} location.reload(); });
 
+/* ข้ามวันขณะเปิดค้างไว้ → ล็อกอินใหม่ */
+const dayCheck = () => { if (!who) return; let j = null; try { j = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch {} if (!j || j.day !== Hub.today()) { try { sessionStorage.removeItem(KEY); } catch {} location.reload(); } };
+setInterval(dayCheck, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) dayCheck(); });
+
 (async () => {
   try { S.config = await Hub.getJSON("config.json"); S.api = String(S.config.apiUrl || "").trim(); } catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
   $("loginStat").innerHTML = S.api ? '<span><i class="led"></i>ฐานข้อมูลพนักงานเชื่อมต่อแล้ว</span>' : '<span><i class="led warn"></i>ยังไม่ได้เชื่อมต่อฐานข้อมูล</span>';
-  let id = ""; try { id = sessionStorage.getItem(KEY) || ""; } catch {}
+  let id = ""; try { const j = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (j && j.day === Hub.today()) id = j.id; else sessionStorage.removeItem(KEY); } catch {}
   if (S.api && id) { try { const r = await Hub.api(S.api, { action: "login", id, silent: true }); if (r.ok) return enterHome(r); } catch {} }
   show("sLanding");
 })();
