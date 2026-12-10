@@ -13,7 +13,7 @@ const LOG_HEAD = ["เวลา", "รหัสพนักงาน", "ชื�
 /* ---------- ติดตั้งครั้งแรก: รันฟังก์ชันนี้หนึ่งครั้งใน Apps Script ---------- */
 function setup() {
   const p = PropertiesService.getScriptProperties();
-  if (!p.getProperty("ADMIN_HASH")) setAdminPassword_("12345");
+  if (!p.getProperty("ADMIN_HASH")) setAdminPassword_("Pea12345");
   const ss = SpreadsheetApp.openById(SHEET_ID);
   [[T_EMP, ["รหัสพนักงาน", "ชื่อ", "นามสกุล", "ตำแหน่ง", "สิทธิ์ (user/admin)", "สถานะ (active/blocked)", "ลงทะเบียนเมื่อ", "เข้าใช้ล่าสุด"]],
    [T_LINK, ["รหัสระบบ", "ชื่อระบบ", "คำอธิบาย", "ไอคอน", "ลิงก์ Web App", "ลำดับ"]],
@@ -23,6 +23,9 @@ function setup() {
     if (s.getLastRow() === 0) s.getRange(1, 1, 1, h.length).setValues([h]);
   });
 }
+
+/* รันครั้งเดียวเพื่อตั้งรหัสผ่าน Admin ของฐานข้อมูลเป็น Pea12345 */
+function resetAdminPassword() { setAdminPassword_("Pea12345"); }
 
 /* ---------- ช่วยเหลือ ---------- */
 const sheet_ = n => SpreadsheetApp.openById(SHEET_ID).getSheetByName(n);
