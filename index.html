@@ -45,10 +45,9 @@
 
 <section class="band gate" id="sLanding" hidden><div class="gcard">
   <div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
-  <h2>ยินดีต้อนรับ</h2><p>เลือกวิธีเข้าใช้งาน</p>
+  <h2>ยินดีต้อนรับ</h2><p>เข้าสู่ระบบด้วยรหัสพนักงาน</p>
   <div class="stack">
     <button class="btn go big" id="btnUser">เข้าใช้งานระบบ →</button>
-    <button class="btn spark big" id="btnAdmin"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>เข้าสู่ระบบ Admin</button>
   </div>
   <p class="statline" id="loginStat"></p>
 </div></section>
@@ -69,9 +68,13 @@
   <p class="note">หลังลงทะเบียน ผู้ดูแลจะกำหนดว่าคุณเข้าระบบใดได้บ้าง</p>
   <div class="acts"><button class="btn" id="regBack">← แก้รหัส</button></div></div></section>
 
+<section class="band gate" id="sChoice" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+  <h2 id="choiceTitle">เลือกการเข้าใช้งาน</h2><p>คุณเป็นผู้ดูแลระบบ</p>
+  <div class="stack"><button class="btn go big" id="btnWork">เข้าระบบงาน →</button><button class="btn spark big" id="btnAdm">เข้าหน้า Admin</button></div></div></section>
+
 <section class="band gate" id="sSetup" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
-  <h2>ยังไม่ได้เชื่อมต่อฐานข้อมูล</h2><p>ผู้ดูแลต้องติดตั้ง Apps Script และใส่ลิงก์ API ในหน้า Admin ก่อน จึงจะล็อกอินด้วยรหัสพนักงานได้</p>
-  <div class="acts"><a class="btn go" href="admin.html">ไปหน้า Admin →</a><button class="btn" data-back>← กลับ</button></div></div></section>
+  <h2>ยังไม่ได้เชื่อมต่อฐานข้อมูล</h2><p>ระบบยังไม่พร้อมใช้งาน กรุณาแจ้งผู้ดูแลระบบ</p>
+  <div class="acts"><button class="btn" data-back>← กลับ</button></div></div></section>
 
 <main class="band" id="home" hidden><div class="wrap"><p class="statline" id="stat"></p><div class="grid" id="grid"></div></div></main>
 <footer>ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br>พัฒนาโดย การไฟฟ้าจอมพระ นายนำพล บุญมีมาก</footer>
@@ -81,13 +84,13 @@
 <script>
 {
 const { $, esc, okUrl, say } = Hub;
-const KEY = "hub.emp";
+const KEY = "hub.emp", ADMIN_ID = "514811"; /* เฉพาะรหัสนี้เข้าหน้า Admin ได้ */
 let items = [], S = { config: {}, api: "" }, who = null, loaded = false;
-const VIEWS = ["sLoading", "sLanding", "sLogin", "sReg", "sSetup", "home"];
+const VIEWS = ["sLoading", "sLanding", "sLogin", "sReg", "sChoice", "sSetup", "home"];
 function show(v) {
   VIEWS.forEach(x => { $(x).hidden = x !== v; });
   const inHome = v === "home";
-  $("searchBox").hidden = !inHome; $("toLanding").hidden = !inHome; $("toAdmin").hidden = true;
+  $("searchBox").hidden = !inHome; $("toLanding").hidden = !inHome; $("toAdmin").hidden = !(inHome && who && who.id === ADMIN_ID);
   $("chip").hidden = !who; $("signout").hidden = !who;
 }
 function render() {
@@ -111,10 +114,11 @@ $("grid").addEventListener("click", async e => {
 const ERR = { not_found: "ไม่พบรหัสพนักงาน", blocked: "บัญชีนี้ถูกระงับ ติดต่อผู้ดูแล", empty_id: "กรอกรหัสพนักงาน", bad_id: "รหัสใช้ได้เฉพาะ A-Z และตัวเลข 3-20 ตัว", missing_fields: "กรอกข้อมูลให้ครบ", exists: "รหัสนี้ลงทะเบียนแล้ว" };
 const errText = e => ERR[e] || "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง";
 
-function enterHome(res) {
+function enterHome(res, skipChoice) {
   who = res.employee; items = res.links || [];
   $("uname").textContent = who.name + " " + who.surname + (who.role === "admin" ? " (Admin)" : "");
   try { sessionStorage.setItem(KEY, JSON.stringify({ id: who.id, day: Hub.today() })); } catch {}
+  if (who.id === ADMIN_ID && !skipChoice) { $("choiceTitle").textContent = "สวัสดี " + who.name + " " + who.surname; show("sChoice"); return; }
   show("home"); render();
 }
 let pendingId = "";
@@ -139,7 +143,9 @@ $("regForm").addEventListener("submit", async e => {
 });
 $("regBack").addEventListener("click", () => show("sLogin"));
 $("btnUser").addEventListener("click", () => { if (!S.api) return show("sSetup"); $("loginErr").textContent = ""; show("sLogin"); $("fId").focus(); });
-$("btnAdmin").addEventListener("click", () => { location.href = "admin.html"; });
+$("btnWork").addEventListener("click", () => { show("home"); render(); });
+const goAdmin = () => { try { sessionStorage.setItem("hub.adminHint", who.id); } catch {} location.href = "admin.html"; };
+$("btnAdm").addEventListener("click", goAdmin); $("toAdmin").addEventListener("click", e => { e.preventDefault(); goAdmin(); });
 $("toLanding").addEventListener("click", () => show("sLanding"));
 document.addEventListener("click", e => { if (e.target.closest("[data-back]")) show("sLanding"); });
 $("signout").addEventListener("click", async () => { $("signout").disabled = true; await Promise.race([track("logout"), new Promise(r => setTimeout(r, 2500))]); try { sessionStorage.removeItem(KEY); } catch {} location.reload(); });

@@ -27,9 +27,9 @@
 
 <section class="band gate" id="sLoading"><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div><h2>กำลังตรวจสอบสิทธิ์…</h2><p id="loadMsg">รอสักครู่</p></div></section>
 <section class="band gate" id="sLogin" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
-  <h2>เข้าสู่ระบบ Admin</h2><p>กรอกชื่อผู้ใช้และรหัสผ่านผู้ดูแล</p>
+  <h2>เข้าสู่ระบบ Admin</h2><p>กรอกรหัสพนักงานและรหัสผ่านผู้ดูแล</p>
   <form class="gform" id="loginForm" autocomplete="on">
-    <label>ชื่อผู้ใช้<input id="lUser" autocomplete="username" autocapitalize="off" required></label>
+    <label>รหัสพนักงาน<input id="lUser" autocomplete="username" autocapitalize="off" required></label>
     <label>รหัสผ่าน<input id="lPass" type="password" autocomplete="current-password" required></label>
     <button class="btn go big" type="submit">เข้าสู่ระบบ</button>
   </form><p class="gerr" id="loginErr" role="alert"></p>
@@ -97,7 +97,7 @@
   </div>
 
   <div class="panel">
-    <div class="ph"><div><h2>เปลี่ยนรหัสผ่าน Admin</h2><p>ชื่อผู้ใช้ปัจจุบัน: <b id="pwUser"></b></p></div></div>
+    <div class="ph"><div><h2>เปลี่ยนรหัสผ่าน Admin</h2><p>รหัสพนักงานปัจจุบัน: <b id="pwUser"></b></p></div></div>
     <form class="pw" id="pwForm" autocomplete="off">
       <label>รหัสผ่านปัจจุบัน<input id="pwOld" type="password" autocomplete="current-password"></label>
       <label>รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)<input id="pwNew" type="password" autocomplete="new-password"></label>
@@ -334,6 +334,7 @@ $("pwForm").addEventListener("submit", async e => {
   try { AUTH = await Hub.getJSON("auth.json"); const g = await Hub.getJSON("config.json").catch(() => ({})); cfgDoc = g; repo = g.repo || repo; branch = g.branch || branch; apiUrl = String(g.apiUrl || "").trim(); }
   catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
   loadScripts();
+  try { const h = sessionStorage.getItem("hub.adminHint"); if (h) $("lUser").value = h; } catch {}
   if (sessionOk()) enter(); else show("sLogin");
 })();
 }
