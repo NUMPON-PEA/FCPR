@@ -3,92 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin · ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</title>
+<title>พนักงานและระบบงาน · ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="hero slim">
-  <div class="band">
-    <div class="wrap">
-      <div class="bar">
-        <div class="brand"><i><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></i>กฟภ. สาขาจอมพระ</div>
-        <div class="ctl">
-          <a class="btn" href="index.html">← กลับหน้าหลัก</a>
-                    <button class="btn" id="signout" hidden>ออกจากระบบ</button>
-        </div>
-      </div>
-      <h1>หน้า Admin</h1>
-      <p>เพิ่ม/ลบ/แก้ไขการ์ดระบบ ใส่ลิงก์ Web App และเลือกไอคอน การบันทึกจะ commit ขึ้น GitHub โดยตรง</p>
-    </div>
-  </div>
-</header>
-
-<section class="band gate" id="sLoading"><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div><h2>กำลังตรวจสอบสิทธิ์…</h2><p id="loadMsg">รอสักครู่</p></div></section>
-<section class="band gate" id="sLogin" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
-  <h2>เข้าสู่ระบบ Admin</h2><p>กรอกรหัสพนักงานและรหัสผ่านผู้ดูแล</p>
-  <form class="gform" id="loginForm" autocomplete="on">
-    <label>รหัสพนักงาน<input id="lUser" autocomplete="username" autocapitalize="off" required></label>
-    <label>รหัสผ่าน<input id="lPass" type="password" autocomplete="current-password" required></label>
-    <button class="btn go big" type="submit">เข้าสู่ระบบ</button>
-  </form><p class="gerr" id="loginErr" role="alert"></p>
-  <div class="acts"><a class="btn" href="index.html">← กลับหน้าหลัก</a></div></div></section>
-
-<main class="band" id="adm" hidden><div class="wrap">
+<main class="band" id="app" hidden><div class="wrap" style="display:grid;gap:26px">
 
   <div class="panel">
-    <div class="ph"><div><h2>ฐานข้อมูลพนักงาน (Google Sheet)</h2><p id="apiState">กำลังตรวจสอบ…</p></div><a class="btn sm" id="sheetLink" href="https://docs.google.com/spreadsheets/d/1B1wus7l4NpB078BrDTLhjomxmOkBX3imgApG31OTSUY/edit" target="_blank" rel="noopener">เปิด Google Sheet ↗</a></div>
-    <div class="acc">
-      <details><summary>วิธีติดตั้งตัวเชื่อมฐานข้อมูล (ทำครั้งเดียว)</summary>
-        <ol>
-          <li>เปิด Google Sheet ด้านบน → เมนู <b>ส่วนขยาย → Apps Script</b></li>
-          <li>ลบโค้ดเดิมทั้งหมด แล้ววางโค้ดจากไฟล์ <code>apps-script/Code.gs</code> (<a id="codeLink" href="apps-script/Code.gs" target="_blank" rel="noopener">เปิดไฟล์</a> แล้วคัดลอกทั้งหมด) กดบันทึก</li>
-          <li>เลือกฟังก์ชัน <code>setup</code> แล้วกด <b>เรียกใช้</b> อนุญาตสิทธิ์ตามที่ขึ้น (ครั้งแรกจะตั้งรหัสผ่าน Admin เป็น 12345)</li>
-          <li><b>ทำให้ใช้งานได้ → การทำให้ใช้งานได้รายการใหม่ → เว็บแอป</b> ตั้ง “เรียกใช้ในฐานะ: ฉัน” และ “ผู้มีสิทธิ์เข้าถึง: ทุกคน” กดทำให้ใช้งานได้</li>
-          <li>คัดลอก URL เว็บแอป (ลงท้าย <code>/exec</code>) มาวางด้านล่าง แล้วบันทึกขึ้น GitHub</li>
-        </ol>
-        <p>รหัสผ่าน Admin ของฐานข้อมูลต้องตรงกับรหัสที่ใช้ล็อกอินหน้านี้ (เริ่มต้น 12345) การเปลี่ยนรหัสผ่านในหน้านี้จะเปลี่ยนให้ทั้งสองที่</p>
-      </details>
-      <label class="fl">ลิงก์ API (Apps Script Web App)<input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off"></label>
-      <div class="ra"><button class="btn sm go" id="saveApi">บันทึกขึ้น GitHub</button><button class="btn sm" id="testApi">ทดสอบการเชื่อมต่อ</button></div>
-    </div>
+    <div class="ph"><div><h2>การ์ดระบบ / ลิงก์</h2><p id="pState">ใส่ลิงก์ Web App แล้วกดบันทึก (เก็บใน Supabase)</p></div><div class="ra"><button class="btn sm" id="addCard">+ เพิ่มการ์ด</button><button class="btn sm go" id="saveP" disabled>บันทึก</button></div></div>
+    <div id="cards"><div class="msg">กำลังโหลด…</div></div>
   </div>
 
   <div class="panel">
-    <div class="ph"><div><h2>เชื่อมต่อ GitHub</h2><p id="loginState">ใช้เฉพาะตอนบันทึกการตั้งค่าและเปลี่ยนรหัสผ่าน</p></div></div>
-    <div class="acc">
-      <details><summary>วิธีสร้าง GitHub Token (ทำครั้งเดียว)</summary>
-        <ol>
-          <li>เปิด <code>github.com/settings/personal-access-tokens/new</code></li>
-          <li>ตั้งชื่อ เช่น <code>hub-admin</code> และเลือกวันหมดอายุ</li>
-          <li>Repository access เลือก <b>Only select repositories</b> แล้วเลือก repo ของเว็บนี้</li>
-          <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li>
-          <li>กด Generate token แล้วคัดลอกมาวางด้านล่าง</li>
-        </ol>
-        <p>Token เก็บในหน่วยความจำของแท็บนี้เท่านั้น ปิดหรือรีเฟรชหน้าแล้วต้องวางใหม่ ไม่ถูกบันทึกลงเว็บหรือ repo</p>
-      </details>
-      <div class="tokenrow"><input id="token" type="password" placeholder="วาง GitHub Token ที่นี่" autocomplete="off" aria-label="GitHub Token"><button class="btn go" id="connect">เชื่อมต่อ</button></div>
-      <div class="tokenrow"><input id="token" type="password" placeholder="วาง GitHub Token ที่นี่" autocomplete="off" aria-label="GitHub Token"><button class="btn go" id="connect">เชื่อมต่อ</button></div>
-      <p class="msg" id="ghMsg" style="padding:0"></p>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="ph"><div><h2>การ์ดระบบ / ลิงก์</h2><p id="pState">ใส่ลิงก์ Web App ที่ลงท้ายด้วย /exec</p></div><div class="ra"><button class="btn sm" id="addCard">+ เพิ่มการ์ด</button><button class="btn sm go" id="saveP" disabled>บันทึก</button></div></div>
-    <div id="cards"></div>
-  </div>
-
-  <div class="panel">
-    <div class="ph"><div><h2>พนักงานและสิทธิ์เข้าถึง</h2><p id="eState">ต้องตั้งค่าลิงก์ API ก่อน</p></div><button class="btn sm" id="eReload">โหลดใหม่</button></div>
-    <div id="emps"><div class="msg">ยังไม่ได้เชื่อมต่อฐานข้อมูล</div></div>
-  </div>
-
-  <div class="panel">
-    <div class="ph"><div><h2>ประวัติการเข้าใช้งาน</h2><p id="hState">เข้าสู่ระบบ ออกจากระบบ และการเปิดแต่ละระบบ</p></div><button class="btn sm" id="hReload">โหลดใหม่</button></div>
-    <div class="hf"><label>รหัสพนักงาน<input id="hId" placeholder="ทั้งหมด" autocomplete="off"></label>
-      <label>เหตุการณ์<select id="hEv"><option value="">ทั้งหมด</option><option>เข้าสู่ระบบ</option><option>ออกจากระบบ</option><option>เปิดระบบ</option><option>ลงทะเบียน</option></select></label></div>
-    <div class="tw"><table class="ht"><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>เหตุการณ์</th><th>ระบบที่ใช้</th></tr></thead><tbody id="hBody"><tr><td colspan="5" class="msg">ยังไม่ได้เชื่อมต่อฐานข้อมูล</td></tr></tbody></table></div>
+    <div class="ph"><div><h2>พนักงานและสิทธิ์เข้าถึง</h2><p id="eState">กำลังโหลด…</p></div><button class="btn sm" id="eReload">โหลดใหม่</button></div>
+    <div id="emps"></div>
   </div>
 
   <div class="panel">
@@ -97,30 +27,46 @@
   </div>
 
   <div class="panel">
-    <div class="ph"><div><h2>เปลี่ยนรหัสผ่าน Admin</h2><p>รหัสพนักงานปัจจุบัน: <b id="pwUser"></b></p></div></div>
+    <div class="ph"><div><h2>เปลี่ยนรหัสผ่าน Admin</h2><p>รหัสพนักงานผู้ดูแล: <b id="pwUser"></b></p></div></div>
     <form class="pw" id="pwForm" autocomplete="off">
-      <label>รหัสผ่านปัจจุบัน<input id="pwOld" type="password" autocomplete="current-password"></label>
       <label>รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)<input id="pwNew" type="password" autocomplete="new-password"></label>
       <label>ยืนยันรหัสผ่านใหม่<input id="pwNew2" type="password" autocomplete="new-password"></label>
       <button class="btn go" type="submit" id="pwSave">เปลี่ยนรหัสผ่าน</button>
     </form>
   </div>
+
+  <div class="panel">
+    <div class="ph"><div><h2>เชื่อมต่อ GitHub และฐานข้อมูล</h2><p id="dbState">ฐานข้อมูล: Supabase · เว็บโฮสต์: GitHub Pages</p></div></div>
+    <div class="acc">
+      <details><summary>วิธีสร้าง GitHub Token (ใช้เมื่อต้องแก้ค่าการเชื่อมต่อ)</summary>
+        <ol>
+          <li>เปิด <code>github.com/settings/personal-access-tokens/new</code></li>
+          <li>ตั้งชื่อ เช่น <code>hub-admin</code> และเลือกวันหมดอายุ</li>
+          <li>Repository access เลือก <b>Only select repositories</b> แล้วเลือก repo ของเว็บนี้</li>
+          <li>Permissions → Repository permissions → <b>Contents: Read and write</b></li>
+          <li>กด Generate token แล้วคัดลอกมาวางด้านล่าง</li>
+        </ol>
+        <p>Token เก็บในหน่วยความจำของแท็บนี้เท่านั้น ปิดหรือรีเฟรชหน้าแล้วต้องวางใหม่</p>
+      </details>
+      <div class="tokenrow"><input id="token" type="password" placeholder="วาง GitHub Token ที่นี่" autocomplete="off" aria-label="GitHub Token"><button class="btn go" id="connect">เชื่อมต่อ</button></div>
+      <p class="msg" id="ghMsg" style="padding:0"></p>
+      <label class="fl">Supabase Project URL<input id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="off" inputmode="url"></label>
+      <label class="fl">Supabase Publishable Key<input id="sbKey" placeholder="sb_publishable_…" autocomplete="off"></label>
+      <div class="ra"><button class="btn sm go" id="saveDb">บันทึกขึ้น GitHub</button></div>
+    </div>
+  </div>
 </div></main>
-<footer>ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br>พัฒนาโดย การไฟฟ้าจอมพระ นายนำพล บุญมีมาก</footer>
-<div class="toast" id="toast" role="status"></div>
 
 <script src="hub.js"></script>
+<script src="adminkit.js"></script>
 <script>
 {
-const { $, esc, okUrl, say } = Hub;
-const VIEWS = ["sLoading", "sLogin", "adm"];
-const show = v => VIEWS.forEach(x => { $(x).hidden = x !== v; });
+const { $, esc, okUrl } = Hub, say = Kit.say;
+let P = { list: [], dirty: false }, EMP = { employees: [], access: {}, links: [] }, SC = null, token = null, cfgDoc = {}, cfgSha = null;
 const API = "https://api.github.com";
-let AUTH = null, token = null, repo = "NUMPON-PEA/FCPR", branch = "main", cfgDoc = {}, apiUrl = "", adminPw = "";
-const P = { list: [], sha: null, dirty: false }, C = { sha: null }, A = { sha: null };
-const EMP = { employees: [], access: {}, links: [] };
+let repo = "NUMPON-PEA/FCPR", branch = "main";
 
-/* ---------- GitHub API ---------- */
+/* ---------- GitHub (ใช้แก้ config.json เท่านั้น) ---------- */
 async function gh(path, opts = {}) {
   const r = await fetch(API + path, { ...opts, headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token, "X-GitHub-Api-Version": "2022-11-28", ...(opts.headers || {}) } });
   if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.message || String(r.status)); e.status = r.status; throw e; }
@@ -128,38 +74,35 @@ async function gh(path, opts = {}) {
 }
 const dec = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), c => c.charCodeAt(0)));
 const enc = str => { let s = ""; new TextEncoder().encode(str).forEach(x => { s += String.fromCharCode(x); }); return btoa(s); };
-const readFile = async path => { const j = await gh(`/repos/${repo}/contents/${path}?ref=${branch}`); return { sha: j.sha, data: JSON.parse(dec(j.content)) }; };
-async function writeFile(path, obj, sha, message) {
-  const body = { message, content: enc(JSON.stringify(obj, null, 2) + "\n"), branch }; if (sha) body.sha = sha;
-  return (await gh(`/repos/${repo}/contents/${path}`, { method: "PUT", body: JSON.stringify(body) })).content.sha;
-}
-const errMsg = e => e.status === 401 ? "Token ไม่ถูกต้องหรือหมดอายุ"
-  : e.status === 403 || e.status === 404 ? "Token ไม่มีสิทธิ์กับ repo นี้ (ต้องเลือก repo และตั้ง Contents: Read and write)"
-  : e.status === 409 || e.status === 422 ? "ไฟล์ถูกแก้ที่อื่นไปแล้ว กด “เชื่อมต่อ” ใหม่เพื่อโหลดล่าสุด แล้วแก้อีกครั้ง"
-  : "เกิดข้อผิดพลาด: " + e.message;
-async function commit(path, obj, st, message, btn) {
-  if (!token) { say("วาง GitHub Token แล้วกด “เชื่อมต่อ” ก่อน"); return false; }
-  btn.disabled = true; let ok = false;
-  try { st.sha = await writeFile(path, obj, st.sha, message); ok = true; say("บันทึกขึ้น GitHub แล้ว รอ Pages อัปเดตประมาณ 1 นาที"); }
-  catch (e) { say(errMsg(e)); }
-  btn.disabled = false; return ok;
-}
-
-/* ---------- Apps Script API (admin) ---------- */
-async function call(action, extra = {}) {
-  if (!apiUrl) throw new Error("no_api");
-  const r = await Hub.api(apiUrl, { action, pw: adminPw, ...extra });
-  if (!r.ok) throw new Error(r.error || "error");
-  return r;
-}
-const apiErr = e => e.message === "bad_admin_password" ? "รหัสผ่าน Admin ในฐานข้อมูลไม่ตรงกับที่ล็อกอิน (ดูวิธีตั้งในคำแนะนำด้านบน)" : e.message === "no_api" ? "ยังไม่ได้ตั้งลิงก์ API" : "เชื่อมต่อฐานข้อมูลไม่สำเร็จ";
-
-function refreshBtns() { $("saveP").disabled = !P.dirty; $("pState").textContent = P.dirty ? "มีการแก้ไขที่ยังไม่ได้บันทึก" : "ใส่ลิงก์ Web App ที่ลงท้ายด้วย /exec"; }
-window.addEventListener("beforeunload", e => { if (P.dirty) { e.preventDefault(); e.returnValue = ""; } });
+const errMsg = e => e.status === 401 ? "Token ไม่ถูกต้องหรือหมดอายุ" : e.status === 403 || e.status === 404 ? "Token ไม่มีสิทธิ์กับ repo นี้ (ต้องตั้ง Contents: Read and write)" : e.status === 409 || e.status === 422 ? "ไฟล์ถูกแก้ที่อื่นไปแล้ว กด “เชื่อมต่อ” ใหม่" : "เกิดข้อผิดพลาด: " + e.message;
+$("connect").addEventListener("click", async () => {
+  const t = $("token").value.trim(); if (!t) return say("วาง GitHub Token ก่อน");
+  token = t; $("connect").disabled = true; $("ghMsg").textContent = "กำลังเชื่อมต่อ…";
+  try {
+    await gh(`/repos/${repo}`);
+    const j = await gh(`/repos/${repo}/contents/config.json?ref=${branch}`); cfgSha = j.sha; cfgDoc = JSON.parse(dec(j.content));
+    $("token").value = ""; $("ghMsg").textContent = "เชื่อมต่อแล้ว · repo " + repo;
+  } catch (e) { token = null; $("ghMsg").textContent = errMsg(e); }
+  $("connect").disabled = false;
+});
+$("saveDb").addEventListener("click", async () => {
+  if (!token) return say("วาง GitHub Token แล้วกด “เชื่อมต่อ” ก่อน");
+  const u = $("sbUrl").value.trim(), k = $("sbKey").value.trim();
+  if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(u)) return say("Project URL ต้องเป็น https://xxxx.supabase.co");
+  if (!/^(sb_publishable_|eyJ)/.test(k)) return say("ใส่ Publishable Key (ขึ้นต้น sb_publishable_) ห้ามใช้ secret key");
+  $("saveDb").disabled = true;
+  try {
+    const doc = { ...cfgDoc, repo, branch, supabaseUrl: u, supabaseKey: k };
+    const r = await gh(`/repos/${repo}/contents/config.json`, { method: "PUT", body: JSON.stringify({ message: "Update Supabase connection", content: enc(JSON.stringify(doc, null, 2) + "\n"), branch, sha: cfgSha }) });
+    cfgSha = r.content.sha; cfgDoc = doc; say("บันทึกขึ้น GitHub แล้ว รอ Pages อัปเดตประมาณ 1 นาที");
+  } catch (e) { say(errMsg(e)); }
+  $("saveDb").disabled = false;
+});
 
 /* ---------- cards ---------- */
-let SC = null;
 const editUrlOf = p => p.editUrl || ((SC && SC.scripts || []).find(f => f.title === String(p.name).trim()) || {}).editUrl || "";
+const refreshBtns = () => { $("saveP").disabled = !P.dirty; $("pState").textContent = P.dirty ? "มีการแก้ไขที่ยังไม่ได้บันทึก" : "ใส่ลิงก์ Web App แล้วกดบันทึก (เก็บใน Supabase)"; };
+window.addEventListener("beforeunload", e => { if (P.dirty) { e.preventDefault(); e.returnValue = ""; } });
 function renderCards() {
   $("cards").innerHTML = P.list.length ? P.list.map((p, i) => `<div class="row" data-i="${i}"><div class="ed">
     <label>ชื่อ<input data-f="name" value="${esc(p.name)}"></label>
@@ -169,7 +112,7 @@ function renderCards() {
     <div class="ra"><button class="btn sm" data-a="up" ${i === 0 ? "disabled" : ""} aria-label="เลื่อนขึ้น">↑</button><button class="btn sm" data-a="down" ${i === P.list.length - 1 ? "disabled" : ""} aria-label="เลื่อนลง">↓</button><button class="btn sm danger" data-a="del">ลบ</button>${/^https:\/\//.test(editUrlOf(p)) ? `<a class="btn sm" href="${esc(editUrlOf(p))}" target="_blank" rel="noopener">แก้ใน Apps Script ↗</a>` : ""}</div>
   </div></div>`).join("") : '<div class="msg">ยังไม่มีการ์ด กด “+ เพิ่มการ์ด”</div>';
 }
-$("cards").addEventListener("input", e => { const f = e.target.dataset.f; if (!f) return; P.list[+e.target.closest(".row").dataset.i][f] = e.target.value; if (f === "icon") e.target.closest(".ipick").querySelectorAll("[data-ic]").forEach(b => { b.setAttribute("aria-pressed", "false"); }); P.dirty = true; refreshBtns(); });
+$("cards").addEventListener("input", e => { const f = e.target.dataset.f; if (!f) return; P.list[+e.target.closest(".row").dataset.i][f] = e.target.value; if (f === "icon") e.target.closest(".ipick").querySelectorAll("[data-ic]").forEach(b => b.setAttribute("aria-pressed", "false")); P.dirty = true; refreshBtns(); });
 $("cards").addEventListener("click", e => {
   const ic = e.target.closest("[data-ic]");
   if (ic) { const p = P.list[+ic.closest(".row").dataset.i]; p.icon = p.icon === ic.dataset.ic ? "" : ic.dataset.ic; P.dirty = true; renderCards(); refreshBtns(); return; }
@@ -180,20 +123,19 @@ $("cards").addEventListener("click", e => {
   P.dirty = true; renderCards(); renderScripts(); refreshBtns();
 });
 const newId = () => "L" + Date.now().toString(36).toUpperCase();
-$("addCard").addEventListener("click", () => { P.list.push({ id: newId(), name: "ระบบใหม่", desc: "", url: "", icon: "", editUrl: "" }); P.dirty = true; renderCards(); refreshBtns(); });
+$("addCard").addEventListener("click", () => { P.list.push({ id: newId(), name: "ระบบใหม่", desc: "", url: "", icon: "" }); P.dirty = true; renderCards(); refreshBtns(); });
 $("saveP").addEventListener("click", async () => {
-  const bad = P.list.find(p => !String(p.name).trim() || (String(p.url).trim() && !okUrl(p.url)));
-  if (bad) return say("ตรวจชื่อและลิงก์ (ลิงก์ต้องขึ้นต้นด้วย https://)");
-  const links = P.list.map(p => ({ id: p.id, name: p.name.trim(), desc: p.desc.trim(), icon: String(p.icon || "").trim(), url: p.url.trim() }));
-  if (apiUrl) {
-    $("saveP").disabled = true;
-    try { await call("setLinks", { links }); P.dirty = false; say("บันทึกลง Google Sheet แล้ว"); loadEmps(); } catch (e) { say(apiErr(e)); }
-    refreshBtns(); return;
-  }
-  if (await commit("projects.json", { projects: links.map(l => ({ name: l.name, desc: l.desc, url: l.url, icon: l.icon })) }, P, "Update projects from admin page", $("saveP"))) { P.dirty = false; refreshBtns(); }
+  if (P.list.some(p => !String(p.name).trim() || (String(p.url).trim() && !okUrl(p.url)))) return say("ตรวจชื่อและลิงก์ (ลิงก์ต้องขึ้นต้นด้วย https://)");
+  $("saveP").disabled = true;
+  try {
+    const r = await Kit.call("fcpr_admin_set_links", { p_links: P.list.map(p => ({ id: p.id, name: p.name.trim(), desc: p.desc.trim(), icon: String(p.icon || "").trim(), url: p.url.trim() })) });
+    if (!r.ok) throw new Error(r.error);
+    P.dirty = false; say("บันทึกลง Supabase แล้ว"); loadEmps();
+  } catch { say("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"); }
+  refreshBtns();
 });
 
-/* ---------- Apps Script project list ---------- */
+/* ---------- Apps Script list ---------- */
 function renderScripts() {
   if (!SC) return;
   if (SC.error) { $("drList").innerHTML = `<div class="msg">${esc(SC.error)}</div>`; return; }
@@ -212,24 +154,23 @@ $("drList").addEventListener("click", e => {
 });
 
 /* ---------- employees & permissions ---------- */
-const empName = x => `${x.name} ${x.surname}`.trim();
 function renderEmps() {
   const box = $("emps");
-  if (!EMP.employees.length) { box.innerHTML = '<div class="msg">ยังไม่มีพนักงานลงทะเบียน พนักงานจะปรากฏที่นี่หลังลงทะเบียนครั้งแรกที่หน้าเข้าใช้งาน</div>'; return; }
+  if (!EMP.employees.length) { box.innerHTML = '<div class="msg">ยังไม่มีพนักงานลงทะเบียน</div>'; return; }
   box.innerHTML = EMP.employees.map(x => { const own = new Set(EMP.access[x.id] || []);
     return `<div class="row emp" data-id="${esc(x.id)}">
     <div class="ed u"><label>รหัสพนักงาน<input value="${esc(x.id)}" readonly></label>
       <label>ชื่อ<input data-f="name" value="${esc(x.name)}"></label><label>นามสกุล<input data-f="surname" value="${esc(x.surname)}"></label><label>ตำแหน่ง<input data-f="position" value="${esc(x.position)}"></label>
       <label>สิทธิ์<select data-f="role"><option value="user" ${x.role === "user" ? "selected" : ""}>ผู้ใช้ทั่วไป</option><option value="admin" ${x.role === "admin" ? "selected" : ""}>ผู้ดูแล (เห็นทุกระบบ)</option></select></label>
       <label>สถานะ<select data-f="status"><option value="active" ${x.status === "active" ? "selected" : ""}>ใช้งานได้</option><option value="blocked" ${x.status === "blocked" ? "selected" : ""}>ระงับ</option></select></label></div>
+    <p class="msg" style="padding:0;font-size:13px">ลงทะเบียน ${esc(x.created || "-")} · เข้าใช้ล่าสุด ${esc(x.last || "-")}</p>
     <div class="perm"><b>เข้าได้ระบบ:</b>${EMP.links.map(l => `<label class="chk"><input type="checkbox" data-l="${esc(l.id)}" ${own.has(l.id) ? "checked" : ""}>${esc(l.name)}</label>`).join("") || '<span class="msg" style="padding:0">ยังไม่มีการ์ดระบบ</span>'}</div>
     <div class="ra"><button class="btn sm go" data-a="save">บันทึกพนักงานคนนี้</button><button class="btn sm danger" data-a="del">ลบ</button></div></div>`; }).join("");
 }
 async function loadEmps() {
-  if (!apiUrl) { $("eState").textContent = "ต้องตั้งค่าลิงก์ API ก่อน"; return; }
   $("eState").textContent = "กำลังโหลด…";
-  try { const r = await call("list"); EMP.employees = r.employees; EMP.access = r.access; EMP.links = r.links; $("eState").textContent = `พนักงาน ${r.employees.length} คน`; renderEmps(); return r; }
-  catch (e) { $("eState").textContent = apiErr(e); }
+  try { const r = await Kit.call("fcpr_admin_list"); if (!r.ok) throw new Error(r.error); EMP = r; $("eState").textContent = `พนักงาน ${r.employees.length} คน`; renderEmps(); return r; }
+  catch { $("eState").textContent = "โหลดไม่สำเร็จ"; }
 }
 $("eReload").addEventListener("click", loadEmps);
 $("emps").addEventListener("click", async e => {
@@ -238,104 +179,37 @@ $("emps").addEventListener("click", async e => {
   try {
     if (b.dataset.a === "save") {
       b.disabled = true;
-      await call("update", { id, name: v("name"), surname: v("surname"), position: v("position"), role: v("role"), status: v("status") });
-      await call("setAccess", { id, linkIds: [...row.querySelectorAll("[data-l]:checked")].map(x => x.dataset.l) });
+      let r = await Kit.call("fcpr_admin_update_employee", { p_target: id, p_name: v("name"), p_surname: v("surname"), p_position: v("position"), p_role: v("role"), p_status: v("status") });
+      if (!r.ok) throw new Error(r.error);
+      r = await Kit.call("fcpr_admin_set_access", { p_target: id, p_link_ids: [...row.querySelectorAll("[data-l]:checked")].map(x => x.dataset.l) });
+      if (!r.ok) throw new Error(r.error);
       say("บันทึกแล้ว"); b.disabled = false;
     } else {
       if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "ยืนยันลบ?"; return; }
-      await call("delete", { id }); say("ลบแล้ว"); loadEmps();
+      const r = await Kit.call("fcpr_admin_delete_employee", { p_target: id }); if (!r.ok) throw new Error(r.error);
+      say("ลบแล้ว"); loadEmps();
     }
-  } catch (err) { say(apiErr(err)); b.disabled = false; }
+  } catch (err) { say(err.message === "cannot_demote_self" ? "ปรับสิทธิ์/ระงับบัญชีของตัวเองไม่ได้" : err.message === "cannot_delete_self" ? "ลบบัญชีตัวเองไม่ได้" : "ไม่สำเร็จ ลองใหม่อีกครั้ง"); b.disabled = false; b.dataset.sure = ""; if (b.dataset.a === "del") b.textContent = "ลบ"; }
 });
 
-/* ---------- history ---------- */
-async function loadHistory() {
-  if (!apiUrl) return;
-  $("hState").textContent = "กำลังโหลด…";
-  try {
-    const r = await call("history", { limit: 300, filterId: $("hId").value.trim(), event: $("hEv").value });
-    $("hState").textContent = `ล่าสุด ${r.rows.length} รายการ`;
-    $("hBody").innerHTML = r.rows.length ? r.rows.map(x => `<tr><td>${esc(x.time)}</td><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join("") : '<tr><td colspan="5" class="msg">ยังไม่มีประวัติ</td></tr>';
-  } catch (e) { $("hState").textContent = apiErr(e); }
-}
-$("hReload").addEventListener("click", loadHistory);
-$("hEv").addEventListener("change", loadHistory);
-$("hId").addEventListener("change", loadHistory);
-
-/* ---------- API url ---------- */
-function apiState() { $("apiState").innerHTML = apiUrl ? '<i class="led"></i>เชื่อมต่อลิงก์ API แล้ว' : '<i class="led warn"></i>ยังไม่ได้ตั้งลิงก์ API ผู้ใช้จึงล็อกอินด้วยรหัสพนักงานไม่ได้'; }
-$("testApi").addEventListener("click", async () => {
-  const u = $("apiUrl").value.trim(); if (!okUrl(u)) return say("ลิงก์ต้องขึ้นต้นด้วย https://");
-  try { const r = await Hub.api(u, { action: "check", pw: adminPw }); say(r.ok ? "เชื่อมต่อสำเร็จ รหัสผ่านถูกต้อง" : r.error === "bad_admin_password" ? "ติดต่อได้ แต่รหัสผ่าน Admin ในฐานข้อมูลไม่ตรง (ต้องรัน setup)" : "เชื่อมต่อได้แต่มีข้อผิดพลาด"); }
-  catch { say("เชื่อมต่อไม่สำเร็จ ตรวจลิงก์และการตั้งค่า “ผู้มีสิทธิ์เข้าถึง: ทุกคน”"); }
-});
-$("saveApi").addEventListener("click", async () => {
-  const u = $("apiUrl").value.trim();
-  if (u && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return say("ลิงก์ต้องเป็น https://script.google.com/macros/s/…/exec");
-  cfgDoc = { ...cfgDoc, apiUrl: u, repo, branch };
-  if (await commit("config.json", cfgDoc, C, u ? "Set employee API url" : "Clear employee API url", $("saveApi"))) { apiUrl = u; apiState(); loadAll(); }
-});
-
-/* ---------- connect ---------- */
-$("connect").addEventListener("click", async () => {
-  const t = $("token").value.trim(); if (!t) return say("วาง GitHub Token ก่อน");
-  token = t; $("connect").disabled = true; $("ghMsg").textContent = "กำลังเชื่อมต่อ…";
-  try {
-    await gh(`/repos/${repo}`);
-    const [c, au, p] = await Promise.all([readFile("config.json").catch(() => ({ sha: null, data: {} })), readFile("auth.json").catch(() => ({ sha: null, data: null })), readFile("projects.json").catch(() => ({ sha: null, data: {} }))]);
-    cfgDoc = c.data || {}; C.sha = c.sha; A.sha = au.sha; P.sha = p.sha;
-    $("token").value = ""; $("ghMsg").textContent = "เชื่อมต่อแล้ว · repo " + repo;
-  } catch (e) { token = null; $("ghMsg").textContent = errMsg(e); }
-  $("connect").disabled = false;
-});
-
-/* ---------- admin password ---------- */
-const hashPw = async (salt, user, pw) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${user}:${pw}`))), x => x.toString(16).padStart(2, "0")).join("");
-const SK = "hub.admin";
-const sessionOk = () => { try { const j = JSON.parse(sessionStorage.getItem(SK)); if (j && j.exp > Date.now() && j.day === Hub.today()) { adminPw = j.pw || ""; return !!adminPw; } } catch {} return false; };
-async function enter() {
-  try { sessionStorage.setItem(SK, JSON.stringify({ exp: Date.now() + 8 * 3600e3, day: Hub.today(), pw: adminPw })); } catch {}
-  $("signout").hidden = false; $("pwUser").textContent = AUTH.user; show("adm"); loadAll();
-}
-async function loadAll() {
-  apiState(); $("apiUrl").value = apiUrl;
-  if (apiUrl) {
-    loadHistory();
-    const r = await loadEmps();
-    if (r) { P.list = r.links.map(l => ({ id: l.id, name: l.name || "", desc: l.desc || "", url: l.url || "", icon: l.icon || "", editUrl: "" })); P.dirty = false; }
-  }
-  if (!apiUrl || !P.list.length && !P.dirty) { try { const j = await Hub.getJSON("projects.json"); if (!apiUrl) P.list = (j.projects || []).map((x, i) => ({ id: "L" + (i + 1), name: x.name || "", desc: x.desc || "", url: x.url || "", icon: x.icon || "", editUrl: x.editUrl || "" })); } catch {} }
-  renderCards(); renderScripts(); refreshBtns();
-}
-$("signout").addEventListener("click", () => { try { sessionStorage.removeItem(SK); } catch {} location.reload(); });
-let fails = 0;
-$("loginForm").addEventListener("submit", async e => {
-  e.preventDefault(); $("loginErr").textContent = "";
-  const u = $("lUser").value.trim(), pw = $("lPass").value;
-  if (fails >= 3) await new Promise(r => setTimeout(r, Math.min(fails, 8) * 1000));
-  if (u.toLowerCase() === String(AUTH.user).toLowerCase() && await hashPw(AUTH.salt, AUTH.user, pw) === AUTH.hash) { fails = 0; adminPw = pw; $("lPass").value = ""; enter(); }
-  else { fails++; $("loginErr").textContent = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"; }
-});
+/* ---------- password ---------- */
 $("pwForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  if (!token) return say("เชื่อมต่อ GitHub (วาง Token) ก่อน จึงจะเปลี่ยนรหัสผ่านได้");
-  const o = $("pwOld").value, n = $("pwNew").value;
-  if (await hashPw(AUTH.salt, AUTH.user, o) !== AUTH.hash) return say("รหัสผ่านปัจจุบันไม่ถูกต้อง");
+  e.preventDefault(); const n = $("pwNew").value;
   if (n.length < 8) return say("รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัว");
   if (n !== $("pwNew2").value) return say("ยืนยันรหัสผ่านไม่ตรงกัน");
-  if (apiUrl) { try { await call("changePassword", { newPw: n }); } catch (err) { return say("เปลี่ยนรหัสผ่านในฐานข้อมูลไม่สำเร็จ: " + apiErr(err)); } }
-  const salt = Array.from(crypto.getRandomValues(new Uint8Array(8)), x => x.toString(16).padStart(2, "0")).join("");
-  const doc = { user: AUTH.user, salt, hash: await hashPw(salt, AUTH.user, n) };
-  if (await commit("auth.json", doc, A, "Change admin password", $("pwSave"))) { AUTH = doc; adminPw = n; try { sessionStorage.setItem(SK, JSON.stringify({ exp: Date.now() + 8 * 3600e3, day: Hub.today(), pw: n })); } catch {} $("pwForm").reset(); say("เปลี่ยนรหัสผ่านแล้ว (มีผลหลัง Pages อัปเดตประมาณ 1 นาที)"); }
+  $("pwSave").disabled = true;
+  try { const r = await Kit.call("fcpr_admin_set_password", { p_new: n }); if (!r.ok) throw new Error(r.error); say("เปลี่ยนรหัสผ่านแล้ว กรุณาเข้าสู่ระบบใหม่"); setTimeout(Kit.signOut, 1500); }
+  catch { say("เปลี่ยนรหัสผ่านไม่สำเร็จ"); $("pwSave").disabled = false; }
 });
 
 /* ---------- boot ---------- */
 (async () => {
-  try { AUTH = await Hub.getJSON("auth.json"); const g = await Hub.getJSON("config.json").catch(() => ({})); cfgDoc = g; repo = g.repo || repo; branch = g.branch || branch; apiUrl = String(g.apiUrl || "").trim(); }
-  catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
+  const a = await Kit.ready("admin.html", "พนักงานและระบบงาน", "กำหนดลิงก์ระบบงาน และสิทธิ์การเข้าถึงของพนักงานแต่ละคน");
+  $("pwUser").textContent = a.id;
+  const c = await Hub.cfg(); repo = c.repo || repo; branch = c.branch || branch; $("sbUrl").value = c.supabaseUrl || ""; $("sbKey").value = c.supabaseKey || ""; cfgDoc = c;
   loadScripts();
-  try { const h = sessionStorage.getItem("hub.adminHint"); if (h) $("lUser").value = h; } catch {}
-  if (sessionOk()) enter(); else show("sLogin");
+  const r = await loadEmps();
+  if (r) { P.list = r.links.map(l => ({ id: l.id, name: l.name || "", desc: l.desc || "", url: l.url || "", icon: l.icon || "" })); P.dirty = false; renderCards(); renderScripts(); refreshBtns(); }
 })();
 }
 </script>

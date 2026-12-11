@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ประวัติเข้าใช้งาน · ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="band" id="app" hidden><div class="wrap">
+  <section class="panel">
+    <div class="ph"><div><h2>ประวัติการเข้าใช้งาน</h2><p id="hState">เข้าสู่ระบบ ออกจากระบบ และการเปิดแต่ละระบบ</p></div><div class="ra"><button class="btn sm" id="csv">ดาวน์โหลด CSV</button><button class="btn sm go" id="go">ค้นหา</button></div></div>
+    <form class="hf" id="hForm">
+      <label>รหัสพนักงาน<input id="fId" placeholder="ทั้งหมด" autocomplete="off"></label>
+      <label>เหตุการณ์<select id="fEv"><option value="">ทั้งหมด</option><option>เข้าสู่ระบบ</option><option>ออกจากระบบ</option><option>เปิดระบบ</option><option>ลงทะเบียน</option><option>เข้าหน้า Admin</option></select></label>
+      <label>ตั้งแต่วันที่<input id="fFrom" type="date"></label>
+      <label>ถึงวันที่<input id="fTo" type="date"></label>
+      <label>จำนวนแถว<select id="fLim"><option>100</option><option selected>300</option><option>1000</option><option>2000</option></select></label>
+    </form>
+    <div class="tw"><table class="ht"><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>เหตุการณ์</th><th>ระบบที่ใช้</th></tr></thead><tbody id="hBody"><tr><td colspan="5" class="msg">กำลังโหลด…</td></tr></tbody></table></div>
+  </section>
+</div></main>
+<script src="hub.js"></script>
+<script src="adminkit.js"></script>
+<script>
+{
+const { $, esc } = Hub;
+let rows = [];
+async function load() {
+  $("go").disabled = true; $("hState").textContent = "กำลังโหลด…";
+  try {
+    const r = await Kit.call("fcpr_admin_history", { p_filter_id: $("fId").value.trim() || null, p_event: $("fEv").value || null, p_from: $("fFrom").value || null, p_to: $("fTo").value || null, p_limit: +$("fLim").value });
+    if (!r.ok) throw new Error(r.error);
+    rows = r.rows; $("hState").textContent = `พบ ${rows.length.toLocaleString("th-TH")} รายการ`;
+    $("hBody").innerHTML = rows.length ? rows.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join("") : '<tr><td colspan="5" class="msg">ไม่พบประวัติตามเงื่อนไข</td></tr>';
+  } catch { $("hState").textContent = "โหลดไม่สำเร็จ ลองใหม่อีกครั้ง"; }
+  $("go").disabled = false;
+}
+$("hForm").addEventListener("submit", e => { e.preventDefault(); load(); });
+$("go").addEventListener("click", load); $("fEv").addEventListener("change", load); $("fLim").addEventListener("change", load);
+$("csv").addEventListener("click", () => {
+  if (!rows.length) return Kit.say("ไม่มีข้อมูลให้ดาวน์โหลด");
+  const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const body = "﻿" + ["เวลา,รหัสพนักงาน,ชื่อ-สกุล,เหตุการณ์,ระบบที่ใช้"].concat(rows.map(r => [r.at, r.id, r.name, r.event, r.detail].map(q).join(","))).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" })); a.download = "ประวัติเข้าใช้งาน-" + Hub.today() + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+(async () => { await Kit.ready("history.html", "ประวัติเข้าใช้งาน", "ใครเข้าสู่ระบบ ออกจากระบบ และเปิดระบบงานใดบ้าง"); load(); })();
+}
+</script>
+</body>
+</html>

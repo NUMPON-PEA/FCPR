@@ -105,7 +105,7 @@ function render() {
   }).join("") : `<div class="empty">${items.length ? "ไม่พบระบบที่ค้นหา" : "ยังไม่ได้รับสิทธิ์เข้าระบบใด — แจ้งผู้ดูแลเพื่อขอสิทธิ์"}</div>`;
 }
 $("q").addEventListener("input", render);
-const track = (event, linkId) => { if (!S.api || !who) return Promise.resolve(); return fetch(S.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "log", id: who.id, event, linkId }), keepalive: true }).catch(() => {}); };
+const track = (event, linkId) => { if (!S.api || !who) return Promise.resolve(); return Hub.rpc("fcpr_log", { p_id: who.id, p_event: event, p_link_id: linkId || null }, { keepalive: true }).catch(() => {}); };
 $("grid").addEventListener("click", e => { const a = e.target.closest("a[data-lid][href]"); if (a) track("open", a.dataset.lid); });
 $("grid").addEventListener("click", async e => {
   const b = e.target.closest("[data-copy]"); if (!b) return;
@@ -126,7 +126,7 @@ $("loginForm").addEventListener("submit", async e => {
   e.preventDefault(); $("loginErr").textContent = ""; const id = $("fId").value.trim().toUpperCase(); if (!id) return;
   $("loginBtn").disabled = true;
   try {
-    const r = await Hub.api(S.api, { action: "login", id });
+    const r = await Hub.rpc("fcpr_login", { p_id: id });
     if (r.ok) enterHome(r);
     else if (r.error === "not_found") { pendingId = id; $("regId").textContent = id; $("regErr").textContent = ""; show("sReg"); }
     else $("loginErr").textContent = errText(r.error);
@@ -136,7 +136,7 @@ $("loginForm").addEventListener("submit", async e => {
 $("regForm").addEventListener("submit", async e => {
   e.preventDefault(); $("regErr").textContent = ""; $("regBtn").disabled = true;
   try {
-    const r = await Hub.api(S.api, { action: "register", id: pendingId, name: $("rName").value, surname: $("rSurname").value, position: $("rPos").value });
+    const r = await Hub.rpc("fcpr_register", { p_id: pendingId, p_name: $("rName").value, p_surname: $("rSurname").value, p_position: $("rPos").value });
     if (r.ok) enterHome(r); else $("regErr").textContent = errText(r.error);
   } catch { $("regErr").textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง"; }
   $("regBtn").disabled = false;
@@ -144,7 +144,7 @@ $("regForm").addEventListener("submit", async e => {
 $("regBack").addEventListener("click", () => show("sLogin"));
 $("btnUser").addEventListener("click", () => { if (!S.api) return show("sSetup"); $("loginErr").textContent = ""; show("sLogin"); $("fId").focus(); });
 $("btnWork").addEventListener("click", () => { show("home"); render(); });
-const goAdmin = () => { try { sessionStorage.setItem("hub.adminHint", who.id); } catch {} location.href = "admin.html"; };
+const goAdmin = () => { try { sessionStorage.setItem("hub.adminHint", who.id); } catch {} location.href = "dashboard.html"; };
 $("btnAdm").addEventListener("click", goAdmin); $("toAdmin").addEventListener("click", e => { e.preventDefault(); goAdmin(); });
 $("toLanding").addEventListener("click", () => show("sLanding"));
 document.addEventListener("click", e => { if (e.target.closest("[data-back]")) show("sLanding"); });
@@ -155,10 +155,10 @@ const dayCheck = () => { if (!who) return; let j = null; try { j = JSON.parse(se
 setInterval(dayCheck, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) dayCheck(); });
 
 (async () => {
-  try { S.config = await Hub.getJSON("config.json"); S.api = String(S.config.apiUrl || "").trim(); } catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
-  $("loginStat").innerHTML = S.api ? '<span><i class="led"></i>ฐานข้อมูลพนักงานเชื่อมต่อแล้ว</span>' : '<span><i class="led warn"></i>ยังไม่ได้เชื่อมต่อฐานข้อมูล</span>';
+  try { S.config = await Hub.getJSON("config.json"); S.api = S.config.supabaseUrl && S.config.supabaseKey ? "1" : ""; } catch { $("loadMsg").textContent = "โหลดการตั้งค่าไม่สำเร็จ ลองรีเฟรชหน้านี้"; return; }
+  $("loginStat").innerHTML = S.api ? '<span><i class="led"></i>ฐานข้อมูล Supabase เชื่อมต่อแล้ว</span>' : '<span><i class="led warn"></i>ยังไม่ได้เชื่อมต่อฐานข้อมูล</span>';
   let id = ""; try { const j = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (j && j.day === Hub.today()) id = j.id; else sessionStorage.removeItem(KEY); } catch {}
-  if (S.api && id) { try { const r = await Hub.api(S.api, { action: "login", id, silent: true }); if (r.ok) return enterHome(r); } catch {} }
+  if (S.api && id) { try { const r = await Hub.rpc("fcpr_login", { p_id: id, p_silent: true }); if (r.ok) return enterHome(r); } catch {} }
   show("sLanding");
 })();
 }

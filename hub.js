@@ -32,6 +32,16 @@ const Hub = (() => {
     const key = ICONS[k] ? k : (!k ? ICON_KEYS[i % 5] : null);
     return key ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[key]}</svg>` : `<span class="emo">${esc(String(k).slice(0, 4))}</span>`;
   };
+  /* Supabase: เรียกฟังก์ชัน fcpr_* ผ่าน REST (ใช้ publishable key ซึ่งเปิดเผยได้ ตารางถูกปิดด้วย RLS) */
+  let cfgP = null;
+  const cfg = () => (cfgP = cfgP || getJSON("config.json").catch(() => ({})));
+  async function rpc(fn, args, opts) {
+    const c = await cfg();
+    if (!c.supabaseUrl || !c.supabaseKey) throw new Error("no_db");
+    const r = await fetch(c.supabaseUrl + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: c.supabaseKey, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), keepalive: !!(opts && opts.keepalive) });
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  }
   /* วันที่ปัจจุบันตามเวลาไทย (ใช้บังคับให้ล็อกอินใหม่ทุกวัน) */
   const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
   /* Apps Script backend: POST text/plain (no CORS preflight) */
@@ -68,5 +78,5 @@ const Hub = (() => {
     if (!user) { o.onLogin(); user = await signIn(id, o.mount, o.onError); }
     return { mode: "user", user, role: await roleOf(user, users), config, users };
   }
-  return { today, api, ICONS, ICON_KEYS, icon, $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
+  return { cfg, rpc, today, api, ICONS, ICON_KEYS, icon, $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
 })();

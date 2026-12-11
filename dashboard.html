@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แดชบอร์ด · ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="band" id="app" hidden><div class="wrap dash">
+  <div class="dbar"><p id="asof" class="msg" style="padding:0"></p><button class="btn sm" id="refresh">รีเฟรช</button></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="dgrid">
+    <section class="panel span2"><div class="ph"><div><h2>การใช้งาน 14 วันล่าสุด</h2><p>เข้าสู่ระบบ และการเปิดระบบงาน ต่อวัน</p></div>
+      <div class="legend"><span><i class="sw s1"></i>เข้าสู่ระบบ</span><span><i class="sw s2"></i>เปิดระบบงาน</span></div></div>
+      <div class="chartbox" id="chart"></div></section>
+    <section class="panel"><div class="ph"><div><h2>ระบบที่ใช้มากที่สุด</h2><p>30 วันล่าสุด (จำนวนครั้งที่เปิด)</p></div></div><div class="bars" id="topLinks"></div></section>
+    <section class="panel"><div class="ph"><div><h2>ผู้ใช้งานมากที่สุด</h2><p>30 วันล่าสุด (จำนวนครั้งที่เปิดระบบ)</p></div></div><div class="bars" id="topUsers"></div></section>
+    <section class="panel span2"><div class="ph"><div><h2>กิจกรรมล่าสุด</h2><p>8 รายการล่าสุด</p></div><a class="btn sm" href="history.html">ดูประวัติทั้งหมด →</a></div>
+      <div class="tw"><table class="ht"><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>เหตุการณ์</th><th>ระบบที่ใช้</th></tr></thead><tbody id="recent"></tbody></table></div></section>
+  </div>
+</div></main>
+<script src="hub.js"></script>
+<script src="adminkit.js"></script>
+<script>
+{
+const { $, esc } = Hub;
+const TILES = [["employees", "พนักงานทั้งหมด", "คน"], ["users_today", "ผู้เข้าใช้วันนี้", "คน"], ["logins_today", "เข้าสู่ระบบวันนี้", "ครั้ง"], ["opens_today", "เปิดระบบงานวันนี้", "ครั้ง"], ["new_7d", "ลงทะเบียนใหม่ 7 วัน", "คน"], ["links", "ระบบงานทั้งหมด", "ระบบ"], ["blocked", "ถูกระงับ", "คน"]];
+function chart(daily) {
+  const W = 760, H = 240, L = 34, B = 40, T = 12, n = daily.length || 1, max = Math.max(5, ...daily.flatMap(d => [d.logins, d.opens]));
+  const step = Math.ceil(max / 4), top = step * 4, gw = (W - L - 8) / n, bw = Math.min(14, gw / 2 - 2), y = v => T + (H - T - B) * (1 - v / top);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟการใช้งาน 14 วันล่าสุด" preserveAspectRatio="xMidYMid meet">`;
+  for (let i = 0; i <= 4; i++) { const v = i * step; s += `<line x1="${L}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="ax">${v}</text>`; }
+  daily.forEach((d, i) => {
+    const cx = L + gw * i + gw / 2, lab = d.day.slice(8) + "/" + d.day.slice(5, 7);
+    s += `<g><title>${esc(d.day)} · เข้าสู่ระบบ ${d.logins} ครั้ง (${d.users} คน) · เปิดระบบ ${d.opens} ครั้ง</title>
+      <rect x="${cx - bw - 1}" y="${y(d.logins)}" width="${bw}" height="${y(0) - y(d.logins)}" rx="2" class="b1"/>
+      <rect x="${cx + 1}" y="${y(d.opens)}" width="${bw}" height="${y(0) - y(d.opens)}" rx="2" class="b2"/>
+      <text x="${cx}" y="${H - 18}" text-anchor="middle" class="ax">${lab}</text></g>`;
+  });
+  return s + "</svg>";
+}
+function bars(el, rows, label, valueKey) {
+  const max = Math.max(1, ...rows.map(r => r[valueKey]));
+  el.innerHTML = rows.length ? rows.map(r => `<div class="brow"><div class="bl"><span>${esc(label(r))}</span><b>${r[valueKey]}</b></div><div class="bt"><i style="width:${Math.max(3, r[valueKey] / max * 100)}%"></i></div></div>`).join("") : '<div class="msg">ยังไม่มีข้อมูล</div>';
+}
+async function load() {
+  $("refresh").disabled = true;
+  try {
+    const r = await Kit.call("fcpr_admin_dashboard");
+    if (!r.ok) throw new Error(r.error);
+    $("tiles").innerHTML = TILES.map(([k, t, u]) => `<div class="tile"><span>${t}</span><b>${Number(r.totals[k]).toLocaleString("th-TH")}</b><em>${u}</em></div>`).join("");
+    $("chart").innerHTML = chart(r.daily);
+    bars($("topLinks"), r.top_links, x => x.name || "-", "opens");
+    bars($("topUsers"), r.top_users, x => `${x.name} (${x.id})`, "opens");
+    $("recent").innerHTML = r.recent.length ? r.recent.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join("") : '<tr><td colspan="5" class="msg">ยังไม่มีกิจกรรม</td></tr>';
+    $("asof").textContent = "อัปเดตล่าสุด " + new Date().toLocaleTimeString("th-TH");
+  } catch { Kit.say("โหลดข้อมูลไม่สำเร็จ ลองรีเฟรช"); }
+  $("refresh").disabled = false;
+}
+$("refresh").addEventListener("click", load);
+(async () => { await Kit.ready("dashboard.html", "แดชบอร์ด", "ภาพรวมการใช้งานระบบงานของพนักงาน"); load(); setInterval(() => { if (!document.hidden) load(); }, 60000); })();
+}
+</script>
+</body>
+</html>

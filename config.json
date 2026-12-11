@@ -1,5 +1,6 @@
 {
   "repo": "NUMPON-PEA/FCPR",
   "branch": "main",
-  "apiUrl": "https://script.google.com/macros/s/AKfycbxiZvT5wu-pie8nEU2Ovk_Kh5Jw-UD82uVToMKaCNehyH7_gsIA75UNzspklzLQMKid/exec"
+  "supabaseUrl": "https://uhhaxdxdhhqdlcnmcspm.supabase.co",
+  "supabaseKey": "sb_publishable_8-GHUPXypctIjBJdIDe6gg_Dy7d8NlF"
 }
