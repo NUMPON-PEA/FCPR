@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>พนักงานและสิทธิ์เข้าถึง · ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="band" id="app" hidden><div class="wrap" style="display:grid;gap:26px">
+
+  <div class="panel">
+    <div class="ph"><div><h2>พนักงานและสิทธิ์เข้าถึง</h2><p id="eState">กำลังโหลด…</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm go" id="eSaveAll">บันทึกข้อมูลผู้ใช้งาน</button><button class="btn sm" id="eReload">โหลดใหม่</button></div></div>
+    <div id="emps"></div>
+  </div>
+
+</div></main>
+
+<script src="hub.js"></script>
+<script src="adminkit.js"></script>
+<script>
+{
+const { $, esc } = Hub, say = Kit.say;
+let EMP = { employees: [], access: {}, links: [] };
+
+/* ---------- employees & permissions ---------- */
+const CATS = [["admin", "Admin"], ["technician", "พนักงานช่าง"], ["employee", "ลูกจ้าง"], ["assistant", "ผู้ช่วยช่าง"]];
+const catOf = r => CATS.some(c => c[0] === r) ? r : "technician";
+function renderEmps() {
+  const box = $("emps");
+  if (!EMP.employees.length) { box.innerHTML = '<div class="msg">ยังไม่มีพนักงานลงทะเบียน</div>'; return; }
+  const card = x => { const own = new Set(EMP.access[x.id] || []);
+    return `<div class="row emp" data-id="${esc(x.id)}">
+    <div class="ed u"><label>รหัสพนักงาน<input value="${esc(x.id)}" readonly></label>
+      <label>ชื่อ<input data-f="name" value="${esc(x.name)}"></label><label>นามสกุล<input data-f="surname" value="${esc(x.surname)}"></label><label>ตำแหน่ง<input data-f="position" value="${esc(x.position)}"></label><label>เบอร์โทรศัพท์<input data-f="phone" type="tel" inputmode="tel" maxlength="20" placeholder="เช่น 081-234-5678" value="${esc(x.phone || '')}"></label>
+      <label>หมวดสิทธิ์<select data-f="role">${CATS.map(c => `<option value="${c[0]}" ${catOf(x.role) === c[0] ? "selected" : ""}>${c[1]}${c[0] === "admin" ? " (เห็นทุกระบบ)" : ""}</option>`).join("")}</select></label>
+      <label>สถานะ<select data-f="status"><option value="active" ${x.status === "active" ? "selected" : ""}>ใช้งานได้</option><option value="blocked" ${x.status === "blocked" ? "selected" : ""}>ระงับ</option></select></label></div>
+    <p class="msg" style="padding:0;font-size:13px">ลงทะเบียน ${esc(x.created || "-")} · เข้าใช้ล่าสุด ${esc(x.last || "-")}</p>
+    <div class="perm"><b>เข้าได้ระบบ:</b>${EMP.links.map(l => `<label class="chk"><input type="checkbox" data-l="${esc(l.id)}" ${own.has(l.id) ? "checked" : ""}>${esc(l.name)}</label>`).join("") || '<span class="msg" style="padding:0">ยังไม่มีการ์ดระบบ</span>'}</div>
+    <div class="ra"><button class="btn sm go" data-a="save">บันทึกพนักงานคนนี้</button><button class="btn sm danger" data-a="del">ลบ</button></div></div>`; };
+  box.innerHTML = CATS.map(c => { const list = EMP.employees.filter(x => catOf(x.role) === c[0]);
+    return `<h3 style="margin:18px 0 6px;font-size:16px">${c[1]} <span class="msg" style="padding:0;font-size:13px">(${list.length} คน)</span></h3>` + (list.map(card).join("") || '<div class="msg" style="padding:4px 0">ยังไม่มีผู้ใช้ในหมวดนี้</div>'); }).join("");
+}
+async function loadEmps() {
+  $("eState").textContent = "กำลังโหลด…";
+  try { const r = await Kit.call("fcpr_admin_list"); if (!r.ok) throw new Error(r.error); EMP = r; $("eState").textContent = `พนักงาน ${r.employees.length} คน`; renderEmps(); return r; }
+  catch { $("eState").textContent = "โหลดไม่สำเร็จ"; }
+}
+$("eReload").addEventListener("click", loadEmps);
+async function saveEmp(row) {
+  const id = row.dataset.id, v = f => row.querySelector(`[data-f=${f}]`).value.trim();
+  let r = await Kit.call("fcpr_admin_update_employee", { p_target: id, p_name: v("name"), p_surname: v("surname"), p_position: v("position"), p_phone: v("phone"), p_role: v("role"), p_status: v("status") });
+  if (!r.ok) throw new Error(r.error);
+  r = await Kit.call("fcpr_admin_set_access", { p_target: id, p_link_ids: [...row.querySelectorAll("[data-l]:checked")].map(x => x.dataset.l) });
+  if (!r.ok) throw new Error(r.error);
+}
+const empErr = m => m === "cannot_demote_self" ? "ปรับสิทธิ์/ระงับบัญชีของตัวเองไม่ได้" : m === "cannot_delete_self" ? "ลบบัญชีตัวเองไม่ได้" : m === "bad_phone" ? "เบอร์โทรไม่ถูกต้อง (ใช้ตัวเลข + - ( ) ไม่เกิน 20 ตัว)" : "ไม่สำเร็จ ลองใหม่อีกครั้ง";
+$("eSaveAll").addEventListener("click", async e => {
+  const b = e.currentTarget, rows = [...document.querySelectorAll("#emps .emp")]; if (!rows.length) return;
+  b.disabled = true; let n = 0;
+  try { for (const row of rows) { await saveEmp(row); n++; } say(`บันทึกข้อมูลผู้ใช้งานแล้ว ${n} คน`); await loadEmps(); }
+  catch (err) { say(`บันทึกได้ ${n} จาก ${rows.length} คน — ${empErr(err.message)}`); }
+  b.disabled = false;
+});
+$("emps").addEventListener("click", async e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const row = b.closest(".emp"), id = row.dataset.id, v = f => row.querySelector(`[data-f=${f}]`).value.trim();
+  try {
+    if (b.dataset.a === "save") {
+      b.disabled = true;
+      await saveEmp(row);
+      say("บันทึกแล้ว"); b.disabled = false; loadEmps();
+    } else {
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "ยืนยันลบ?"; return; }
+      const r = await Kit.call("fcpr_admin_delete_employee", { p_target: id }); if (!r.ok) throw new Error(r.error);
+      say("ลบแล้ว"); loadEmps();
+    }
+  } catch (err) { say(err.message === "cannot_demote_self" ? "ปรับสิทธิ์/ระงับบัญชีของตัวเองไม่ได้" : err.message === "cannot_delete_self" ? "ลบบัญชีตัวเองไม่ได้" : err.message === "bad_phone" ? "เบอร์โทรไม่ถูกต้อง (ใช้ตัวเลข + - ( ) ไม่เกิน 20 ตัว)" : "ไม่สำเร็จ ลองใหม่อีกครั้ง"); b.disabled = false; b.dataset.sure = ""; if (b.dataset.a === "del") b.textContent = "ลบ"; }
+});
+
+/* ---------- boot ---------- */
+(async () => {
+  await Kit.ready("employees.html", "พนักงานและสิทธิ์เข้าถึง", "จัดการข้อมูลพนักงาน หมวดสิทธิ์ และระบบที่แต่ละคนเข้าได้ (เพิ่ม/ยกเลิกสิทธิ์ที่หน้านี้หน้าเดียว)");
+  loadEmps();
+})();
+}
+</script>
+</body>
+</html>
