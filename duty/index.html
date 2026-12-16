@@ -162,8 +162,8 @@ dialog::backdrop{background:#0007}
     </div>
     <div class="card adm" hidden>
       <h2>พนักงานและสิทธิ์</h2>
-      <p class="muted" style="margin-top:0">ใช้ฐานข้อมูลพนักงานเดียวกับระบบ FCPR เพิ่ม แก้ไข ระงับ หรือเปลี่ยนสิทธิ์ได้ที่หน้า Admin ของ FCPR</p>
-      <a class="btn full" href="../admin.html" target="_blank" rel="noopener">เปิดหน้า Admin FCPR</a>
+      <p class="muted" style="margin-top:0">เพิ่ม/ยกเลิกสิทธิ์ แก้ไขข้อมูลพนักงาน และเบอร์โทร จัดการได้ที่หน้าเดียวคือ FCPR (ใช้ฐานข้อมูลพนักงานเดียวกัน)</p>
+      <a class="btn full" href="https://numpon-pea.github.io/FCPR/admin.html" target="_blank" rel="noopener">เปิดหน้า Admin FCPR</a>
     </div>
     <div class="card adm" hidden>
       <h2>ตัวเลือกสภาพอากาศ</h2>
@@ -174,6 +174,7 @@ dialog::backdrop{background:#0007}
       <h2>บัญชีผู้ใช้</h2>
       <p id="acct" style="margin:0 0 10px"></p>
       <button class="full" id="btnLogout">ออกจากระบบ</button>
+      <a class="btn full" href="https://numpon-pea.github.io/FCPR/" style="margin-top:8px">← กลับหน้าหลัก FCPR</a>
       <p class="muted">เพิ่มแอปไว้หน้าจอโฮม: Android (Chrome) กดเมนู ⋮ แล้วเลือก "เพิ่มลงในหน้าจอหลัก" / iPhone (Safari) กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
     </div>
   </section>
@@ -269,10 +270,12 @@ const recId=r=>r.date+'_'+r.shift.replace(/:/g,'').replace('-','_');
 function msgText(r){
   return ['📝 รายงานเหตุการณ์ประจำวัน',`📆 วันที่ : ${thDate(r.date)}`,`⏰ เวลา : ${r.shift} น.`,
     ...ITEMS.map(([k,l])=>{const v=r.items[k]||{ok:true};return `${l} : ${v.ok?'ปกติ':'ผิดปกติ'+(v.note?' ('+v.note+')':'')}`}),
-    `👷 พชง.เวร : ${r.head||'-'}`,`👷‍♀️ ผู้ช่วยช่าง : ${r.assistants.join(' , ')||'-'}`,`🌏 สภาพอากาศ : ${r.weather||'ปกติ'}`].join('\n');
+    `👷 พชง.เวร : ${r.head||'-'}`,`📱 เบอร์โทร : ${(r.headPhone||'').trim()||'-'}`,`👷‍♀️ ผู้ช่วยช่าง : ${r.assistants.join(' , ')||'-'}`,`🌏 สภาพอากาศ : ${r.weather||'ปกติ'}`].join('\n');
 }
-const headName=()=>{const h=me.admin&&F.headId?roster.find(x=>x.id===F.headId):null;return h?h.name:me.name};
-const cur=()=>{const r={...F,head:headName(),reporter:me.name};r.id=recId(r);r.text=msgText(r);return r};
+const headRec=()=>me.admin&&F.headId?roster.find(x=>x.id===F.headId):null;
+const headName=()=>{const h=headRec();return h?h.name:me.name};
+const headPhone=()=>{const h=headRec();return h?h.phone:me.phone};
+const cur=()=>{const r={...F,head:headName(),headPhone:headPhone()||'',reporter:me.name};r.id=recId(r);r.text=msgText(r);return r};
 
 function seg(el,opts,on,click,label=o=>o){
   el.innerHTML=opts.map(o=>`<button aria-pressed="${on(o)}" data-v="${esc(o)}">${esc(label(o))}</button>`).join('');

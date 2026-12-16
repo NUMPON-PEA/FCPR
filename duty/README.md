@@ -12,7 +12,7 @@
 - ผู้ดูแล (role = admin ใน `fcpr_employees`): ยืนยันด้วยรหัสผ่านเดียวกับหน้า Admin ของ FCPR จึงเลือก พชง.เวร แทนคน แก้/ลบรายการ และตั้งตัวเลือกสภาพอากาศได้
 
 ## ติดตั้งฝั่ง Supabase
-1. รัน `supabase/001_duty_log_app.sql` ใน SQL Editor (ทำไปแล้วในโปรเจ็กต์ปัจจุบัน)
+1. รัน `supabase/001_duty_log_app.sql` แล้วตามด้วย `002_head_phone.sql` ใน SQL Editor (ทำไปแล้วในโปรเจ็กต์ปัจจุบัน)
 2. Deploy `supabase/functions/duty-line` โดยปิด **Verify JWT** (ฟังก์ชันตรวจสิทธิ์เอง)
 3. ตั้ง Secrets ใน Edge Functions: `LINE_CHANNEL_TOKEN` และ `LINE_CHANNEL_SECRET`
    (ห้ามใส่ลงใน repo นี้ซึ่งเป็นสาธารณะ)
