@@ -229,7 +229,7 @@ async function sendLine(logId){
     return d.ok?{ok:true}:{ok:false,error:PUSH_ERR[d.error]||('LINE: '+(d.error||r.status))};
   }catch(e){return {ok:false,error:'ติดต่อ BOT ไม่ได้'}}
 }
-const initOf=d=>({me:d.me,roster:d.me.admin?d.staff.filter(x=>x.id):[],people:{assts:d.staff.map(x=>x.name).filter(n=>n!==d.me.name),weather:d.weather},logs:d.logs,lineReady:d.lineReady});
+const initOf=d=>({me:d.me,roster:d.me.admin?d.staff.filter(x=>x.id):[],people:{assts:(d.assistants||d.staff.map(x=>x.name)).filter(n=>n!==d.me.name),weather:d.weather},logs:d.logs,lineReady:d.lineReady});
 async function api(fn,...a){
   if(fn==='apiInit')return initOf(await rpc('duty_init',{p_id:emp,p_pw:pw||null}));
   if(fn==='apiLogs')return (await rpc('duty_init',{p_id:emp,p_pw:pw||null})).logs;
