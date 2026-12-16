@@ -41,6 +41,11 @@ button:disabled{opacity:.5}
 pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin:0;font:15px/1.6 inherit;font-family:inherit}
 .full{width:100%}
 .primary{background:var(--pea);border-color:var(--pea);color:#fff}
+.sugg{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);text-align:left;max-height:240px;overflow:auto}
+.sugg li{display:grid;gap:1px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px}
+.sugg li small{color:#777;font-size:12px}
+.sugg li:hover,.sugg li:focus{background:#f3eaf7;outline:none}
+.sugg li.none{color:#777;cursor:default}
 .adminbtn{background:var(--gold);border-color:var(--gold);color:#1d1320;font-weight:700}
 .line{background:var(--lg);border-color:var(--lg);color:#fff}
 .sendbar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));display:grid;gap:8px;padding:14px 0 4px;background:linear-gradient(transparent,var(--bg) 22%)}
@@ -93,7 +98,8 @@ dialog::backdrop{background:#0007}
   <section class="v center" id="v-login" hidden>
     <div class="card">
       <h2>รหัสพนักงาน</h2>
-      <input id="empId" inputmode="numeric" autocomplete="off" placeholder="กรอกรหัสพนักงาน" aria-label="รหัสพนักงาน">
+      <input id="empId" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="รหัสพนักงาน หรือพิมพ์ชื่อ" aria-label="รหัสพนักงานหรือชื่อ" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+        <ul class="sugg" id="sugg" role="listbox" hidden></ul>
       <button class="primary full" id="btnLogin" style="margin-top:12px">บันทึกเข้าเวร</button>
       <div id="pwBox" hidden><label class="f" for="adminPw">รหัสผ่านผู้ดูแลระบบ (เดียวกับหน้า Admin ของ FCPR)</label><input id="adminPw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="รหัสผ่านผู้ดูแลระบบ"></div>
       <button class="full adminbtn" id="btnAdmin" style="margin-top:10px">เข้าสู่ระบบ Admin</button>
@@ -251,10 +257,10 @@ const thShort=s=>pd(s).toLocaleDateString('th-TH',{weekday:'short',day:'numeric'
 
 function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
 function busy(t){$('#busy').hidden=!t;if(t)$('#busyMsg').textContent=t}
-const ERR={not_found:'ไม่พบรหัสพนักงานนี้ กรุณาตรวจสอบหรือแจ้งผู้ดูแลระบบ',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
+const ERR={not_found:'ไม่พบรหัสพนักงานหรือชื่อนี้ พิมพ์ชื่อแล้วเลือกจากรายการ หรือแจ้งผู้ดูแลระบบ',ambiguous:'มีชื่อซ้ำกัน กรุณาใช้รหัสพนักงาน',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
 function err(e){
   const m=String(e&&e.message||e);
-  if(m==='not_found'||m==='blocked'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
+  if(m==='not_found'||m==='blocked'||m==='ambiguous'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
   if(m==='bad_admin_password'&&!me){pw='';show('app');$('#empId').value=emp;$('#pwBox').hidden=false;$('#loginMsg').textContent='รหัสผ่านไม่ถูกต้อง หรือรหัสพนักงานนี้ไม่มีสิทธิ์ผู้ดูแลระบบ';return}
   toast(ERR[m]||('ผิดพลาด: '+m),4500);
 }
@@ -402,16 +408,34 @@ function fillSelects(){
   const heads=[...new Set([...logs.values()].map(r=>r.head).filter(Boolean))].sort();
   $('#rHead').innerHTML='<option value="">ทั้งหมด</option>'+heads.map(n=>`<option>${esc(n)}</option>`).join('');$('#rHead').value=h;
 }
-const idVal=()=>$('#empId').value.trim().toUpperCase();
+const idVal=()=>$('#empId').value.trim().replace(/\s+/g,' ').toUpperCase();
+// ค้นชื่อบางส่วนแล้วเลือกจากรายการ
+let suggT=0,suggSeq=0;const sugg=$('#sugg');
+const hideSugg=()=>{sugg.hidden=true;sugg.innerHTML='';$('#empId').setAttribute('aria-expanded','false')};
+$('#empId').addEventListener('input',()=>{
+  clearTimeout(suggT);const q=$('#empId').value.trim();
+  if(q.length<2||(/^[0-9a-z]+$/i.test(q)&&/\d/.test(q))){hideSugg();return}
+  suggT=setTimeout(async()=>{const seq=++suggSeq;
+    try{const list=await rpc('fcpr_find',{p_q:q});if(seq!==suggSeq)return;
+      sugg.innerHTML=list.length?list.map(x=>`<li role="option" tabindex="0" data-n="${esc(x.name)}"><b>${esc(x.name)}</b><small>${esc(x.position||'')}</small></li>`).join(''):'<li class="none">ไม่พบชื่อที่ตรงกัน</li>';
+      sugg.hidden=false;$('#empId').setAttribute('aria-expanded','true')}catch{hideSugg()}},250)});
+const pickSugg=li=>{if(!li||!li.dataset.n)return;$('#empId').value=li.dataset.n;hideSugg();$('#empId').focus()};
+sugg.addEventListener('click',e=>pickSugg(e.target.closest('li')));
+sugg.addEventListener('keydown',e=>{const li=e.target.closest('li');if(!li)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();pickSugg(li)}
+  if(e.key==='ArrowDown'){e.preventDefault();(li.nextElementSibling||li).focus()}
+  if(e.key==='ArrowUp'){e.preventDefault();(li.previousElementSibling||$('#empId')).focus()}});
+$('#empId').addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!sugg.hidden){e.preventDefault();const f=sugg.querySelector('li[data-n]');f&&f.focus()}if(e.key==='Escape')hideSugg()});
+document.addEventListener('click',e=>{if(!e.target.closest('#v-login'))hideSugg()});
 $('#btnLogin').onclick=()=>{ // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
   const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}
-  emp=v;pw='';$('#pwBox').hidden=true;$('#adminPw').value='';$('#loginMsg').textContent='';boot();
+  hideSugg();emp=v;pw='';$('#pwBox').hidden=true;$('#adminPw').value='';$('#loginMsg').textContent='';boot();
 };
 $('#btnAdmin').onclick=()=>{ // เข้าสู่ระบบ Admin: ต้องกรอกรหัสพนักงานและรหัสผ่านผู้ดูแล
   const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงานก่อน';return}
   if($('#pwBox').hidden){$('#pwBox').hidden=false;$('#adminPw').focus();$('#loginMsg').textContent='';return}
   if(!$('#adminPw').value){$('#loginMsg').textContent='กรอกรหัสผ่านผู้ดูแลระบบ';return}
-  emp=v;pw=$('#adminPw').value;$('#loginMsg').textContent='';boot();
+  hideSugg();emp=v;pw=$('#adminPw').value;$('#loginMsg').textContent='';boot();
 };
 $('#empId').onkeydown=e=>{if(e.key==='Enter')$('#btnLogin').click()};
 $('#adminPw').onkeydown=e=>{if(e.key==='Enter')$('#btnAdmin').click()};
@@ -441,7 +465,7 @@ async function boot(){
   try{
     const d=await api('apiInit');
     $('#pwBox').hidden=true;$('#adminPw').value='';
-    lsSet('emp',emp);me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
+    emp=d.me.id;lsSet('emp',emp);me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
     F=defaultState();fillSelects();range(0);show('app');
   }catch(e){err(e)}finally{busy()}
 }

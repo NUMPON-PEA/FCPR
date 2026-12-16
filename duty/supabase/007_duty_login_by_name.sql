@@ -1,0 +1,2 @@
+-- หน้าบันทึกเวร: duty_init รับรหัสพนักงาน หรือชื่อ-สกุลเต็ม (ตรงพนักงานคนเดียว; ซ้ำ → ambiguous)
+-- ค้นชื่อบางส่วนใช้ fcpr_find (006) — ฟังก์ชันจริงอยู่ใน Supabase (migration duty_init_login_by_name)
