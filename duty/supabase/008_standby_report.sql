@@ -1,0 +1,5 @@
+-- รายงานค่าอยู่เวร Standby (หลังบ้าน เฉพาะ admin) — ฟังก์ชันจริงอยู่ใน Supabase (migration duty_standby_report)
+-- ตาราง duty_salary(emp_id, salary): เปิด RLS ไม่มี policy เข้าถึงได้ผ่านฟังก์ชันผู้ดูแลเท่านั้น
+-- duty_standby(p_admin, p_pw, p_month 'YYYY-MM'): คืนพนักงาน (role admin/technician, active) พร้อมเงินเดือนและกะที่เป็น พชง.เวร ในเดือนนั้น
+-- duty_standby_save(p_admin, p_pw, p_salaries jsonb, p_cfg jsonb): บันทึกเงินเดือน (null = ลบ) และข้อมูลเอกสารใน duty_config['standby']
+-- ทั้งสองฟังก์ชันตรวจ fcpr__admin(p_admin, p_pw) ก่อนทุกครั้ง

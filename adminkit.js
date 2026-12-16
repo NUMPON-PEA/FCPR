@@ -15,7 +15,7 @@ const Kit = (() => {
   }
 
   const BOLT = '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
-  const PAGES = [["dashboard.html", "แดชบอร์ด"], ["employees.html", "พนักงานและสิทธิ์เข้าถึง"], ["admin.html", "การ์ดระบบ / ลิงก์"], ["history.html", "ประวัติเข้าใช้งาน"]];
+  const PAGES = [["dashboard.html", "แดชบอร์ด"], ["employees.html", "พนักงานและสิทธิ์เข้าถึง"], ["standby.html", "รายงานค่าอยู่เวร"], ["admin.html", "การ์ดระบบ / ลิงก์"], ["history.html", "ประวัติเข้าใช้งาน"]];
 
   function chrome(active, title, sub) {
     const here = PAGES.find(p => p[0] === active);
