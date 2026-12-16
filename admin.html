@@ -160,7 +160,7 @@ function renderEmps() {
   box.innerHTML = EMP.employees.map(x => { const own = new Set(EMP.access[x.id] || []);
     return `<div class="row emp" data-id="${esc(x.id)}">
     <div class="ed u"><label>รหัสพนักงาน<input value="${esc(x.id)}" readonly></label>
-      <label>ชื่อ<input data-f="name" value="${esc(x.name)}"></label><label>นามสกุล<input data-f="surname" value="${esc(x.surname)}"></label><label>ตำแหน่ง<input data-f="position" value="${esc(x.position)}"></label>
+      <label>ชื่อ<input data-f="name" value="${esc(x.name)}"></label><label>นามสกุล<input data-f="surname" value="${esc(x.surname)}"></label><label>ตำแหน่ง<input data-f="position" value="${esc(x.position)}"></label><label>เบอร์โทรศัพท์<input data-f="phone" type="tel" inputmode="tel" maxlength="20" placeholder="เช่น 081-234-5678" value="${esc(x.phone || '')}"></label>
       <label>สิทธิ์<select data-f="role"><option value="user" ${x.role === "user" ? "selected" : ""}>ผู้ใช้ทั่วไป</option><option value="admin" ${x.role === "admin" ? "selected" : ""}>ผู้ดูแล (เห็นทุกระบบ)</option></select></label>
       <label>สถานะ<select data-f="status"><option value="active" ${x.status === "active" ? "selected" : ""}>ใช้งานได้</option><option value="blocked" ${x.status === "blocked" ? "selected" : ""}>ระงับ</option></select></label></div>
     <p class="msg" style="padding:0;font-size:13px">ลงทะเบียน ${esc(x.created || "-")} · เข้าใช้ล่าสุด ${esc(x.last || "-")}</p>
@@ -179,7 +179,7 @@ $("emps").addEventListener("click", async e => {
   try {
     if (b.dataset.a === "save") {
       b.disabled = true;
-      let r = await Kit.call("fcpr_admin_update_employee", { p_target: id, p_name: v("name"), p_surname: v("surname"), p_position: v("position"), p_role: v("role"), p_status: v("status") });
+      let r = await Kit.call("fcpr_admin_update_employee", { p_target: id, p_name: v("name"), p_surname: v("surname"), p_position: v("position"), p_phone: v("phone"), p_role: v("role"), p_status: v("status") });
       if (!r.ok) throw new Error(r.error);
       r = await Kit.call("fcpr_admin_set_access", { p_target: id, p_link_ids: [...row.querySelectorAll("[data-l]:checked")].map(x => x.dataset.l) });
       if (!r.ok) throw new Error(r.error);
@@ -189,7 +189,7 @@ $("emps").addEventListener("click", async e => {
       const r = await Kit.call("fcpr_admin_delete_employee", { p_target: id }); if (!r.ok) throw new Error(r.error);
       say("ลบแล้ว"); loadEmps();
     }
-  } catch (err) { say(err.message === "cannot_demote_self" ? "ปรับสิทธิ์/ระงับบัญชีของตัวเองไม่ได้" : err.message === "cannot_delete_self" ? "ลบบัญชีตัวเองไม่ได้" : "ไม่สำเร็จ ลองใหม่อีกครั้ง"); b.disabled = false; b.dataset.sure = ""; if (b.dataset.a === "del") b.textContent = "ลบ"; }
+  } catch (err) { say(err.message === "cannot_demote_self" ? "ปรับสิทธิ์/ระงับบัญชีของตัวเองไม่ได้" : err.message === "cannot_delete_self" ? "ลบบัญชีตัวเองไม่ได้" : err.message === "bad_phone" ? "เบอร์โทรไม่ถูกต้อง (ใช้ตัวเลข + - ( ) ไม่เกิน 20 ตัว)" : "ไม่สำเร็จ ลองใหม่อีกครั้ง"); b.disabled = false; b.dataset.sure = ""; if (b.dataset.a === "del") b.textContent = "ลบ"; }
 });
 
 /* ---------- password ---------- */
