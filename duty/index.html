@@ -41,6 +41,7 @@ button:disabled{opacity:.5}
 pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin:0;font:15px/1.6 inherit;font-family:inherit}
 .full{width:100%}
 .primary{background:var(--pea);border-color:var(--pea);color:#fff}
+.adminbtn{background:var(--gold);border-color:var(--gold);color:#1d1320;font-weight:700}
 .line{background:var(--lg);border-color:var(--lg);color:#fff}
 .sendbar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));display:grid;gap:8px;padding:14px 0 4px;background:linear-gradient(transparent,var(--bg) 22%)}
 .pend{background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:10px;display:grid;gap:8px;font-size:15px}
@@ -93,9 +94,10 @@ dialog::backdrop{background:#0007}
     <div class="card">
       <h2>รหัสพนักงาน</h2>
       <input id="empId" inputmode="numeric" autocomplete="off" placeholder="กรอกรหัสพนักงาน" aria-label="รหัสพนักงาน">
-      <div id="pwBox" hidden><label class="f" for="adminPw">รหัสผ่านผู้ดูแลระบบ</label><input id="adminPw" type="password" autocomplete="current-password" placeholder="รหัสผ่านเดียวกับหน้า Admin ของ FCPR"><button class="full" id="btnAsUser" style="margin-top:8px">เข้าเป็นผู้ใช้ทั่วไป (ไม่ใช้สิทธิ์ผู้ดูแล)</button></div>
-      <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em"></p>
-      <button class="primary full" id="btnLogin">บันทึกการเข้าเวร</button>
+      <button class="primary full" id="btnLogin" style="margin-top:12px">บันทึกเข้าเวร</button>
+      <div id="pwBox" hidden><label class="f" for="adminPw">รหัสผ่านผู้ดูแลระบบ (เดียวกับหน้า Admin ของ FCPR)</label><input id="adminPw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="รหัสผ่านผู้ดูแลระบบ"></div>
+      <button class="full adminbtn" id="btnAdmin" style="margin-top:10px">เข้าสู่ระบบ Admin</button>
+      <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
     </div>
   </section>
 
@@ -238,7 +240,7 @@ async function api(fn,...a){
   if(fn==='apiWeather')return (await rpc('duty_set_weather',{p_id:emp,p_pw:pw||'',p_list:a[0]})).weather;
 }
 
-let emp=lsGet('emp',''), pw='', asUser=false, me=null, roster=[], people={assts:[],weather:['ปกติ']}, logs=new Map(), lineReady=false, view='app', pendInit=null;
+let emp=lsGet('emp',''), pw='', me=null, roster=[], people={assts:[],weather:['ปกติ']}, logs=new Map(), lineReady=false, view='app', pendInit=null;
 
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -253,7 +255,7 @@ const ERR={not_found:'ไม่พบรหัสพนักงานนี้ 
 function err(e){
   const m=String(e&&e.message||e);
   if(m==='not_found'||m==='blocked'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
-  if(m==='bad_admin_password'&&!me){pw='';show('app');$('#loginMsg').textContent=ERR[m];return}
+  if(m==='bad_admin_password'&&!me){pw='';show('app');$('#empId').value=emp;$('#pwBox').hidden=false;$('#loginMsg').textContent='รหัสผ่านไม่ถูกต้อง หรือรหัสพนักงานนี้ไม่มีสิทธิ์ผู้ดูแลระบบ';return}
   toast(ERR[m]||('ผิดพลาด: '+m),4500);
 }
 
@@ -392,7 +394,7 @@ async function saveWeather(list){busy('กำลังบันทึก…');tr
 $('#v-set').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.i!=null)saveWeather(people.weather.filter((_,i)=>i!=b.dataset.i));
   if(b.dataset.add){const inp=$('#addWeather'),v=inp.value.trim();if(v&&!people.weather.includes(v)){inp.value='';saveWeather([...people.weather,v])}}};
-$('#btnLogout').onclick=()=>{emp='';pw='';asUser=false;me=null;lsSet('emp','');show('app')};
+$('#btnLogout').onclick=()=>{emp='';pw='';me=null;lsSet('emp','');show('app')};
 
 /* ---------- login ---------- */
 function fillSelects(){
@@ -400,14 +402,19 @@ function fillSelects(){
   const heads=[...new Set([...logs.values()].map(r=>r.head).filter(Boolean))].sort();
   $('#rHead').innerHTML='<option value="">ทั้งหมด</option>'+heads.map(n=>`<option>${esc(n)}</option>`).join('');$('#rHead').value=h;
 }
-$('#btnLogin').onclick=()=>{
-  if(!$('#pwBox').hidden){pw=$('#adminPw').value;if(!pw){$('#loginMsg').textContent='กรอกรหัสผ่านผู้ดูแลระบบ';return}}
-  else{const v=$('#empId').value.trim().toUpperCase();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}emp=v;pw='';asUser=false}
-  $('#loginMsg').textContent='';boot();
+const idVal=()=>$('#empId').value.trim().toUpperCase();
+$('#btnLogin').onclick=()=>{ // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
+  const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}
+  emp=v;pw='';$('#pwBox').hidden=true;$('#adminPw').value='';$('#loginMsg').textContent='';boot();
 };
-$('#btnAsUser').onclick=()=>{asUser=true;pw='';$('#pwBox').hidden=true;boot()};
+$('#btnAdmin').onclick=()=>{ // เข้าสู่ระบบ Admin: ต้องกรอกรหัสพนักงานและรหัสผ่านผู้ดูแล
+  const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงานก่อน';return}
+  if($('#pwBox').hidden){$('#pwBox').hidden=false;$('#adminPw').focus();$('#loginMsg').textContent='';return}
+  if(!$('#adminPw').value){$('#loginMsg').textContent='กรอกรหัสผ่านผู้ดูแลระบบ';return}
+  emp=v;pw=$('#adminPw').value;$('#loginMsg').textContent='';boot();
+};
 $('#empId').onkeydown=e=>{if(e.key==='Enter')$('#btnLogin').click()};
-$('#adminPw').onkeydown=e=>{if(e.key==='Enter')$('#btnLogin').click()};
+$('#adminPw').onkeydown=e=>{if(e.key==='Enter')$('#btnAdmin').click()};
 
 /* ---------- views ---------- */
 function show(v){
@@ -433,8 +440,6 @@ async function boot(){
   busy('กำลังตรวจสอบรหัส…');
   try{
     const d=await api('apiInit');
-    if(d.me.role==='admin'&&!pw&&!asUser){ // ผู้ดูแลต้องยืนยันรหัสผ่านก่อนใช้สิทธิ์ผู้ดูแล
-      me=null;lsSet('emp',emp);show('app');$('#pwBox').hidden=false;$('#empId').value=emp;$('#loginMsg').textContent='';$('#adminPw').focus();return}
     $('#pwBox').hidden=true;$('#adminPw').value='';
     lsSet('emp',emp);me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
     F=defaultState();fillSelects();range(0);show('app');
