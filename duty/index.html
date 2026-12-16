@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#74045f">
+<title>บันทึกเวรแก้ไฟ กฟส.จอมพระ</title>
+<meta name="description" content="บันทึกเวรแก้ไฟ กฟส.จอมพระ ส่งรายงานเข้ากลุ่ม LINE">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1f6;--panel:#fff;--ink:#1d1320;--mute:#6b5a70;--line:#e3dbe6;--pea:#74045f;--gold:#f2b705;--ok:#0b7a43;--bad:#c62828;--lg:#06c755}
+@media(prefers-color-scheme:dark){:root{--bg:#140c16;--panel:#201624;--ink:#f1e9f3;--mute:#b6a5bb;--line:#3a2c3f;--ok:#2fb873;--bad:#ff6b6b}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:var(--pea);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{margin:0;font-size:20px;line-height:1.15}
+header small{display:block;color:#f5d97a;font-size:13px;font-weight:500}
+header .who{font-size:13px;text-align:right;line-height:1.3;opacity:.95}
+main{max-width:640px;margin:auto;padding:12px}
+.v[hidden],.adm[hidden],nav.tabs[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:17px;color:var(--pea)}
+@media(prefers-color-scheme:dark){.card h2{color:#d58ac6}}
+label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+select,input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);min-height:48px}
+button,.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 14px;min-height:48px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border-radius:999px;padding:8px 16px}
+.seg button[aria-pressed=true]{background:var(--pea);border-color:var(--pea);color:#fff}
+.seg.big button{flex:1 1 140px;border-radius:12px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.it:first-child{border-top:0;padding-top:0}
+.tg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tg button{border:0;border-radius:0;min-width:72px;padding:8px 10px}
+.tg .okb[aria-pressed=true]{background:var(--ok);color:#fff}
+.tg .badb[aria-pressed=true]{background:var(--bad);color:#fff}
+.it input{grid-column:1/-1}
+pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin:0;font:15px/1.6 inherit;font-family:inherit}
+.full{width:100%}
+.primary{background:var(--pea);border-color:var(--pea);color:#fff}
+.line{background:var(--lg);border-color:var(--lg);color:#fff}
+.sendbar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));display:grid;gap:8px;padding:14px 0 4px;background:linear-gradient(transparent,var(--bg) 22%)}
+.pend{background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:10px;display:grid;gap:8px;font-size:15px}
+.pend[hidden]{display:none}
+.muted{color:var(--mute);font-size:14px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:0;min-height:64px;font-size:13px;color:var(--mute);background:none}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--pea);font-weight:700}
+@media(prefers-color-scheme:dark){nav.tabs button.on{color:#d58ac6}}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi b{display:block;font-size:28px;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line)}
+.rec:first-child{border-top:0}
+.rec b{font-size:15px}
+.rec .sub{font-size:13px;color:var(--mute)}
+.rec .abn{font-size:13px;color:var(--bad)}
+.rec .acts{grid-row:1/4;grid-column:2;display:flex;flex-direction:column;gap:6px;align-items:end}
+.sent{border-radius:999px;min-height:36px;padding:4px 12px;font-size:13px}
+.sent.y{background:var(--ok);border-color:var(--ok);color:#fff}
+.sent.n{color:var(--bad);border-color:var(--bad);background:none}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.list span{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 2px 2px 12px;font-size:14px}
+.list span button{min-height:36px;border:0;background:none;color:var(--bad);padding:0 10px}
+.row{display:flex;gap:6px}
+.row input{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:#1d1320;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;max-width:90vw;font-size:15px;box-shadow:0 6px 20px #0004}
+.toast[hidden]{display:none}
+.busy{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:30;color:#fff;font-weight:500}
+.busy[hidden]{display:none}
+.busy div{background:var(--pea);padding:16px 22px;border-radius:14px}
+.center{max-width:420px;margin:24px auto}
+.quota{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0}
+.quota i{display:block;height:100%;background:var(--pea)}
+dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:16px}
+dialog::backdrop{background:#0007}
+</style>
+</head>
+<body>
+<header>
+  <h1><small>PEA กฟส.จอมพระ</small>บันทึกเวรแก้ไฟฯ</h1>
+  <div class="who" id="who"></div>
+</header>
+<main>
+  <!-- หน้าแรก: รหัสพนักงาน -->
+  <section class="v center" id="v-login" hidden>
+    <div class="card">
+      <h2>รหัสพนักงาน</h2>
+      <input id="empId" inputmode="numeric" autocomplete="off" placeholder="กรอกรหัสพนักงาน" aria-label="รหัสพนักงาน">
+      <div id="pwBox" hidden><label class="f" for="adminPw">รหัสผ่านผู้ดูแลระบบ</label><input id="adminPw" type="password" autocomplete="current-password" placeholder="รหัสผ่านเดียวกับหน้า Admin ของ FCPR"><button class="full" id="btnAsUser" style="margin-top:8px">เข้าเป็นผู้ใช้ทั่วไป (ไม่ใช้สิทธิ์ผู้ดูแล)</button></div>
+      <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em"></p>
+      <button class="primary full" id="btnLogin">บันทึกการเข้าเวร</button>
+    </div>
+  </section>
+
+  <!-- บันทึก -->
+  <section class="v" id="v-app" hidden>
+    <div class="card">
+      <h2>วันที่และช่วงเวลา</h2>
+      <div class="adm" id="headBox" hidden><label class="f" for="fHead">พชง.เวร (ผู้ดูแลเลือกแทนได้)</label><select id="fHead"></select></div>
+      <input type="date" id="fDate" aria-label="วันที่">
+      <p class="muted" id="fDateTh" style="margin:4px 0 0"></p>
+      <label class="f">ประเภทวัน</label>
+      <div class="seg big" id="segDay"><button data-v="normal">วันปกติ</button><button data-v="holiday">วันหยุด / นักขัตฤกษ์</button></div>
+      <label class="f">ช่วงเวลาเวร</label>
+      <div class="seg big" id="segShift"></div>
+    </div>
+    <div class="card"><h2>ผู้ช่วยช่าง</h2><div class="seg" id="segAsst"></div></div>
+    <div class="card"><h2>สถานะอุปกรณ์</h2><div id="items"></div></div>
+    <div class="card"><h2>สภาพอากาศ</h2><div class="seg" id="segWeather"></div></div>
+    <div class="card">
+      <h2>ข้อความรายงาน</h2>
+      <pre class="msg" id="preview"></pre>
+      <p class="muted" id="exists"></p>
+    </div>
+    <div class="sendbar">
+      <div class="pend" id="pend" hidden>
+        <span>เพิ่งเปิด LINE เพื่อส่ง — ส่งเข้ากลุ่มแล้วหรือยัง?</span>
+        <div class="grid2"><button class="primary" id="pendYes">ส่งแล้ว ✓</button><button id="pendNo">ยังไม่ได้ส่ง</button></div>
+      </div>
+      <a class="btn line full" id="btnShare" href="#" target="_blank" rel="noopener">💬 ส่งผ่าน LINE ของฉัน</a>
+      <div class="grid2">
+        <button id="btnBot">🤖 ส่งด้วย BOT</button>
+        <button id="btnSave">บันทึก</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- รายงาน -->
+  <section class="v" id="v-report" hidden>
+    <div class="card">
+      <div class="grid2">
+        <div><label class="f" for="rFrom">ตั้งแต่</label><input type="date" id="rFrom"></div>
+        <div><label class="f" for="rTo">ถึง</label><input type="date" id="rTo"></div>
+        <div><label class="f" for="rDay">ประเภทวัน</label><select id="rDay"><option value="">ทั้งหมด</option><option value="normal">วันปกติ</option><option value="holiday">วันหยุด</option></select></div>
+        <div><label class="f" for="rSent">สถานะส่ง</label><select id="rSent"><option value="">ทั้งหมด</option><option value="y">ส่งแล้ว ✓</option><option value="n">ไม่ส่ง ✗</option></select></div>
+      </div>
+      <label class="f" for="rHead">พชง.เวร</label><select id="rHead"></select>
+      <div class="seg" style="margin-top:10px">
+        <button id="rThis">เดือนนี้</button><button id="rLast">เดือนก่อน</button><button id="rRefresh">↻ รีเฟรช</button>
+      </div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><div id="recs"></div><p class="muted" id="rEmpty"></p></div>
+    <div class="grid2">
+      <button id="rCopy">คัดลอกตาราง</button>
+      <button class="primary" id="rCsv">ส่งออก CSV</button>
+    </div>
+  </section>
+
+  <!-- ตั้งค่า -->
+  <section class="v" id="v-set" hidden>
+    <div class="card adm" hidden>
+      <h2>BOT PEA จอมพระ</h2>
+      <p id="botState" class="muted" style="margin:0"></p>
+    </div>
+    <div class="card adm" hidden>
+      <h2>พนักงานและสิทธิ์</h2>
+      <p class="muted" style="margin-top:0">ใช้ฐานข้อมูลพนักงานเดียวกับระบบ FCPR เพิ่ม แก้ไข ระงับ หรือเปลี่ยนสิทธิ์ได้ที่หน้า Admin ของ FCPR</p>
+      <a class="btn full" href="../admin.html" target="_blank" rel="noopener">เปิดหน้า Admin FCPR</a>
+    </div>
+    <div class="card adm" hidden>
+      <h2>ตัวเลือกสภาพอากาศ</h2>
+      <div class="list" id="lstWeather"></div>
+      <div class="row"><input id="addWeather" placeholder="เช่น ฝนตกหนัก"><button data-add="weather">เพิ่ม</button></div>
+    </div>
+    <div class="card">
+      <h2>บัญชีผู้ใช้</h2>
+      <p id="acct" style="margin:0 0 10px"></p>
+      <button class="full" id="btnLogout">ออกจากระบบ</button>
+      <p class="muted">เพิ่มแอปไว้หน้าจอโฮม: Android (Chrome) กดเมนู ⋮ แล้วเลือก "เพิ่มลงในหน้าจอหลัก" / iPhone (Safari) กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-v="app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>บันทึกเวร</button>
+  <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>รายงาน</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
+</nav>
+
+<dialog id="dlg">
+  <pre class="msg" id="dlgMsg"></pre>
+  <div class="grid2" style="margin-top:12px">
+    <button id="dlgEdit" class="adm" hidden>แก้ไข</button>
+    <button id="dlgDel" class="adm" hidden style="color:var(--bad)">ลบ</button>
+  </div>
+  <button class="primary full" id="dlgClose" style="margin-top:8px">ปิด</button>
+</dialog>
+<div class="toast" id="toast" hidden></div>
+<div class="busy" id="busy" hidden><div id="busyMsg">กำลังโหลด…</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ITEMS=[['radio','📻 วิทยุสื่อสาร รับ-ส่ง'],['carRadio','📻 วิทยุรถแก้ไฟ รับ-ส่ง'],['tot','☎️ โทรศัพท์พื้นฐาน TOT'],['net','🌐 Internet'],['cctv','📷 กล้อง CCTV'],['light','💡 ไฟส่องสว่างรอบสนง']];
+const SHIFTS={normal:['16:30-00:30'],holiday:['08:30-16:30','16:30-00:30']};
+const LS='peaDuty.';
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(LS+k);return v?JSON.parse(v):d}catch{return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch{}};
+
+/* ---------- Supabase (ตารางปิดด้วย RLS เรียกผ่านฟังก์ชัน duty_* เท่านั้น) ---------- */
+let cfg=null;
+const conf=async()=>cfg||(cfg=await fetch('../config.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('config');return r.json()}));
+async function rpc(fn,args){
+  const c=await conf();
+  const r=await fetch(c.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!r.ok)throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้ ('+r.status+')');
+  const d=await r.json();
+  if(d&&d.ok===false)throw new Error(d.error||'error');
+  return d;
+}
+const PUSH_ERR={not_configured:'ยังไม่ได้ตั้งค่า LINE BOT (Secrets)',no_group:'ยังไม่ได้เชิญ BOT เข้ากลุ่ม',quota:'โควตาข้อความของ BOT เดือนนี้หมดแล้ว',forbidden:'ไม่มีสิทธิ์ส่งรายงานนี้',already_sent:'รายงานนี้ส่งไปแล้ว'};
+async function sendLine(logId){
+  try{
+    const c=await conf();
+    const r=await fetch(c.supabaseUrl+'/functions/v1/duty-line',{method:'POST',headers:{apikey:c.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify({emp_id:emp,log_id:logId,force:true})});
+    const d=await r.json();
+    return d.ok?{ok:true}:{ok:false,error:PUSH_ERR[d.error]||('LINE: '+(d.error||r.status))};
+  }catch(e){return {ok:false,error:'ติดต่อ BOT ไม่ได้'}}
+}
+const initOf=d=>({me:d.me,roster:d.me.admin?d.staff.filter(x=>x.id):[],people:{assts:d.staff.map(x=>x.name).filter(n=>n!==d.me.name),weather:d.weather},logs:d.logs,lineReady:d.lineReady});
+async function api(fn,...a){
+  if(fn==='apiInit')return initOf(await rpc('duty_init',{p_id:emp,p_pw:pw||null}));
+  if(fn==='apiLogs')return (await rpc('duty_init',{p_id:emp,p_pw:pw||null})).logs;
+  if(fn==='apiSave'){const [rec,send]=a;const d=await rpc('duty_save',{p_id:emp,p_rec:rec,p_pw:pw||null});let push=null;
+    if(send){push=await sendLine(d.rec.id);if(push.ok)d.rec.sent=true}return {rec:d.rec,push}}
+  if(fn==='apiSetSent')return rpc('duty_set_sent',{p_id:emp,p_log:a[0],p_sent:a[1],p_pw:pw||null});
+  if(fn==='apiDelete')return rpc('duty_delete',{p_id:emp,p_pw:pw||'',p_log:a[0]});
+  if(fn==='apiWeather')return (await rpc('duty_set_weather',{p_id:emp,p_pw:pw||'',p_list:a[0]})).weather;
+}
+
+let emp=lsGet('emp',''), pw='', asUser=false, me=null, roster=[], people={assts:[],weather:['ปกติ']}, logs=new Map(), lineReady=false, view='app', pendInit=null;
+
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const thDate=s=>pd(s).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'});
+const thDow=s=>pd(s).toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const thShort=s=>pd(s).toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short',year:'2-digit'});
+
+function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
+function busy(t){$('#busy').hidden=!t;if(t)$('#busyMsg').textContent=t}
+const ERR={not_found:'ไม่พบรหัสพนักงานนี้ กรุณาตรวจสอบหรือแจ้งผู้ดูแลระบบ',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
+function err(e){
+  const m=String(e&&e.message||e);
+  if(m==='not_found'||m==='blocked'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
+  if(m==='bad_admin_password'&&!me){pw='';show('app');$('#loginMsg').textContent=ERR[m];return}
+  toast(ERR[m]||('ผิดพลาด: '+m),4500);
+}
+
+/* ---------- form ---------- */
+function defaultState(){
+  const now=new Date(),d=new Date(now);
+  if(now.getHours()<1)d.setDate(d.getDate()-1);
+  const dayType=d.getDay()===0||d.getDay()===6?'holiday':'normal';
+  const m=now.getHours()*60+now.getMinutes();
+  return {date:ymd(d),dayType,shift:dayType==='holiday'&&m>=510&&m<990?'08:30-16:30':'16:30-00:30',assistants:[],headId:'',weather:'ปกติ',items:Object.fromEntries(ITEMS.map(([k])=>[k,{ok:true,note:''}]))};
+}
+let F=defaultState();
+const recId=r=>r.date+'_'+r.shift.replace(/:/g,'').replace('-','_');
+function msgText(r){
+  return ['📝 รายงานเหตุการณ์ประจำวัน',`📆 วันที่ : ${thDate(r.date)}`,`⏰ เวลา : ${r.shift} น.`,
+    ...ITEMS.map(([k,l])=>{const v=r.items[k]||{ok:true};return `${l} : ${v.ok?'ปกติ':'ผิดปกติ'+(v.note?' ('+v.note+')':'')}`}),
+    `👷 พชง.เวร : ${r.head||'-'}`,`👷‍♀️ ผู้ช่วยช่าง : ${r.assistants.join(' , ')||'-'}`,`🌏 สภาพอากาศ : ${r.weather||'ปกติ'}`].join('\n');
+}
+const headName=()=>{const h=me.admin&&F.headId?roster.find(x=>x.id===F.headId):null;return h?h.name:me.name};
+const cur=()=>{const r={...F,head:headName(),reporter:me.name};r.id=recId(r);r.text=msgText(r);return r};
+
+function seg(el,opts,on,click,label=o=>o){
+  el.innerHTML=opts.map(o=>`<button aria-pressed="${on(o)}" data-v="${esc(o)}">${esc(label(o))}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(b){click(b.dataset.v);renderForm()}};
+}
+function renderForm(){
+  $('#fDate').value=F.date;$('#fDateTh').textContent=thDow(F.date);
+  for(const b of $('#segDay').children)b.setAttribute('aria-pressed',b.dataset.v===F.dayType);
+  if(!SHIFTS[F.dayType].includes(F.shift))F.shift=SHIFTS[F.dayType].at(-1);
+  seg($('#segShift'),SHIFTS[F.dayType],o=>o===F.shift,v=>F.shift=v,o=>o+' น.');
+  seg($('#segAsst'),[...new Set([...people.assts,...F.assistants])],o=>F.assistants.includes(o),v=>F.assistants=F.assistants.includes(v)?F.assistants.filter(x=>x!==v):[...F.assistants,v]);
+  seg($('#segWeather'),[...new Set([...people.weather,F.weather])],o=>o===F.weather,v=>F.weather=v);
+  $('#headBox').hidden=!me.admin;
+  if(me.admin){const mine=roster.some(x=>x.id===me.id);const list=mine?roster:[{id:me.id,name:me.name},...roster];
+    $('#fHead').innerHTML=list.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#fHead').value=F.headId||me.id}
+  renderItems();renderPreview();
+}
+$('#fHead').onchange=e=>{F.headId=e.target.value===me.id?'':e.target.value;renderPreview()};
+function renderItems(){
+  const box=$('#items');
+  if(!box.children.length){
+    box.innerHTML=ITEMS.map(([k,l])=>`<div class="it" data-k="${k}"><span>${l}</span><span class="tg"><button class="okb">ปกติ</button><button class="badb">ผิดปกติ</button></span><input placeholder="ระบุอาการผิดปกติ" hidden aria-label="อาการ ${l}"></div>`).join('');
+    box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const row=b.closest('.it'),k=row.dataset.k;F.items[k].ok=b.classList.contains('okb');renderItems();renderPreview();if(!F.items[k].ok)row.querySelector('input').focus()};
+    box.oninput=e=>{F.items[e.target.closest('.it').dataset.k].note=e.target.value;renderPreview()};
+  }
+  for(const row of box.children){const v=F.items[row.dataset.k];
+    row.querySelector('.okb').setAttribute('aria-pressed',v.ok);row.querySelector('.badb').setAttribute('aria-pressed',!v.ok);
+    const i=row.querySelector('input');i.hidden=v.ok;if(document.activeElement!==i)i.value=v.note||''}
+}
+function renderPreview(){
+  if(!me)return;
+  const r=cur();$('#preview').textContent=r.text;
+  $('#btnShare').href='https://line.me/R/share?text='+encodeURIComponent(r.text);
+  const ex=logs.get(r.id);
+  $('#exists').textContent=ex?`เวรนี้บันทึกไว้แล้ว (${ex.sent?'ส่งแล้ว ✓':'ยังไม่ส่ง ✗'}) — บันทึกอีกครั้งจะแทนที่ข้อมูลเดิม`:'';
+  $('#btnBot').textContent=lineReady?'🤖 ส่งด้วย BOT':'🤖 BOT ไม่พร้อม';
+  $('#btnBot').disabled=!lineReady;
+}
+$('#fDate').onchange=e=>{if(!e.target.value)return;F.date=e.target.value;const d=pd(F.date).getDay();if(d===0||d===6)F.dayType='holiday';renderForm()};
+$('#segDay').onclick=e=>{const b=e.target.closest('button');if(b){F.dayType=b.dataset.v;renderForm()}};
+
+async function save(send){
+  const r=cur();
+  if(send&&logs.get(r.id)?.sent&&!save.armed){save.armed=true;toast('เวรนี้ส่งไปแล้ว กดอีกครั้งเพื่อส่งซ้ำ',3500);setTimeout(()=>save.armed=false,4000);return}
+  save.armed=false;
+  busy(send?'กำลังส่งเข้ากลุ่ม LINE…':'กำลังบันทึก…');
+  try{
+    const res=await api('apiSave',r,!!send);
+    logs.set(res.rec.id,res.rec);
+    if(send){res.push&&res.push.ok?toast('✅ ส่งเข้ากลุ่ม LINE แล้ว'):toast('บันทึกแล้ว แต่ส่งไม่สำเร็จ: '+(res.push?.error||'')+' — ใช้ "ส่งผ่าน LINE ของฉัน" แทนได้',6000)}
+    else toast('บันทึกแล้ว (ยังไม่ส่ง ✗)');
+    renderPreview();
+  }catch(e){err(e)}finally{busy()}
+}
+$('#btnBot').onclick=()=>save(true);
+$('#btnSave').onclick=()=>save(false);
+let pendId=null;
+$('#btnShare').onclick=()=>{
+  const r=cur();pendId=r.id;$('#pend').hidden=false;
+  api('apiSave',r,false).then(res=>{logs.set(r.id,res.rec);renderPreview()}).catch(err)};
+$('#pendYes').onclick=async()=>{const id=pendId;$('#pend').hidden=true;pendId=null;if(!id)return;
+  try{await api('apiSetSent',id,true);const r=logs.get(id);if(r)logs.set(id,{...r,sent:true});renderPreview();toast('✓ บันทึกว่าส่งแล้ว')}catch(e){err(e)}};
+$('#pendNo').onclick=()=>{$('#pend').hidden=true;pendId=null;toast('บันทึกไว้แล้ว (ยังไม่ส่ง ✗) — แก้ภายหลังได้ที่หน้ารายงาน',3500)};
+
+/* ---------- report ---------- */
+function range(off){const n=new Date();$('#rFrom').value=ymd(new Date(n.getFullYear(),n.getMonth()+off,1));$('#rTo').value=ymd(new Date(n.getFullYear(),n.getMonth()+off+1,0));renderReport()}
+$('#rThis').onclick=()=>range(0);$('#rLast').onclick=()=>range(-1);
+for(const i of ['#rFrom','#rTo','#rDay','#rSent','#rHead'])$(i).onchange=renderReport;
+$('#rRefresh').onclick=refreshLogs;
+async function refreshLogs(){try{const l=await api('apiLogs');logs=new Map(l.map(r=>[r.id,r]));fillSelects();renderReport();renderPreview()}catch(e){err(e)}}
+const abn=r=>ITEMS.filter(([k])=>r.items[k]&&!r.items[k].ok).map(([k,l])=>l.replace(/^\S+\s/,'')+(r.items[k].note?' ('+r.items[k].note+')':''));
+function filtered(){
+  const f=$('#rFrom').value,t=$('#rTo').value,d=$('#rDay').value,s=$('#rSent').value,h=$('#rHead').value;
+  return [...logs.values()].filter(r=>(!f||r.date>=f)&&(!t||r.date<=t)&&(!d||r.dayType===d)&&(!s||(s==='y')===r.sent)&&(!h||r.head===h)).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift));
+}
+function renderReport(){
+  const rows=filtered(),sent=rows.filter(r=>r.sent).length,ab=rows.filter(r=>abn(r).length).length;
+  $('#kpis').innerHTML=[[rows.length,'เวรทั้งหมด',''],[sent,'ส่งแล้ว ✓','var(--ok)'],[rows.length-sent,'ยังไม่ส่ง ✗',rows.length-sent?'var(--bad)':''],[ab,'มีอุปกรณ์ผิดปกติ','']].map(([n,l,c])=>`<div class="kpi"><b style="color:${c||'inherit'}">${n}</b><span>${l}</span></div>`).join('');
+  $('#recs').innerHTML=rows.map(r=>{const a=abn(r);return `<div class="rec">
+    <b>${esc(thShort(r.date))} · ${esc(r.shift)}</b>
+    <div class="sub">${r.dayType==='holiday'?'วันหยุด':'วันปกติ'} · ${esc(r.head)}${r.assistants.length?' · '+esc(r.assistants.join(', ')):''} · อากาศ: ${esc(r.weather)}</div>
+    <div class="${a.length?'abn':'sub'}">${a.length?'ผิดปกติ: '+esc(a.join(', ')):'อุปกรณ์ปกติทั้งหมด'}</div>
+    <div class="acts"><button class="sent ${r.sent?'y':'n'}" data-sent="${esc(r.id)}">${r.sent?'✓ ส่งแล้ว':'✗ ไม่ส่ง'}</button><button class="sent" data-view="${esc(r.id)}">ดู</button></div></div>`}).join('');
+  $('#rEmpty').textContent=rows.length?'':(logs.size?'ไม่มีรายการตามตัวกรอง':'ยังไม่มีบันทึกเวร');
+}
+$('#recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.view)return openRec(b.dataset.view);
+  const id=b.dataset.sent,r=logs.get(id),v=!r.sent;logs.set(id,{...r,sent:v});renderReport();
+  try{await api('apiSetSent',id,v)}catch(e){logs.set(id,r);renderReport();err(e)}};
+let dlgId=null;
+function openRec(id){dlgId=id;$('#dlgDel').textContent='ลบ';$('#dlgDel').dataset.arm='';$('#dlgMsg').textContent=logs.get(id).text;$('#dlg').showModal()}
+$('#dlgClose').onclick=()=>$('#dlg').close();
+$('#dlgDel').onclick=async()=>{const b=$('#dlgDel');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}
+  $('#dlg').close();busy('กำลังลบ…');try{await api('apiDelete',dlgId);logs.delete(dlgId);renderReport();toast('ลบแล้ว')}catch(e){err(e)}finally{busy()}};
+$('#dlgEdit').onclick=()=>{const r=logs.get(dlgId);
+  F={headId:r.headId===me.id?'':r.headId,date:r.date,dayType:r.dayType,shift:r.shift,assistants:[...r.assistants],weather:r.weather,items:JSON.parse(JSON.stringify(r.items))};$('#dlg').close();show('app')};
+const tbl=()=>{
+  const head=['วันที่','เวลา','ประเภทวัน','พชง.เวร','ผู้รายงาน','ผู้ช่วยช่าง',...ITEMS.map(([,l])=>l.replace(/^\S+\s/,'')),'สภาพอากาศ','ส่ง LINE'];
+  return [head,...filtered().map(r=>[r.date,r.shift,r.dayType==='holiday'?'วันหยุด':'วันปกติ',r.head,r.reporter,r.assistants.join(', '),...ITEMS.map(([k])=>r.items[k]?.ok===false?'ผิดปกติ'+(r.items[k].note?' ('+r.items[k].note+')':''):'ปกติ'),r.weather,r.sent?'ส่งแล้ว':'ไม่ส่ง'])];
+};
+$('#rCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tbl().map(r=>r.join('\t')).join('\n'));toast('คัดลอกแล้ว วางใน Excel ได้เลย')}catch{toast('คัดลอกไม่ได้ ใช้ "ส่งออก CSV" แทน')}};
+$('#rCsv').onclick=()=>{
+  const csv='﻿'+tbl().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='รายงานเวร_'+($('#rFrom').value||'all')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+
+/* ---------- settings ---------- */
+function renderSet(){
+  if(!me)return;
+  $('#acct').innerHTML=`<b>${esc(me.name)}</b><br><span class="muted">รหัส ${esc(me.id)}${me.position?' · '+esc(me.position):''}${me.admin?' · ผู้ดูแลระบบ':''}</span>`;
+  $('#lstWeather').innerHTML=people.weather.map((n,i)=>`<span>${esc(n)}<button data-i="${i}" aria-label="ลบ ${esc(n)}">✕</button></span>`).join('');
+  $('#botState').textContent=lineReady?'✅ BOT พร้อมส่งเข้ากลุ่ม':'⚠️ BOT ยังไม่พร้อม — ต้องตั้ง Secrets LINE_CHANNEL_TOKEN / LINE_CHANNEL_SECRET และเชิญ BOT เข้ากลุ่ม (พิมพ์ "ตั้งกลุ่มรายงาน" ในกลุ่ม)';
+}
+async function saveWeather(list){busy('กำลังบันทึก…');try{people.weather=await api('apiWeather',list);renderSet();toast('บันทึกแล้ว')}catch(e){err(e)}finally{busy()}}
+$('#v-set').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.i!=null)saveWeather(people.weather.filter((_,i)=>i!=b.dataset.i));
+  if(b.dataset.add){const inp=$('#addWeather'),v=inp.value.trim();if(v&&!people.weather.includes(v)){inp.value='';saveWeather([...people.weather,v])}}};
+$('#btnLogout').onclick=()=>{emp='';pw='';asUser=false;me=null;lsSet('emp','');show('app')};
+
+/* ---------- login ---------- */
+function fillSelects(){
+  const h=$('#rHead').value;
+  const heads=[...new Set([...logs.values()].map(r=>r.head).filter(Boolean))].sort();
+  $('#rHead').innerHTML='<option value="">ทั้งหมด</option>'+heads.map(n=>`<option>${esc(n)}</option>`).join('');$('#rHead').value=h;
+}
+$('#btnLogin').onclick=()=>{
+  if(!$('#pwBox').hidden){pw=$('#adminPw').value;if(!pw){$('#loginMsg').textContent='กรอกรหัสผ่านผู้ดูแลระบบ';return}}
+  else{const v=$('#empId').value.trim().toUpperCase();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}emp=v;pw='';asUser=false}
+  $('#loginMsg').textContent='';boot();
+};
+$('#btnAsUser').onclick=()=>{asUser=true;pw='';$('#pwBox').hidden=true;boot()};
+$('#empId').onkeydown=e=>{if(e.key==='Enter')$('#btnLogin').click()};
+$('#adminPw').onkeydown=e=>{if(e.key==='Enter')$('#btnLogin').click()};
+
+/* ---------- views ---------- */
+function show(v){
+  view=v;
+  const needLogin=!me;
+  for(const s of document.querySelectorAll('.v'))s.hidden=true;
+  $('#v-'+(needLogin?'login':v)).hidden=false;
+  $('#tabs').hidden=needLogin;
+  for(const e of document.querySelectorAll('.adm'))e.hidden=!(me&&me.admin);
+  $('#setTab').textContent=me&&me.admin?'ตั้งค่า':'บัญชี';
+  for(const b of $('#tabs').children)b.classList.toggle('on',b.dataset.v===v);
+  $('#who').innerHTML=me?`${me.admin?'ผู้ดูแลระบบ':'พชง.เวร'}<br><b>${esc(me.name)}</b>`:'';
+  if(v==='app'&&me)renderForm();
+  if(v==='report')renderReport();
+  if(v==='set')renderSet();
+  scrollTo(0,0);
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view==='report')refreshLogs()});
+
+async function boot(){
+  if(!emp){show('app');return}
+  busy('กำลังตรวจสอบรหัส…');
+  try{
+    const d=await api('apiInit');
+    if(d.me.role==='admin'&&!pw&&!asUser){ // ผู้ดูแลต้องยืนยันรหัสผ่านก่อนใช้สิทธิ์ผู้ดูแล
+      me=null;lsSet('emp',emp);show('app');$('#pwBox').hidden=false;$('#empId').value=emp;$('#loginMsg').textContent='';$('#adminPw').focus();return}
+    $('#pwBox').hidden=true;$('#adminPw').value='';
+    lsSet('emp',emp);me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
+    F=defaultState();fillSelects();range(0);show('app');
+  }catch(e){err(e)}finally{busy()}
+}
+boot();
+}
+</script>
+</body>
+</html>
