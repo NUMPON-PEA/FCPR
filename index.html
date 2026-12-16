@@ -53,8 +53,9 @@
 </div></section>
 
 <section class="band gate" id="sLogin" hidden><div class="gcard"><div class="gbolt"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
-  <h2>เข้าสู่ระบบ</h2><p>กรอกรหัสพนักงานของคุณ</p>
-  <form class="gform" id="loginForm"><label>รหัสพนักงาน<input id="fId" autocomplete="off" autocapitalize="characters" inputmode="text" required></label>
+  <h2>เข้าสู่ระบบ</h2><p>กรอกรหัสพนักงาน หรือพิมพ์ชื่อบางส่วนแล้วเลือกจากรายการ</p>
+  <form class="gform" id="loginForm"><label>รหัสพนักงาน หรือ ชื่อ<input id="fId" autocomplete="off" autocapitalize="off" inputmode="text" required maxlength="80" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list"></label>
+  <ul class="sugg" id="sugg" role="listbox" hidden></ul>
   <button class="btn go big" type="submit" id="loginBtn">เข้าสู่ระบบ</button></form><p class="gerr" id="loginErr" role="alert"></p>
   <div class="acts"><button class="btn" data-back>← กลับ</button></div></div></section>
 
@@ -111,7 +112,7 @@ $("grid").addEventListener("click", async e => {
   const b = e.target.closest("[data-copy]"); if (!b) return;
   try { await navigator.clipboard.writeText(items.find(x => x.id === b.dataset.copy).url); say("คัดลอกลิงก์แล้ว"); } catch { say("คัดลอกไม่สำเร็จ"); }
 });
-const ERR = { not_found: "ไม่พบรหัสพนักงาน", blocked: "บัญชีนี้ถูกระงับ ติดต่อผู้ดูแล", empty_id: "กรอกรหัสพนักงาน", bad_id: "รหัสใช้ได้เฉพาะ A-Z และตัวเลข 3-20 ตัว", missing_fields: "กรอกข้อมูลให้ครบ", exists: "รหัสนี้ลงทะเบียนแล้ว" };
+const ERR = { not_found: "ไม่พบรหัสพนักงานหรือชื่อนี้ พิมพ์ชื่อแล้วเลือกจากรายการ", ambiguous: "มีชื่อซ้ำกัน กรุณาใช้รหัสพนักงาน", blocked: "บัญชีนี้ถูกระงับ ติดต่อผู้ดูแล", empty_id: "กรอกรหัสพนักงาน", bad_id: "รหัสใช้ได้เฉพาะ A-Z และตัวเลข 3-20 ตัว", missing_fields: "กรอกข้อมูลให้ครบ", exists: "รหัสนี้ลงทะเบียนแล้ว" };
 const errText = e => ERR[e] || "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง";
 
 function enterHome(res, skipChoice) {
@@ -122,13 +123,37 @@ function enterHome(res, skipChoice) {
   show("home"); render();
 }
 let pendingId = "";
+// ค้นหาชื่อบางส่วน แสดงรายการให้เลือก
+let suggT = 0, suggSeq = 0;
+const sugg = $("sugg");
+function hideSugg() { sugg.hidden = true; sugg.innerHTML = ""; $("fId").setAttribute("aria-expanded", "false"); }
+$("fId").addEventListener("input", () => {
+  clearTimeout(suggT); const q = $("fId").value.trim();
+  if (q.length < 2 || /^[0-9a-z]+$/i.test(q) && /\d/.test(q) && !/[ก-๙]/.test(q)) { hideSugg(); return; }
+  suggT = setTimeout(async () => {
+    const seq = ++suggSeq;
+    try {
+      const list = await Hub.rpc("fcpr_find", { p_q: q });
+      if (seq !== suggSeq) return;
+      if (!list.length) { sugg.innerHTML = '<li class="none">ไม่พบชื่อที่ตรงกัน</li>'; }
+      else sugg.innerHTML = list.map((x, i) => `<li role="option" tabindex="0" data-n="${esc(x.name)}"><b>${esc(x.name)}</b><small>${esc(x.position || "")}</small></li>`).join("");
+      sugg.hidden = false; $("fId").setAttribute("aria-expanded", "true");
+    } catch { hideSugg(); }
+  }, 250);
+});
+function pick(li) { if (!li || !li.dataset.n) return; $("fId").value = li.dataset.n; hideSugg(); $("loginForm").requestSubmit(); }
+sugg.addEventListener("click", e => pick(e.target.closest("li")));
+sugg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e.target.closest("li")); } });
+$("fId").addEventListener("keydown", e => { if (e.key === "ArrowDown" && !sugg.hidden) { e.preventDefault(); const f = sugg.querySelector("li[data-n]"); f && f.focus(); } if (e.key === "Escape") hideSugg(); });
+sugg.addEventListener("keydown", e => { const li = e.target.closest("li"); if (e.key === "ArrowDown") { e.preventDefault(); (li.nextElementSibling || li).focus(); } if (e.key === "ArrowUp") { e.preventDefault(); (li.previousElementSibling || $("fId")).focus(); } });
+document.addEventListener("click", e => { if (!e.target.closest("#loginForm")) hideSugg(); });
 $("loginForm").addEventListener("submit", async e => {
-  e.preventDefault(); $("loginErr").textContent = ""; const id = $("fId").value.trim().toUpperCase(); if (!id) return;
+  e.preventDefault(); $("loginErr").textContent = ""; hideSugg(); const id = $("fId").value.trim().replace(/\s+/g, " ").toUpperCase(); if (!id) return;
   $("loginBtn").disabled = true;
   try {
     const r = await Hub.rpc("fcpr_login", { p_id: id });
     if (r.ok) enterHome(r);
-    else if (r.error === "not_found") { pendingId = id; $("regId").textContent = id; $("regErr").textContent = ""; show("sReg"); }
+    else if (r.error === "not_found" && /^[0-9A-Z]{3,20}$/.test(id)) { pendingId = id; $("regId").textContent = id; $("regErr").textContent = ""; show("sReg"); }
     else $("loginErr").textContent = errText(r.error);
   } catch { $("loginErr").textContent = "เชื่อมต่อฐานข้อมูลไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"; }
   $("loginBtn").disabled = false;
