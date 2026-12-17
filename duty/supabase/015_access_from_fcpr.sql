@@ -1,0 +1,3 @@
+-- สิทธิ์ใช้แอปบันทึกเวรยึดตามฐานข้อมูลหลัก FCPR (employees.html) — ใช้งานจริงแล้ว (migration: duty_access_from_fcpr)
+-- duty__can(emp): ไม่ถูกระงับ และ (role=admin หรือมีสิทธิ์ลิงก์ที่ url มี /FCPR/duty/ ใน fcpr_access)
+-- duty_init / duty_save / duty_delete คืน error no_access ถ้าไม่มีสิทธิ์

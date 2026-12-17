@@ -340,10 +340,10 @@ const thShort=s=>pd(s).toLocaleDateString('th-TH',{weekday:'short',day:'numeric'
 
 function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
 function busy(t){$('#busy').hidden=!t;if(t)$('#busyMsg').textContent=t}
-const ERR={not_owner:'ลบได้เฉพาะเวรของตัวเอง',not_found:'ไม่พบรหัสพนักงานหรือชื่อนี้ พิมพ์ชื่อแล้วเลือกจากรายการ หรือแจ้งผู้ดูแลระบบ',ambiguous:'มีชื่อซ้ำกัน กรุณาใช้รหัสพนักงาน',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
+const ERR={no_access:'คุณยังไม่มีสิทธิ์ใช้ระบบบันทึกเวร — ให้ผู้ดูแลเปิดสิทธิ์ "บันทึกเวรแก้ไฟ" ในหน้าพนักงานและสิทธิ์เข้าถึง',not_owner:'ลบได้เฉพาะเวรของตัวเอง',not_found:'ไม่พบรหัสพนักงานหรือชื่อนี้ พิมพ์ชื่อแล้วเลือกจากรายการ หรือแจ้งผู้ดูแลระบบ',ambiguous:'มีชื่อซ้ำกัน กรุณาใช้รหัสพนักงาน',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
 function err(e){
   const m=String(e&&e.message||e);
-  if(m==='not_found'||m==='blocked'||m==='ambiguous'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
+  if(m==='not_found'||m==='blocked'||m==='ambiguous'||m==='no_access'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
   if(m==='bad_admin_password'){pw='';toast('รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',4500);if(!me)show('app');return}
   toast(ERR[m]||('ผิดพลาด: '+m),4500);
 }
@@ -421,7 +421,7 @@ async function push(job){ // job = {emp, rec, bot}
   }catch(e){
     const m=String(e&&e.message||e);
     setSync('fail','⚠️ ส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ'+(ERR[m]?' — '+ERR[m]:' — ตรวจสอบอินเทอร์เน็ต'),true);
-    if(['not_found','blocked','ambiguous'].includes(m))err(e);
+    if(['not_found','blocked','ambiguous','no_access'].includes(m))err(e);
     return null;
   }
 }
