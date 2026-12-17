@@ -295,6 +295,10 @@ dialog::backdrop{background:#0007}
       <label class="f">ต่อกับมิเตอร์ / ตำแหน่ง</label>
       <p class="rloc" id="rLoc"></p>
       <button class="full" type="button" id="rGps">📍 ใช้ตำแหน่งปัจจุบันของฉัน</button>
+      <div class="grid2" style="margin-top:2px">
+        <div><label class="f" for="rVil">หมู่บ้าน (ไม่บังคับ)</label><input id="rVil" maxlength="60" placeholder="เช่น บ้านหนองบัว ม.5"></div>
+        <div><label class="f" for="rTam">ตำบล (ไม่บังคับ)</label><input id="rTam" maxlength="40" placeholder="เช่น จอมพระ"></div>
+      </div>
       <label class="f" for="rPhone">หมายเลขโทรศัพท์ (ไม่บังคับ)</label>
       <input id="rPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel" placeholder="เช่น 0812345678">
       <label class="f" for="rName">ชื่อผู้แจ้ง (ไม่บังคับ)</label>
@@ -820,6 +824,7 @@ function rRender(){const e=$('#rLoc'),l=rLoc;
   else e.textContent=(l&&l.q?'ไม่พบพิกัดของเลข '+l.q+'\n':'')+'ค้นหาเลขมิเตอร์ด้านบนก่อน หรือกดใช้ตำแหน่งปัจจุบัน'}
 $('#rName').value=lsGet('rptName','');$('#rPhone').value=lsGet('rptPhone','');
 $('#rPhone').oninput=e=>{const v=e.target.value.replace(/[^\d]/g,'');if(v!==e.target.value)e.target.value=v};
+$('#rpt').addEventListener('input',()=>{$('#rErr').textContent=''});
 $('#rType').onchange=()=>{$('#rErr').textContent='';const o=document.querySelector('#rType input:checked')?.value==='อื่นๆ';$('#rOther').hidden=!o;if(o)$('#rOther').focus()};
 $('#rGps').onclick=()=>{
   if(!navigator.geolocation){toast('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง');return}
@@ -841,6 +846,8 @@ $('#rSend').onclick=()=>{
   if(rLoc.q)lines.push('หมายเลขมิเตอร์/CA: '+rLoc.q);
   if(rLoc.title&&rLoc.title!==rLoc.q)lines.push('อุปกรณ์: '+rLoc.title);
   if(rLoc.address)lines.push(rLoc.address);
+  const vil=$('#rVil').value.trim(),tam=$('#rTam').value.trim();
+  if(vil||tam)lines.push('สถานที่: '+[vil,tam&&('ต.'+tam.replace(/^(ต\.|ตำบล)\s*/,''))].filter(Boolean).join(' '));
   if(nm)lines.push('ผู้แจ้ง: '+nm);if(ph)lines.push('โทร: '+ph);
   lines.push('พิกัด: '+ll+(rLoc.src==='gps'?' (ตำแหน่งผู้แจ้ง)':''),'https://www.google.com/maps?q='+ll,'เวลาแจ้ง: '+tm);
   location.href='https://line.me/R/msg/text/?'+encodeURIComponent(lines.join('\n'));
@@ -863,7 +870,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.24';
+const APP_VERSION='1.25';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
