@@ -84,7 +84,8 @@ body{overflow-x:clip}
 .lock b{font-size:16px}.pin{letter-spacing:.6em;text-align:center;font-size:24px;font-weight:700;max-width:220px;margin:auto}
 dialog .pinrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .muted{color:var(--mute);font-size:14px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{padding:6px 2px}nav.tabs button .tl{line-height:1.15;text-align:center;font-size:11.5px;white-space:nowrap}
 nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:2px;min-height:64px;font-size:12px;color:var(--mute);background:none}
 nav.tabs button svg{padding:3px 18px;box-sizing:content-box;border-radius:99px;transition:background .15s}
 nav.tabs button.on svg{background:#74045f1f}
@@ -173,6 +174,15 @@ dialog::backdrop{background:#0007}
 .hero{text-align:center;margin:8px 0 14px}.hero img{width:76px;height:76px;border-radius:20px;box-shadow:0 6px 18px #74045f40}
 .hero h2{margin:10px 0 0;font-size:21px;line-height:1.35;color:var(--pea)}.hero h2 .sb{display:block;font-size:17px;font-weight:600;opacity:.85}.hero p{margin:2px 0 0;color:var(--mute);font-size:14px}
 :root[data-theme=dark] .hero h2{color:#d58ac6}
+/* ค้นหาตำแหน่งอุปกรณ์ */
+.fq{display:flex;gap:8px}.fq input{flex:1;font-size:18px;letter-spacing:.5px}.fq button{flex:none;min-width:88px}
+.fhist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fhist[hidden]{display:none}
+.fhist button{min-height:34px;padding:4px 10px;font-size:14px;border-radius:99px}
+.fres h3{margin:0 0 6px;font-size:17px;color:var(--pea)}:root[data-theme=dark] .fres h3{color:#d58ac6}
+.fres .addr{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:10px 12px;margin:0 0 8px;font-size:15px}
+.fres .co{font-size:14px;color:var(--mute);margin:0 0 10px}
+.fres iframe{width:100%;height:240px;border:0;border-radius:12px;display:block;margin-bottom:10px;background:var(--bg)}
+.fres .grid2 .btn,.fres .grid2 button{width:100%}
 </style>
 </head>
 <body>
@@ -248,6 +258,20 @@ dialog::backdrop{background:#0007}
     </div>
   </section>
 
+  <!-- ค้นหาตำแหน่งอุปกรณ์ -->
+  <section class="v" id="v-find" hidden>
+    <div class="card">
+      <h2>ค้นหาตำแหน่ง อุปกรณ์</h2>
+      <form class="fq" id="fForm" autocomplete="off">
+        <input id="fQ" maxlength="40" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="เช่น G 6700555159 หรือ 020013001795" aria-label="เลขอุปกรณ์ / เลขมิเตอร์ / เลข CA">
+        <button class="primary" type="submit" id="fGo">ค้นหา</button>
+      </form>
+      <p class="muted" style="margin:8px 0 0">ใส่เลขมิเตอร์ หรือเลข CA (ตัวเลขเท่านั้น)</p>
+      <div class="fhist" id="fHist" hidden></div>
+    </div>
+    <div id="fOut"></div>
+  </section>
+
   <!-- ตั้งค่า -->
   <section class="v" id="v-set" hidden>
     <div class="card adm" hidden>
@@ -308,6 +332,7 @@ dialog::backdrop{background:#0007}
   <button data-v="app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>บันทึกเวร</button>
   <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>รายงาน</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
+  <button data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="tl">ค้นหาตำแหน่ง<br>อุปกรณ์</span></button>
 </nav>
 
 <dialog id="iosGuide" aria-labelledby="gTitle">
@@ -700,10 +725,55 @@ function show(v){
   if(v==='app'&&me)renderForm();
   if(v==='report')renderReport();
   if(v==='set')renderSet();
+  if(v==='find'&&me&&!$('#fQ').value)setTimeout(()=>$('#fQ').focus(),50);
   scrollTo(0,0);
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view==='report')refreshLogs()});
+
+/* ---------- ค้นหาตำแหน่งอุปกรณ์ (ส่งเลขไป n8n webhook เดียวกับเว็บ GIS LOAD) ---------- */
+const FIND_URL='https://e1eapxx35.taile5bef1.ts.net/webhook/mapbot';
+const fHistGet=()=>{const h=lsGet('findHist',[]);return Array.isArray(h)?h:[]};
+function fHistRender(){const h=fHistGet(),el=$('#fHist');el.hidden=!h.length;
+  el.innerHTML=h.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}
+function fHistAdd(q){lsSet('findHist',[q,...fHistGet().filter(x=>x!==q)].slice(0,8));fHistRender()}
+$('#fHist').onclick=e=>{const b=e.target.closest('button');if(b){$('#fQ').value=b.dataset.q;findGo()}};
+$('#fForm').onsubmit=e=>{e.preventDefault();findGo()};
+async function findGo(){
+  const q=$('#fQ').value.replace(/\s+/g,' ').trim().toUpperCase();
+  if(!q){$('#fQ').focus();return}
+  if(!/\d{4,}/.test(q)){toast('กรุณาใส่เลขอุปกรณ์ (ตัวเลขอย่างน้อย 4 หลัก)');return}
+  $('#fQ').value=q;$('#fQ').blur();
+  const out=$('#fOut');out.innerHTML='<div class="card"><p class="muted" style="margin:0">⏳ กำลังค้นหา '+esc(q)+' …</p></div>';
+  $('#fGo').disabled=true;
+  try{
+    const sid='duty-'+(emp||'guest');
+    const r=await fetch(FIND_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(60000),
+      body:JSON.stringify({message:q,number:q,phone:q,phoneNumber:q,userId:sid,sessionId:sid,userLocation:null,timestamp:new Date().toISOString(),source:'mapbot_web_client'})});
+    if(!r.ok)throw new Error('เซิร์ฟเวอร์ตอบกลับสถานะ '+r.status);
+    const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={replyText:t}}
+    const locs=(Array.isArray(d.locations)?d.locations:[]).map(l=>({...l,lat:parseFloat(l.latitude??l.lat),lng:parseFloat(l.longitude??l.lng??l.lon)})).filter(l=>isFinite(l.lat)&&isFinite(l.lng));
+    fHistAdd(q);
+    if(!locs.length){out.innerHTML=`<div class="card"><p style="margin:0">ไม่พบตำแหน่งของ <b>${esc(q)}</b></p>${d.replyText?`<pre class="msg" style="margin-top:8px">${esc(d.replyText)}</pre>`:''}</div>`;return}
+    out.innerHTML=locs.map(l=>{const ll=l.lat+','+l.lng;return `<div class="card fres">
+      <h3>📍 ${esc(l.title||q)}</h3>
+      ${l.address?`<p class="addr">${esc(l.address)}</p>`:''}
+      <p class="co">พิกัด: <b>${esc(l.lat.toFixed(6))}, ${esc(l.lng.toFixed(6))}</b></p>
+      <iframe loading="lazy" referrerpolicy="no-referrer" title="แผนที่ ${esc(l.title||q)}" src="https://maps.google.com/maps?q=${encodeURIComponent(ll)}&z=17&output=embed"></iframe>
+      <div class="grid2">
+        <a class="btn primary" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ll)}" target="_blank" rel="noopener">🧭 นำทาง</a>
+        <a class="btn" href="https://www.google.com/maps?q=${encodeURIComponent(ll)}" target="_blank" rel="noopener">🗺️ Google Maps</a>
+        <button type="button" data-copy="${esc(ll)}">📋 คัดลอกพิกัด</button>
+        <a class="btn line" href="https://line.me/R/msg/text/?${encodeURIComponent((l.title||q)+'\n'+(l.address||'')+'\nhttps://www.google.com/maps?q='+ll)}" target="_blank" rel="noopener">💬 ส่ง LINE</a>
+      </div></div>`}).join('');
+  }catch(e){
+    const to=e&&(e.name==='TimeoutError'||e.name==='AbortError');
+    out.innerHTML=`<div class="card"><p style="margin:0;color:var(--bad)">⚠️ ${to?'เซิร์ฟเวอร์ค้นหาใช้เวลานานเกินไป':'ติดต่อเซิร์ฟเวอร์ค้นหาไม่ได้'}</p><p class="muted" style="margin:6px 0 0">ลองใหม่อีกครั้ง หรือตรวจสอบสัญญาณอินเทอร์เน็ต</p></div>`;
+  }finally{$('#fGo').disabled=false}
+}
+$('#fOut').onclick=async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกพิกัดแล้ว')}catch{toast(b.dataset.copy)}};
+fHistRender();
 
 async function boot(){
   if(!emp){show('app');return}
@@ -721,7 +791,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.15';
+const APP_VERSION='1.16';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
