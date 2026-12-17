@@ -1,0 +1,4 @@
+-- ผู้ดูแลระบบ (role=admin) ใช้รหัสผ่าน Admin เดียวกับหน้า FCPR แทน PIN — ใช้งานจริงแล้ว
+-- (migrations: duty_profile_admin_password, duty_profile_save_admin_no_pin)
+-- duty__pin_check: ถ้า role=admin และมี pw_hash ตรวจด้วยรหัสผ่าน Admin (ผิด 5 ครั้ง ล็อก 15 นาที เหมือน PIN)
+-- duty_profile_get: admin ไม่ได้ no_pin; duty_profile_save: admin ไม่ตั้ง PIN (p_new_pin ถูกละไว้)

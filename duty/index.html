@@ -147,8 +147,6 @@ dialog::backdrop{background:#0007}
       <input id="empId" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="รหัสพนักงาน หรือพิมพ์ชื่อ" aria-label="รหัสพนักงานหรือชื่อ" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
         <ul class="sugg" id="sugg" role="listbox" hidden></ul>
       <button class="primary full" id="btnLogin" style="margin-top:12px">บันทึกเข้าเวร</button>
-      <div id="pwBox" hidden><label class="f" for="adminPw">รหัสผ่านผู้ดูแลระบบ (เดียวกับหน้า Admin ของ FCPR)</label><input id="adminPw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="รหัสผ่านผู้ดูแลระบบ"></div>
-      <button class="full adminbtn" id="btnAdmin" style="margin-top:10px" hidden>เข้าสู่ระบบ Admin</button>
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
     </div>
   </section>
@@ -226,11 +224,11 @@ dialog::backdrop{background:#0007}
       <h2>บัญชีผู้ใช้</h2>
       <p id="acct" style="margin:0 0 6px"></p>
       <div class="lock" id="pfLock" hidden>
-        <b>🔒 ข้อมูลส่วนตัวล็อกด้วย PIN</b>
-        <span class="muted">ใส่ PIN 4 หลักเพื่อดูหรือแก้ไขข้อมูลของคุณ</span>
+        <b id="lkTitle">🔒 ข้อมูลส่วนตัวล็อกด้วย PIN</b>
+        <span class="muted" id="lkSub">ใส่ PIN 4 หลักเพื่อดูหรือแก้ไขข้อมูลของคุณ</span>
         <input class="pin" id="pfPinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN 4 หลัก">
         <button class="primary" id="pfUnlock">ปลดล็อก</button>
-        <span class="muted" style="font-size:13px">ลืม PIN? ติดต่อผู้ดูแลระบบให้ล้าง PIN</span>
+        <span class="muted" style="font-size:13px" id="lkForgot">ลืม PIN? ติดต่อผู้ดูแลระบบให้ล้าง PIN</span>
       </div>
       <form class="pf" id="pf" autocomplete="off">
         <p class="muted" style="margin:0">แก้ไขได้เฉพาะข้อมูลของคุณเอง</p>
@@ -243,6 +241,14 @@ dialog::backdrop{background:#0007}
         <div id="pfNewPinBox" hidden><label class="f" for="pfNewPin">เปลี่ยน PIN (ไม่บังคับ — เว้นว่างถ้าไม่เปลี่ยน)</label><input id="pfNewPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="PIN ใหม่ 4 หลัก"></div>
         <button class="primary full" type="submit" id="pfSave" style="margin:12px 0 10px">💾 บันทึกข้อมูล</button>
       </form>
+      <div id="admBox" class="lock" style="margin:0 0 10px" hidden>
+        <b>🔑 ผู้ดูแลระบบ</b>
+        <div id="admOff"><label class="f" for="adminPw">รหัสผ่านผู้ดูแลระบบ (เดียวกับหน้า Admin ของ FCPR)</label>
+          <input id="adminPw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button class="full adminbtn" id="btnAdmin" style="margin-top:10px">เข้าสู่ระบบ Admin</button></div>
+        <div id="admOn" hidden><span class="muted">โหมดผู้ดูแลระบบเปิดอยู่</span>
+          <button class="full" id="btnAdminOff" style="margin-top:8px">ออกจากโหมด Admin</button></div>
+      </div>
       <button class="full" id="btnLogout">ออกจากระบบ</button>
       <a class="btn full" href="https://numpon-pea.github.io/FCPR/" style="margin-top:8px">← กลับหน้าหลัก FCPR</a>
       <button class="full" data-install-go style="margin-top:8px" id="btnInstallSet">📲 ติดตั้งเป็นแอปบนมือถือ</button>
@@ -338,7 +344,7 @@ const ERR={not_owner:'ลบได้เฉพาะเวรของตัว�
 function err(e){
   const m=String(e&&e.message||e);
   if(m==='not_found'||m==='blocked'||m==='ambiguous'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
-  if(m==='bad_admin_password'&&!me){pw='';show('app');$('#empId').value=emp;adminBtn();$('#pwBox').hidden=false;$('#loginMsg').textContent='รหัสผ่านไม่ถูกต้อง หรือรหัสพนักงานนี้ไม่มีสิทธิ์ผู้ดูแลระบบ';return}
+  if(m==='bad_admin_password'){pw='';toast('รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',4500);if(!me)show('app');return}
   toast(ERR[m]||('ผิดพลาด: '+m),4500);
 }
 
@@ -495,14 +501,21 @@ $('#rCsv').onclick=()=>{
 function renderSet(){
   if(!me)return;
   $('#acct').innerHTML=`<b>${esc(me.name)}</b><br><span class="muted">รหัส ${esc(me.id)}${me.position?' · '+esc(me.position):''}${me.admin?' · ผู้ดูแลระบบ':''}</span>`;
-  const locked=me.hasPin&&!pinOk;
-  $('#pfLock').hidden=!locked;$('#pf').hidden=locked;$('#pfNewPinBox').hidden=!me.hasPin;
-  if(locked)return;
+  const adm=isAdm();
+  $('#admBox').hidden=!adm;$('#admOff').hidden=!!me.admin;$('#admOn').hidden=!me.admin;
+  const locked=(me.hasPin||adm)&&!pinOk;
+  $('#pfLock').hidden=!locked;$('#pf').hidden=locked;$('#pfNewPinBox').hidden=!me.hasPin||adm;
+  $('#lkTitle').textContent=adm?'🔒 ข้อมูลส่วนตัวล็อกด้วยรหัสผ่าน Admin':'🔒 ข้อมูลส่วนตัวล็อกด้วย PIN';
+  $('#lkSub').textContent=adm?'ใส่รหัสผ่านเดียวกับหน้า Admin เพื่อดูหรือแก้ไขข้อมูลของคุณ':'ใส่ PIN 4 หลักเพื่อดูหรือแก้ไขข้อมูลของคุณ';
+  $('#lkForgot').hidden=adm;
+  const pi=$('#pfPinIn');if(adm){pi.removeAttribute('maxlength');pi.removeAttribute('pattern');pi.inputMode='text';pi.classList.remove('pin');pi.setAttribute('aria-label','รหัสผ่าน Admin')}
+  else{pi.maxLength=4;pi.setAttribute('pattern','[0-9]*');pi.inputMode='numeric';pi.classList.add('pin');pi.setAttribute('aria-label','PIN 4 หลัก')}
+  if(locked){if(adm&&pw&&!renderSet.auto){renderSet.auto=1;unlock(pw,true)}return}
   const src=pinOk?prof:me;
   if(!renderSet.dirty){$('#pfName').value=src.fname||'';$('#pfSur').value=src.sname||'';$('#pfPos').value=src.position||'';$('#pfPhone').value=src.phone||'';
     $('#pfSal').value=pinOk&&prof.salary!=null?prof.salary:'';$('#pfNewPin').value='';}
   $('#pfSal').placeholder=pinOk?'ยังไม่ได้บันทึก':me.hasSalary?'บันทึกไว้แล้ว — กรอกเฉพาะเมื่อต้องการเปลี่ยน':'ยังไม่ได้บันทึก';
-  $('#pfSalNote').textContent=pinOk?'🔓 ปลดล็อกด้วย PIN แล้ว — จะล็อกอีกครั้งเมื่อบันทึกหรือออกจากหน้านี้':me.hasSalary?'ระบบไม่แสดงตัวเลขเงินเดือนที่บันทึกไว้ ตั้ง PIN เพื่อดูได้':'';
+  $('#pfSalNote').textContent=pinOk?(isAdm()?'🔓 ปลดล็อกด้วยรหัสผ่าน Admin แล้ว':'🔓 ปลดล็อกด้วย PIN แล้ว')+' — จะล็อกอีกครั้งเมื่อบันทึกหรือออกจากหน้านี้':me.hasSalary?'ระบบไม่แสดงตัวเลขเงินเดือนที่บันทึกไว้ ตั้ง PIN เพื่อดูได้':'';
   $('#lstWeather').innerHTML=people.weather.map((n,i)=>`<span>${esc(n)}<button data-i="${i}" aria-label="ลบ ${esc(n)}">✕</button></span>`).join('');
   $('#botState').textContent=lineReady?'✅ BOT พร้อมส่งเข้ากลุ่ม':'⚠️ BOT ยังไม่พร้อม — ต้องตั้ง Secrets LINE_CHANNEL_TOKEN / LINE_CHANNEL_SECRET และเชิญ BOT เข้ากลุ่ม (พิมพ์ "ตั้งกลุ่มรายงาน" ในกลุ่ม)';
 }
@@ -512,14 +525,18 @@ $('#v-set').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add){const inp=$('#addWeather'),v=inp.value.trim();if(v&&!people.weather.includes(v)){inp.value='';saveWeather([...people.weather,v])}}};
 $('#pf').oninput=()=>renderSet.dirty=true;
 const PINERR={bad_pin:'PIN ไม่ถูกต้อง',pin_locked:'ใส่ PIN ผิดหลายครั้ง ล็อก 15 นาที — หรือให้ผู้ดูแลล้าง PIN',bad_new_pin:'PIN ต้องเป็นตัวเลข 4 หลัก',no_pin:'ยังไม่ได้ตั้ง PIN'};
-$('#pfUnlock').onclick=async()=>{const pin=$('#pfPinIn').value.trim();if(!/^\d{4}$/.test(pin)){toast('ใส่ PIN ตัวเลข 4 หลัก');return}
+const isAdm=()=>!!me&&me.role==='admin';
+async function unlock(pin,quiet){
   $('#pfUnlock').disabled=true;
   try{const r=await api('apiProfileGet',pin);pinOk=pin;prof=r.profile;$('#pfPinIn').value='';renderSet.dirty=false;renderSet()}
-  catch(x){const m=String(x&&x.message||x);toast(PINERR[m]||('ปลดล็อกไม่สำเร็จ: '+m),4500);$('#pfPinIn').value='';$('#pfPinIn').focus()}
-  $('#pfUnlock').disabled=false};
+  catch(x){const m=String(x&&x.message||x);if(!quiet){toast(m==='bad_pin'&&isAdm()?'รหัสผ่านไม่ถูกต้อง':PINERR[m]||('ปลดล็อกไม่สำเร็จ: '+m),4500);$('#pfPinIn').value='';$('#pfPinIn').focus()}}
+  finally{$('#pfUnlock').disabled=false}}
+$('#pfUnlock').onclick=()=>{const pin=isAdm()?$('#pfPinIn').value:$('#pfPinIn').value.trim();
+  if(isAdm()?!pin:!/^\d{4}$/.test(pin)){toast(isAdm()?'ใส่รหัสผ่าน Admin':'ใส่ PIN ตัวเลข 4 หลัก');return}
+  unlock(pin)};
 $('#pfPinIn').onkeydown=e=>{if(e.key==='Enter')$('#pfUnlock').click()};
 async function saveProfile(newPin){
-  const sal=$('#pfSal').value.trim(), np=newPin||($('#pfNewPin').value.trim()||null);
+  const sal=$('#pfSal').value.trim(), np=isAdm()?null:newPin||($('#pfNewPin').value.trim()||null);
   if(np&&!/^\d{4}$/.test(np)){toast('PIN ต้องเป็นตัวเลข 4 หลัก');return false}
   $('#pfSave').disabled=true;
   try{
@@ -530,13 +547,13 @@ async function saveProfile(newPin){
     toast(np?'✅ บันทึกข้อมูลและตั้ง PIN แล้ว':'✅ บันทึกข้อมูลแล้ว');return true;
   }catch(x){const m=String(x&&x.message||x);
     toast(PINERR[m]||(m==='bad_phone'?'เบอร์โทรไม่ถูกต้อง':m==='bad_salary'?'เงินเดือนไม่ถูกต้อง (ตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง)':m==='missing_fields'?'กรอกชื่อและนามสกุล':'บันทึกไม่สำเร็จ: '+m),4500);
-    if(m==='bad_pin'||m==='pin_locked'){pinOk=null;prof=null;renderSet()}
+    if(m==='bad_pin'||m==='pin_locked'){pinOk=null;prof=null;renderSet.auto=1;renderSet()}
     return false;
   }finally{$('#pfSave').disabled=false}
 }
 $('#pf').oninput=()=>renderSet.dirty=true;
 $('#pf').onsubmit=e=>{e.preventDefault();
-  if(me.hasPin){saveProfile(null);return}
+  if(me.hasPin||isAdm()){saveProfile(null);return}
   /* ยังไม่มี PIN: ถามก่อนว่าจะตั้งหรือไม่ (ไม่บังคับ) */
   $('#pinNew').value='';$('#pinNew2').value='';$('#pinErr').textContent='';$('#pinDlg').showModal();};
 $('#pinSet').onclick=async()=>{const a=$('#pinNew').value.trim(),b=$('#pinNew2').value.trim();
@@ -545,7 +562,15 @@ $('#pinSet').onclick=async()=>{const a=$('#pinNew').value.trim(),b=$('#pinNew2')
   $('#pinDlg').close();await saveProfile(a)};
 $('#pinSkip').onclick=async()=>{$('#pinDlg').close();await saveProfile(null)};
 $('#pinCancel').onclick=()=>$('#pinDlg').close();
-$('#btnLogout').onclick=()=>{emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';adminBtn();show('app')};
+$('#btnLogout').onclick=()=>{emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';show('app')};
+/* เข้า/ออกโหมด Admin จากหน้าบัญชี (เฉพาะผู้มีสิทธิ์ผู้ดูแล) */
+async function relogin(p,okMsg){busy('กำลังตรวจสอบ…');const old=pw;pw=p;
+  try{const d=await api('apiInit');me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
+    $('#adminPw').value='';pinOk=null;prof=null;renderSet.auto=0;renderSet.dirty=false;fillSelects();show('set');toast(okMsg)}
+  catch(e){pw=old;err(e)}finally{busy()}}
+$('#btnAdmin').onclick=()=>{const p=$('#adminPw').value;if(!p){toast('กรอกรหัสผ่านผู้ดูแลระบบ');$('#adminPw').focus();return}relogin(p,'🔑 เข้าสู่โหมดผู้ดูแลระบบแล้ว')};
+$('#adminPw').onkeydown=e=>{if(e.key==='Enter')$('#btnAdmin').click()};
+$('#btnAdminOff').onclick=()=>relogin('','ออกจากโหมดผู้ดูแลระบบแล้ว');
 
 /* ---------- login ---------- */
 function fillSelects(){
@@ -554,9 +579,6 @@ function fillSelects(){
   $('#rHead').innerHTML='<option value="">ทั้งหมด</option>'+heads.map(n=>`<option>${esc(n)}</option>`).join('');$('#rHead').value=h;
 }
 const idVal=()=>$('#empId').value.trim().replace(/\s+/g,' ').toUpperCase();
-const ADMIN_ID='514811';
-function adminBtn(){const on=idVal()===ADMIN_ID;$('#btnAdmin').hidden=!on;if(!on){$('#pwBox').hidden=true;$('#adminPw').value=''}}
-$('#empId').addEventListener('input',adminBtn);
 // ค้นชื่อบางส่วนแล้วเลือกจากรายการ
 let suggT=0,suggSeq=0;const sugg=$('#sugg');
 const hideSugg=()=>{sugg.hidden=true;sugg.innerHTML='';$('#empId').setAttribute('aria-expanded','false')};
@@ -577,20 +599,13 @@ $('#empId').addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!sugg.hidden)
 document.addEventListener('click',e=>{if(!e.target.closest('#v-login'))hideSugg()});
 $('#btnLogin').onclick=()=>{ // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
   const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}
-  hideSugg();emp=v;pw='';$('#pwBox').hidden=true;$('#adminPw').value='';$('#loginMsg').textContent='';boot();
-};
-$('#btnAdmin').onclick=()=>{ // เข้าสู่ระบบ Admin: ต้องกรอกรหัสพนักงานและรหัสผ่านผู้ดูแล
-  const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงานก่อน';return}
-  if($('#pwBox').hidden){$('#pwBox').hidden=false;$('#adminPw').focus();$('#loginMsg').textContent='';return}
-  if(!$('#adminPw').value){$('#loginMsg').textContent='กรอกรหัสผ่านผู้ดูแลระบบ';return}
-  hideSugg();emp=v;pw=$('#adminPw').value;$('#loginMsg').textContent='';boot();
+  hideSugg();emp=v;pw='';$('#loginMsg').textContent='';boot();
 };
 $('#empId').onkeydown=e=>{if(e.key==='Enter')$('#btnLogin').click()};
-$('#adminPw').onkeydown=e=>{if(e.key==='Enter')$('#btnAdmin').click()};
 
 /* ---------- views ---------- */
 function show(v){
-  if(v!=='set'&&(pinOk||prof)){pinOk=null;prof=null;renderSet.dirty=false}
+  if(v!=='set'){if(pinOk||prof){pinOk=null;prof=null;renderSet.dirty=false}renderSet.auto=0}
   view=v;
   const needLogin=!me;
   for(const s of document.querySelectorAll('.v'))s.hidden=true;
@@ -614,7 +629,6 @@ async function boot(){
   busy('กำลังตรวจสอบรหัส…');
   try{
     const d=await api('apiInit');
-    $('#pwBox').hidden=true;$('#adminPw').value='';
     emp=d.me.id;lsSet('emp',emp);me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
     F=defaultState();fillSelects();range(0);show('app');
     const pj=lsGet('pending',null);if(pj&&pj.emp===emp)setSync('fail','⚠️ มีข้อมูลที่ยังส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ('+pj.rec.date+' '+pj.rec.shift+')',true);else setSync('');
