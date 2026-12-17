@@ -798,6 +798,8 @@ function fShow(q,locs,at){
         <a class="btn line" href="https://line.me/R/msg/text/?${encodeURIComponent((l.title||q)+'\n'+(l.address||'')+'\nhttps://www.google.com/maps?q='+ll)}" target="_blank" rel="noopener">💬 ส่ง LINE</a>
       </div></div>`}).join('');
 }
+/* นับปริมาณการค้นหา (แสดงในแดชบอร์ด Admin ของ FCPR) ไม่รอผล ไม่แจ้ง error */
+function fHit(q,found,cached){rpc('duty_meter_hit',{p_emp:emp||null,p_q:q,p_found:found,p_cached:cached}).catch(()=>{})}
 async function findGo(force){
   const q=$('#fQ').value.replace(/\D/g,'');
   if(!q){$('#fQ').focus();return}
@@ -807,13 +809,14 @@ async function findGo(force){
   $('#fGo').disabled=true;
   try{
     if(!force){if(!fCache.has(q))await fHistLoad();const c=fCache.get(q);
-      if(c&&Array.isArray(c.locations)&&c.locations.length){fShow(q,c.locations,c.at);return}}
+      if(c&&Array.isArray(c.locations)&&c.locations.length){fShow(q,c.locations,c.at);fHit(q,true,true);return}}
     const sid='duty-'+(me&&emp||'guest');
     const r=await fetch(FIND_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(60000),
       body:JSON.stringify({message:q,number:q,phone:q,phoneNumber:q,userId:sid,sessionId:sid,userLocation:null,timestamp:new Date().toISOString(),source:'mapbot_web_client'})});
     if(!r.ok)throw new Error('เซิร์ฟเวอร์ตอบกลับสถานะ '+r.status);
     const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={replyText:t}}
     const locs=(Array.isArray(d.locations)?d.locations:[]).map(l=>({title:String(l.title||''),address:String(l.address||''),lat:parseFloat(l.latitude??l.lat),lng:parseFloat(l.longitude??l.lng??l.lon)})).filter(l=>isFinite(l.lat)&&isFinite(l.lng));
+    fHit(q,locs.length>0,false);
     if(!locs.length){rSet({q,src:'none'});out.innerHTML=`<div class="card"><p style="margin:0">ไม่พบตำแหน่งของ <b>${esc(q)}</b></p>${d.replyText?`<pre class="msg" style="margin-top:8px">${esc(d.replyText)}</pre>`:''}</div>`;return}
     fShow(q,locs);
     rpc('duty_meter_put',{p_q:q,p_locations:locs.slice(0,5)}).then(fHistLoad).catch(()=>{});
@@ -891,7 +894,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.28';
+const APP_VERSION='1.29';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
