@@ -84,8 +84,7 @@ body{overflow-x:clip}
 .lock b{font-size:16px}.pin{letter-spacing:.6em;text-align:center;font-size:24px;font-weight:700;max-width:220px;margin:auto}
 dialog .pinrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .muted{color:var(--mute);font-size:14px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{padding:6px 2px}nav.tabs button .tl{line-height:1.15;text-align:center;font-size:11.5px;white-space:nowrap}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:2px;min-height:64px;font-size:12px;color:var(--mute);background:none}
 nav.tabs button svg{padding:3px 18px;box-sizing:content-box;border-radius:99px;transition:background .15s}
 nav.tabs button.on svg{background:#74045f1f}
@@ -266,7 +265,7 @@ dialog::backdrop{background:#0007}
   <!-- ค้นหาตำแหน่งอุปกรณ์ -->
   <section class="v" id="v-find" hidden>
    <div id="findBox">
-    <button class="full" id="fBack" type="button" style="margin-bottom:12px" hidden>← กลับหน้าแรก</button>
+    <button class="full" id="fBack" type="button" style="margin-bottom:12px">← กลับหน้าแรก</button>
     <div class="card">
       <h2>ค้นหาตำแหน่ง อุปกรณ์</h2>
       <form class="fq" id="fForm" autocomplete="off">
@@ -340,7 +339,6 @@ dialog::backdrop{background:#0007}
   <button data-v="app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>บันทึกเวร</button>
   <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>รายงาน</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
-  <button data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg><span class="tl">ค้นหาตำแหน่ง<br>อุปกรณ์</span></button>
 </nav>
 
 <dialog id="iosGuide" aria-labelledby="gTitle">
@@ -722,10 +720,9 @@ function show(v){
   if(v!=='set'){if(pinOk||prof){pinOk=null;prof=null;renderSet.dirty=false}renderSet.auto=0}
   view=v;
   const needLogin=!me&&v!=='find';
-  $('#fBack').hidden=!!me;
   for(const s of document.querySelectorAll('.v'))s.hidden=true;
   $('#v-'+(needLogin?'login':v)).hidden=false;
-  $('#tabs').hidden=!me;
+  $('#tabs').hidden=!me||v==='find';
   for(const e of document.querySelectorAll('.adm'))e.hidden=!(me&&me.admin);
   $('#setTab').textContent=me&&me.admin?'ตั้งค่า':'บัญชี';
   for(const b of $('#tabs').children)b.classList.toggle('on',b.dataset.v===v);
@@ -734,7 +731,7 @@ function show(v){
   if(v==='app'&&me)renderForm();
   if(v==='report')renderReport();
   if(v==='set')renderSet();
-  if(v==='find'&&me&&!$('#fQ').value)setTimeout(()=>$('#fQ').focus(),50);
+  if(v==='find'&&!$('#fQ').value)setTimeout(()=>$('#fQ').focus(),50);
   scrollTo(0,0);
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
@@ -750,7 +747,7 @@ $('#fHist').onclick=e=>{const b=e.target.closest('button');if(b){$('#fQ').value=
 $('#fQ').oninput=e=>{const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v};
 $('#btnFind').onclick=()=>{try{history.pushState({find:1},'')}catch{}show('find')};
 $('#fBack').onclick=()=>{if(history.state&&history.state.find)history.back();else show('app')};
-addEventListener('popstate',()=>{if(!me&&view==='find')show('app')});
+addEventListener('popstate',()=>{if(view==='find')show('app')});
 $('#fForm').onsubmit=e=>{e.preventDefault();findGo()};
 async function findGo(){
   const q=$('#fQ').value.replace(/\D/g,'');
@@ -804,7 +801,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.20';
+const APP_VERSION='1.21';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
