@@ -295,9 +295,9 @@ dialog::backdrop{background:#0007}
       <label class="f">ต่อกับมิเตอร์ / ตำแหน่ง</label>
       <p class="rloc" id="rLoc"></p>
       <button class="full" type="button" id="rGps">📍 ใช้ตำแหน่งปัจจุบันของฉัน</button>
-      <label class="f" for="rPhone">หมายเลขโทรศัพท์</label>
+      <label class="f" for="rPhone">หมายเลขโทรศัพท์ (ไม่บังคับ)</label>
       <input id="rPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel" placeholder="เช่น 0812345678">
-      <label class="f" for="rName">ชื่อผู้แจ้ง</label>
+      <label class="f" for="rName">ชื่อผู้แจ้ง (ไม่บังคับ)</label>
       <input id="rName" maxlength="60" autocomplete="name" placeholder="ชื่อ-นามสกุล">
       <p class="rerr" id="rErr"></p>
       <button class="btn line full" type="button" id="rSend" style="font-weight:700;font-size:17px">💬 ส่งแจ้งทาง LINE พร้อมพิกัด</button>
@@ -833,8 +833,7 @@ $('#rSend').onclick=()=>{
   const oth=$('#rOther').value.trim();
   if(t.value==='อื่นๆ'&&!oth){er.textContent='กรุณาระบุอาการในช่องอื่นๆ';$('#rOther').focus();return}
   if(!rLoc||!isFinite(rLoc.lat)){er.textContent='ยังไม่มีพิกัด: ค้นหาเลขมิเตอร์ หรือกดใช้ตำแหน่งปัจจุบัน';return}
-  if(!/^0\d{8,9}$/.test(ph)){er.textContent='กรุณากรอกหมายเลขโทรศัพท์ให้ถูกต้อง (9–10 หลัก ขึ้นต้นด้วย 0)';$('#rPhone').focus();return}
-  if(!nm){er.textContent='กรุณากรอกชื่อผู้แจ้ง';$('#rName').focus();return}
+  if(ph&&!/^0\d{8,9}$/.test(ph)){er.textContent='หมายเลขโทรศัพท์ไม่ถูกต้อง (9–10 หลัก ขึ้นต้นด้วย 0) หรือเว้นว่างไว้';$('#rPhone').focus();return}
   er.textContent='';lsSet('rptName',nm);lsSet('rptPhone',ph);
   const ll=rLoc.lat.toFixed(6)+','+rLoc.lng.toFixed(6);
   const d=new Date(),tm=d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
@@ -842,7 +841,8 @@ $('#rSend').onclick=()=>{
   if(rLoc.q)lines.push('หมายเลขมิเตอร์/CA: '+rLoc.q);
   if(rLoc.title&&rLoc.title!==rLoc.q)lines.push('อุปกรณ์: '+rLoc.title);
   if(rLoc.address)lines.push(rLoc.address);
-  lines.push('ผู้แจ้ง: '+nm,'โทร: '+ph,'พิกัด: '+ll+(rLoc.src==='gps'?' (ตำแหน่งผู้แจ้ง)':''),'https://www.google.com/maps?q='+ll,'เวลาแจ้ง: '+tm);
+  if(nm)lines.push('ผู้แจ้ง: '+nm);if(ph)lines.push('โทร: '+ph);
+  lines.push('พิกัด: '+ll+(rLoc.src==='gps'?' (ตำแหน่งผู้แจ้ง)':''),'https://www.google.com/maps?q='+ll,'เวลาแจ้ง: '+tm);
   location.href='https://line.me/R/msg/text/?'+encodeURIComponent(lines.join('\n'));
 };
 rRender();
@@ -863,7 +863,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.23';
+const APP_VERSION='1.24';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
