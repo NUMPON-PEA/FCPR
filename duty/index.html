@@ -175,6 +175,10 @@ dialog::backdrop{background:#0007}
 .hero h2{margin:10px 0 0;font-size:21px;line-height:1.35;color:var(--pea)}.hero h2 .sb{display:block;font-size:17px;font-weight:600;opacity:.85}.hero p{margin:2px 0 0;color:var(--mute);font-size:14px}
 :root[data-theme=dark] .hero h2{color:#d58ac6}
 /* ค้นหาตำแหน่งอุปกรณ์ */
+.findbtn{justify-content:flex-start;gap:12px;padding:10px 14px;min-height:64px;text-align:left;border-color:var(--pea)}
+.findbtn svg{width:44px;height:44px;flex:none}
+.findbtn span{font-weight:700;font-size:17px;color:var(--pea);line-height:1.25}.findbtn small{display:block;font-weight:500;font-size:14px;color:var(--ink)}
+:root[data-theme=dark] .findbtn span{color:#d58ac6}:root[data-theme=dark] .findbtn small{color:var(--ink)}
 .fq{display:flex;gap:8px}.fq input{flex:1;font-size:18px;letter-spacing:.5px}.fq button{flex:none;min-width:88px}
 .fhist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fhist[hidden]{display:none}
 .fhist button{min-height:34px;padding:4px 10px;font-size:14px;border-radius:99px}
@@ -201,7 +205,7 @@ dialog::backdrop{background:#0007}
         <ul class="sugg" id="sugg" role="listbox" hidden></ul>
       <button class="primary full" id="btnLogin" style="margin-top:12px">บันทึกเข้าเวร</button>
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
-      <button class="full" id="btnFind" type="button">📍 ค้นหาอุปกรณ์</button>
+      <button class="full findbtn" id="btnFind" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="7" fill="#74045f"/><rect x="12" y="9" width="24" height="10" rx="2.5" fill="#fff"/><path d="M15 14h2m3 0h2m3 0h2m3 0h2" stroke="#74045f" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="31" r="9" fill="#fff"/><path d="M26 23.5 20 32h4.5l-2 7.5L29 30h-4.6z" fill="#f2b705" stroke="#c48f00" stroke-width=".8" stroke-linejoin="round"/></svg><span>ค้นหาอุปกรณ์<small>และแจ้งกระแสไฟฟ้าขัดข้อง</small></span></button>
     </div>
     <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
   </section>
@@ -800,7 +804,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.19';
+const APP_VERSION='1.20';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
