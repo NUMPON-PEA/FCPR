@@ -1,0 +1,4 @@
+-- เงินเดือนพนักงาน/ลูกจ้าง: คอลัมน์ fcpr_employees.salary (numeric(12,2), เว้นว่างได้)
+-- ดู/แก้ผ่านฟังก์ชันผู้ดูแลเท่านั้น (fcpr_admin_list / fcpr_admin_update_employee / fcpr_admin_add_employee ตรวจ fcpr__admin)
+-- p_salary ของ update: null = ไม่เปลี่ยน, '' = ลบค่า, ตัวเลข = ตั้งค่า — ฟังก์ชันอื่น (fcpr_login, duty_init, fcpr_find) ไม่คืนเงินเดือน
+-- ฟังก์ชันจริงอยู่ใน Supabase (migration fcpr_employees_add_salary)

@@ -19,6 +19,7 @@
       <label>นามสกุล<input id="aSur" maxlength="60" required></label>
       <label>ตำแหน่ง<input id="aPos" maxlength="80" placeholder="เช่น พชง.4 กฟส.จพ."></label>
       <label>เบอร์โทรศัพท์<input id="aPhone" type="tel" inputmode="tel" maxlength="20" placeholder="เช่น 081-234-5678"></label>
+      <label>เงินเดือน (บาท)<input id="aSalary" type="number" inputmode="decimal" min="0" max="9999999" step="0.01" placeholder="ไม่บังคับ"></label>
       <label>หมวดสิทธิ์<select id="aRole"></select></label>
     </div><div class="ra" style="margin-top:12px"><button class="btn go" type="submit" id="aBtn">เพิ่มพนักงาน</button></div></form>
   </div>
@@ -47,6 +48,7 @@ function renderEmps() {
     return `<div class="row emp" data-id="${esc(x.id)}">
     <div class="ed u"><label>รหัสพนักงาน<input value="${esc(x.id)}" readonly></label>
       <label>ชื่อ<input data-f="name" value="${esc(x.name)}"></label><label>นามสกุล<input data-f="surname" value="${esc(x.surname)}"></label><label>ตำแหน่ง<input data-f="position" value="${esc(x.position)}"></label><label>เบอร์โทรศัพท์<input data-f="phone" type="tel" inputmode="tel" maxlength="20" placeholder="เช่น 081-234-5678" value="${esc(x.phone || '')}"></label>
+      <label>เงินเดือน (บาท)<input data-f="salary" type="number" inputmode="decimal" min="0" max="9999999" step="0.01" placeholder="ยังไม่ระบุ" value="${x.salary == null ? '' : esc(x.salary)}"></label>
       <label>หมวดสิทธิ์<select data-f="role">${CATS.map(c => `<option value="${c[0]}" ${catOf(x.role) === c[0] ? "selected" : ""}>${c[1]}${c[0] === "admin" ? " (เห็นทุกระบบ)" : ""}</option>`).join("")}</select></label>
       <label>สถานะ<select data-f="status"><option value="active" ${x.status === "active" ? "selected" : ""}>ใช้งานได้</option><option value="blocked" ${x.status === "blocked" ? "selected" : ""}>ระงับ</option></select></label></div>
     <p class="msg" style="padding:0;font-size:13px">ลงทะเบียน ${esc(x.created || "-")} · เข้าใช้ล่าสุด ${esc(x.last || "-")}</p>
@@ -63,11 +65,11 @@ async function loadEmps() {
 $("eReload").addEventListener("click", loadEmps);
 /* ---------- เพิ่มพนักงาน ---------- */
 $("aRole").innerHTML = CATS.map(c => `<option value="${c[0]}"${c[0] === "technician" ? " selected" : ""}>${c[1]}</option>`).join("");
-const addErr = m => m === "exists" ? "รหัสพนักงานนี้มีอยู่แล้ว" : m === "bad_id" ? "รหัสพนักงานใช้ได้เฉพาะตัวอักษรอังกฤษ/ตัวเลข 3–20 ตัว" : m === "missing_fields" ? "กรอกชื่อและนามสกุล" : m === "bad_phone" ? "เบอร์โทรไม่ถูกต้อง (ใช้ตัวเลข + - ( ) ไม่เกิน 20 ตัว)" : "เพิ่มไม่สำเร็จ ลองใหม่อีกครั้ง";
+const addErr = m => m === "exists" ? "รหัสพนักงานนี้มีอยู่แล้ว" : m === "bad_id" ? "รหัสพนักงานใช้ได้เฉพาะตัวอักษรอังกฤษ/ตัวเลข 3–20 ตัว" : m === "missing_fields" ? "กรอกชื่อและนามสกุล" : m === "bad_salary" ? "เงินเดือนไม่ถูกต้อง (ตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง)" : m === "bad_phone" ? "เบอร์โทรไม่ถูกต้อง (ใช้ตัวเลข + - ( ) ไม่เกิน 20 ตัว)" : "เพิ่มไม่สำเร็จ ลองใหม่อีกครั้ง";
 $("addForm").addEventListener("submit", async e => {
   e.preventDefault(); const b = $("aBtn"); b.disabled = true;
   try {
-    const r = await Kit.call("fcpr_admin_add_employee", { p_id: $("aId").value.trim(), p_name: $("aName").value.trim(), p_surname: $("aSur").value.trim(), p_position: $("aPos").value.trim(), p_phone: $("aPhone").value.trim(), p_role: $("aRole").value });
+    const r = await Kit.call("fcpr_admin_add_employee", { p_id: $("aId").value.trim(), p_name: $("aName").value.trim(), p_surname: $("aSur").value.trim(), p_position: $("aPos").value.trim(), p_phone: $("aPhone").value.trim(), p_salary: $("aSalary").value.trim(), p_role: $("aRole").value });
     if (!r.ok) throw new Error(r.error);
     say("เพิ่มพนักงานแล้ว"); $("addForm").reset(); $("aRole").value = "technician"; await loadEmps();
   } catch (err) { say(addErr(err.message)); }
@@ -76,12 +78,12 @@ $("addForm").addEventListener("submit", async e => {
 
 async function saveEmp(row) {
   const id = row.dataset.id, v = f => row.querySelector(`[data-f=${f}]`).value.trim();
-  let r = await Kit.call("fcpr_admin_update_employee", { p_target: id, p_name: v("name"), p_surname: v("surname"), p_position: v("position"), p_phone: v("phone"), p_role: v("role"), p_status: v("status") });
+  let r = await Kit.call("fcpr_admin_update_employee", { p_target: id, p_name: v("name"), p_surname: v("surname"), p_position: v("position"), p_phone: v("phone"), p_salary: v("salary"), p_role: v("role"), p_status: v("status") });
   if (!r.ok) throw new Error(r.error);
   r = await Kit.call("fcpr_admin_set_access", { p_target: id, p_link_ids: [...row.querySelectorAll("[data-l]:checked")].map(x => x.dataset.l) });
   if (!r.ok) throw new Error(r.error);
 }
-const empErr = m => m === "cannot_demote_self" ? "ปรับสิทธิ์/ระงับบัญชีของตัวเองไม่ได้" : m === "cannot_delete_self" ? "ลบบัญชีตัวเองไม่ได้" : m === "bad_phone" ? "เบอร์โทรไม่ถูกต้อง (ใช้ตัวเลข + - ( ) ไม่เกิน 20 ตัว)" : "ไม่สำเร็จ ลองใหม่อีกครั้ง";
+const empErr = m => m === "cannot_demote_self" ? "ปรับสิทธิ์/ระงับบัญชีของตัวเองไม่ได้" : m === "cannot_delete_self" ? "ลบบัญชีตัวเองไม่ได้" : m === "bad_salary" ? "เงินเดือนไม่ถูกต้อง (ตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง)" : m === "bad_phone" ? "เบอร์โทรไม่ถูกต้อง (ใช้ตัวเลข + - ( ) ไม่เกิน 20 ตัว)" : "ไม่สำเร็จ ลองใหม่อีกครั้ง";
 $("eSaveAll").addEventListener("click", async e => {
   const b = e.currentTarget, rows = [...document.querySelectorAll("#emps .emp")]; if (!rows.length) return;
   b.disabled = true; let n = 0;
