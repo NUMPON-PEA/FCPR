@@ -310,7 +310,7 @@ function applyLogs(){if(!HOSTED)return{changed:0,miss:[]};const sl=logSlots(),nd
 function logMissing(){const ids=new Set(S.staff.map(p=>p.id)),m=new Set();for(const l of DB.shifts||[])if(!ids.has(l.head_id))m.add(l.head_id);return[...m].map(id=>{const e=DB.employees.find(x=>x.id===id);return e?empName(e):id})}
 let lastLogPull=0;
 async function refreshLogs(manual){if(!HOSTED||!ADMIN||!loaded)return;const mk=monthKey();try{setSync('กำลังดึงเวรจากระบบบันทึกเวร…','wait');
- const r=await call('standby_init',{p_month:mk});if(mk!==monthKey())return;DB.shifts=r.shifts||[];DB.employees=r.employees||DB.employees;lastLogPull=Date.now();
+ const r=await call('standby_init',{p_month:mk});if(mk!==monthKey())return;DB.shifts=r.shifts||[];DB.logMonths=r.log_months||DB.logMonths;DB.employees=r.employees||DB.employees;lastLogPull=Date.now();
  const a=applyLogs();if(a.changed)save();else setSync('เวรตรงกับระบบบันทึกเวรแล้ว ('+DB.shifts.length+' รายการ)','ok');
  if(S._step==3)renderSched();updBar();if(manual)toast(a.changed?'อัปเดตตารางเวร '+a.changed+' ช่อง':'ตารางเวรตรงกับระบบบันทึกเวรแล้ว')}
  catch(e){setSync('ดึงเวรไม่สำเร็จ: '+e.message,'bad')}}
@@ -324,16 +324,20 @@ function newDoc(cfg,month,yearBE){const keep=S||SAMPLE;const n=structuredClone(S
 let loadedMonth={m:0,y:0};
 async function loadMonth(month,yearBE){loaded=false;loadedMonth={m:month,y:yearBE};setSync('กำลังโหลด…','wait');
  const mk=`${yearBE-543}-${String(month).padStart(2,'0')}`;const r=await call('standby_init',{p_month:mk});
- DB={employees:r.employees||[],shifts:r.shifts||[],cfg:r.cfg||{},months:r.months||[]};
+ DB={employees:r.employees||[],shifts:r.shifts||[],cfg:r.cfg||{},months:r.months||[],logMonths:r.log_months||[]};
  const step=S._step;if(r.doc){S=r.doc;fixS()}else S=newDoc(DB.cfg,month,yearBE);S._step=step;S.month=month;S.yearBE=yearBE;
  loaded=true;setSync(r.saved?`บันทึกล่าสุด ${r.saved.at} · ${r.saved.by}`:'เดือนใหม่ (ยังไม่บันทึก)',r.saved?'ok':'wait');
  lastLogPull=Date.now();const a=applyLogs();
  if(!r.doc||a.changed)pushSave();renderMonths();go(S._step||1)}
 let switching=false;
 async function switchMonth(month,yearBE){switching=true;try{if(saving)await saving.catch(()=>{});if(saveT)await pushSave();await loadMonth(month,yearBE)}catch(e){note('โหลดข้อมูลเดือนไม่ได้: '+e.message)}finally{switching=false}}
+const thMonth=m=>{const [y,mo]=m.split('-').map(Number);return TH_MONTHS[mo-1]+' '+(y+543)};
+const monthBtn=(m,extra)=>{const [y,mo]=m.split('-').map(Number);return `<button class="sm ghost" data-gm="${mo}" data-gy="${y+543}">${thMonth(m)}${extra||''}</button>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-gm]');if(b)switchMonth(+b.dataset.gm,+b.dataset.gy)});
 function renderMonths(){const el=$('#monthList');if(!el)return;const ms=(DB.months||[]);
- el.innerHTML=ms.length?'เดือนที่บันทึกไว้: '+ms.map(m=>{const [y,mo]=m.split('-').map(Number);return `<button class="sm ghost" data-m="${mo}" data-y="${y+543}">${TH_MONTHS[mo-1]} ${y+543}</button>`}).join(' '):'';
- el.querySelectorAll('button').forEach(b=>b.onclick=()=>switchMonth(+b.dataset.m,+b.dataset.y))}
+ const lm=DB.logMonths||[];
+ el.innerHTML=(lm.length?'<span>เดือนที่มีบันทึกเวร:</span> '+lm.map(x=>monthBtn(x.month,' ('+x.count+')')).join(' '):'<span>ยังไม่มีบันทึกเวรในระบบบันทึกเวร</span>')
+  +(ms.length?' <span style="margin-left:10px">เอกสารที่บันทึกไว้:</span> '+ms.map(m=>monthBtn(m)).join(' '):'')}
 function showGate(msg){const g=$('#gate');g.classList.remove('hidden');$('#gErr').textContent=msg||'';try{const h=sessionStorage.getItem('hub.adminHint');if(h&&!$('#gId').value)$('#gId').value=h}catch(e){}}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -417,7 +421,9 @@ function renderSched(){const nd=daysIn(),t=$('#tblSched'),SL=logSlots();$('#sche
  const T=totals();h+=`<td class="tot"><b>${T.sh}</b></td><td class="tot"><b>${fmt(T.rnd,0)}</b></td></tr></tbody>`;t.innerHTML=h;
  let n='';if(miss.length)n+=`<div class="note bad">ยังไม่มีผู้อยู่เวรครบในวันที่: ${miss.join(', ')} (วันทำงานต้องมีกะ ๓ · วันหยุดต้องมีทั้งกะ ๒ และ ๓)</div>`;
  if(dup.length)n+=`<div class="note warn">มีผู้อยู่เวรซ้ำกะเดียวกันในวันที่: ${dup.join(', ')}</div>`;
- if(!miss.length&&!dup.length)n='<div class="note ok">ครอบคลุมครบทุกวัน ไม่มีเวรซ้ำ</div>';if(HOSTED){const a={miss:logMissing()};n+=`<div class="note info">ดึงอัตโนมัติจากระบบบันทึกเวร: ${(DB.shifts||[]).length} รายการในเดือนนี้ (อัปเดตทุก 1 นาทีขณะเปิดหน้านี้)</div>`;
+ if(!miss.length&&!dup.length)n='<div class="note ok">ครอบคลุมครบทุกวัน ไม่มีเวรซ้ำ</div>';if(HOSTED){const a={miss:logMissing()},lm=(DB.logMonths||[]).filter(x=>x.month!==monthKey());
+  n+=(DB.shifts||[]).length?`<div class="note info">ดึงอัตโนมัติจากระบบบันทึกเวร: ${DB.shifts.length} รายการในเดือนนี้ (อัปเดตทุก 1 นาทีขณะเปิดหน้านี้)</div>`
+   :`<div class="note warn">ระบบบันทึกเวรยังไม่มีการเข้าเวรของเดือน ${monthName()} ${lm.length?'· เปิดเดือนที่มีบันทึก: '+lm.map(x=>monthBtn(x.month,' ('+x.count+' รายการ)')).join(' '):''}<br>ถ้าเดือนนี้ไม่ได้บันทึกในระบบบันทึกเวร ให้คลิกช่องในตารางเพื่อกรอกเอง</div>`;
   if(a.miss.length)n+=`<div class="note warn">ในบันทึกเวรมี ${a.miss.map(esc).join(', ')} ซึ่งไม่อยู่ในรายชื่อผู้อยู่เวร — เพิ่มได้ที่ขั้นตอน 2</div>`}
  $('#covNote').innerHTML=n}
 $('#tblSched').onclick=e=>{const th=e.target.closest('th.dh');if(th){const d=+th.dataset.d,wk=[0,6].includes(new Date(S.yearBE-543,S.month-1,d).getDay());
@@ -609,7 +615,11 @@ if(HOSTED){document.body.classList.add('is-hosted','locked');
   catch(err){$('#gErr').textContent=err.message==='bad_admin_password'?'รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง':'เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง'}$('#gBtn').disabled=false};
  async function start(){$('#gate').classList.add('hidden');document.body.classList.remove('locked');
   const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Bangkok'}));let m=now.getMonth(),y=now.getFullYear()+543;if(m===0){m=12;y--}
-  try{await loadMonth(m,y)}catch(e){if(e.message!=='bad_admin_password')note('โหลดข้อมูลไม่ได้: '+e.message)}}
+  try{await loadMonth(m,y);
+   // เดือนก่อนหน้าไม่มีบันทึกเวรและยังไม่ได้กรอกเวร → เปิดเดือนล่าสุดที่มีบันทึกเวรแทน
+   const lm=DB.logMonths||[],has=k=>lm.some(x=>x.month===k);
+   if(!has(monthKey())&&!S.staff.some(p=>Object.keys(p.sched||{}).length)&&lm.length){const [ly,lmo]=lm[0].month.split('-').map(Number);await switchMonth(lmo,ly+543)}}
+  catch(e){if(e.message!=='bad_admin_password')note('โหลดข้อมูลไม่ได้: '+e.message)}}
  ADMIN=readAdmin();if(ADMIN)start();else showGate();
  addEventListener('beforeunload',e=>{if(saveT){pushSave();e.preventDefault()}});
 }else go(S._step||1);
