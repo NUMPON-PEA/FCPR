@@ -1,0 +1,5 @@
+-- หน้าบัญชีในแอปบันทึกเวร: ผู้ใช้แก้ข้อมูลของตัวเอง
+-- duty_profile_save(p_id, p_name, p_surname, p_position, p_phone, p_salary): แก้เฉพาะแถวของ p_id
+--   p_salary: null = ไม่เปลี่ยน, '' = ลบ, ตัวเลข = ตั้งค่า ; บันทึกประวัติ (ไม่บันทึกตัวเลข) ใน fcpr_history 'แก้ไขข้อมูลส่วนตัว'
+-- duty_init.me เพิ่ม fname, sname, hasSalary (ไม่คืนตัวเลขเงินเดือน)
+-- ฟังก์ชันจริงอยู่ใน Supabase (migration duty_self_profile)

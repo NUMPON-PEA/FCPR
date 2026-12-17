@@ -26,7 +26,8 @@ header{background:var(--pea);color:#fff;padding:calc(10px + env(safe-area-inset-
 header .ttl{display:flex;align-items:center;gap:10px}
 header .ttl img{width:36px;height:36px;border-radius:10px;background:#fff2}
 .av{width:38px;height:38px;border-radius:50%;background:var(--gold);color:#1d1320;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
-.whoWrap{display:flex;align-items:center;gap:8px}
+.whoWrap{display:flex;align-items:center;gap:8px;min-width:0}
+header h1{white-space:nowrap}.who b{display:block;max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .av[hidden],.sendbar [hidden]{display:none}
 header h1{margin:0;font-size:19px;line-height:1.15}
 header small{display:block;color:#f5d97a;font-size:13px;font-weight:500}
@@ -62,7 +63,7 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12p
 .sugg li.none{color:#777;cursor:default}
 .adminbtn{background:var(--gold);border-color:var(--gold);color:#1d1320;font-weight:700}
 .line{background:var(--lg);border-color:var(--lg);color:#fff}
-#v-app{padding-bottom:84px}
+#v-app{padding-bottom:116px}
 .sendbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
 .sendbar .in{max-width:640px;margin:auto;display:grid;gap:8px}
 .sendbar .acts{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
@@ -70,8 +71,13 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12p
 .sendbar .acts .line{font-weight:700;font-size:16px}
 .sendbar .acts .ic{padding:6px 12px;flex-direction:column;gap:0;font-size:12px;line-height:1.2;min-width:68px}
 .sendbar .acts .ic b{font-size:18px;font-weight:400}
-.pend{background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:10px;display:grid;gap:8px;font-size:15px}
-.pend[hidden]{display:none}
+html,body{overflow-x:hidden}
+[hidden]{display:none!important}
+.sync{display:flex;align-items:center;gap:8px;font-size:14px;padding:2px 2px 0;min-height:24px}
+.sync[hidden]{display:none}.sync span{flex:1}
+.sync.ok{color:var(--ok)}.sync.busy{color:var(--mute)}.sync.fail{color:var(--bad);font-weight:500}
+.sync button{min-height:38px;padding:4px 14px;background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
+.pf{display:grid;gap:2px}.pf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .muted{color:var(--mute);font-size:14px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:2px;min-height:64px;font-size:12px;color:var(--mute);background:none}
@@ -134,7 +140,7 @@ dialog::backdrop{background:#0007}
         <ul class="sugg" id="sugg" role="listbox" hidden></ul>
       <button class="primary full" id="btnLogin" style="margin-top:12px">บันทึกเข้าเวร</button>
       <div id="pwBox" hidden><label class="f" for="adminPw">รหัสผ่านผู้ดูแลระบบ (เดียวกับหน้า Admin ของ FCPR)</label><input id="adminPw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="รหัสผ่านผู้ดูแลระบบ"></div>
-      <button class="full adminbtn" id="btnAdmin" style="margin-top:10px">เข้าสู่ระบบ Admin</button>
+      <button class="full adminbtn" id="btnAdmin" style="margin-top:10px" hidden>เข้าสู่ระบบ Admin</button>
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
     </div>
   </section>
@@ -161,12 +167,9 @@ dialog::backdrop{background:#0007}
       <p class="muted" id="exists"></p>
     </div>
     <div class="sendbar"><div class="in">
-      <div class="pend" id="pend" hidden>
-        <span>เพิ่งเปิด LINE เพื่อส่ง — ส่งเข้ากลุ่มแล้วหรือยัง?</span>
-        <div class="grid2"><button class="primary" id="pendYes">ส่งแล้ว ✓</button><button id="pendNo">ยังไม่ได้ส่ง</button></div>
-      </div>
+      <div class="sync" id="sync" role="status" aria-live="polite" hidden><span id="syncMsg"></span><button id="btnRetry" hidden>ส่งซ้ำ</button></div>
       <div class="acts">
-        <a class="btn line" id="btnShare" href="#" target="_blank" rel="noopener">💬 ส่งผ่าน LINE ของฉัน</a>
+        <a class="btn line" id="btnShare" href="#" target="_blank" rel="noopener">💬 ส่ง LINE</a>
         <button class="ic" id="btnBot" title="ส่งด้วย BOT"><b>🤖</b>ส่ง BOT</button>
         <button class="ic" id="btnSave" title="บันทึก (ยังไม่ส่ง)"><b>💾</b>บันทึก</button>
       </div>
@@ -213,7 +216,17 @@ dialog::backdrop{background:#0007}
     </div>
     <div class="card">
       <h2>บัญชีผู้ใช้</h2>
-      <p id="acct" style="margin:0 0 10px"></p>
+      <p id="acct" style="margin:0 0 6px"></p>
+      <form class="pf" id="pf" autocomplete="off">
+        <p class="muted" style="margin:0">แก้ไขได้เฉพาะข้อมูลของคุณเอง</p>
+        <div class="two"><div><label class="f" for="pfName">ชื่อ</label><input id="pfName" maxlength="60" required></div>
+          <div><label class="f" for="pfSur">นามสกุล</label><input id="pfSur" maxlength="60" required></div></div>
+        <label class="f" for="pfPos">ตำแหน่ง</label><input id="pfPos" maxlength="80" placeholder="เช่น พชง.4 กฟส.จพ.">
+        <label class="f" for="pfPhone">เบอร์โทรศัพท์</label><input id="pfPhone" type="tel" inputmode="tel" maxlength="20" placeholder="เช่น 081-234-5678">
+        <label class="f" for="pfSal">เงินเดือน (บาท)</label><input id="pfSal" type="number" inputmode="decimal" min="0" max="9999999" step="0.01">
+        <p class="muted" id="pfSalNote" style="margin:2px 0 0"></p>
+        <button class="primary full" type="submit" id="pfSave" style="margin:12px 0 10px">💾 บันทึกข้อมูล</button>
+      </form>
       <button class="full" id="btnLogout">ออกจากระบบ</button>
       <a class="btn full" href="https://numpon-pea.github.io/FCPR/" style="margin-top:8px">← กลับหน้าหลัก FCPR</a>
       <button class="full" data-install-go style="margin-top:8px" id="btnInstallSet">📲 ติดตั้งเป็นแอปบนมือถือ</button>
@@ -277,6 +290,7 @@ async function api(fn,...a){
     if(send){push=await sendLine(d.rec.id);if(push.ok)d.rec.sent=true}return {rec:d.rec,push}}
   if(fn==='apiSetSent')return rpc('duty_set_sent',{p_id:emp,p_log:a[0],p_sent:a[1],p_pw:pw||null});
   if(fn==='apiDelete')return rpc('duty_delete',{p_id:emp,p_pw:pw||'',p_log:a[0]});
+  if(fn==='apiProfile')return rpc('duty_profile_save',{p_id:emp,...a[0]});
   if(fn==='apiWeather')return (await rpc('duty_set_weather',{p_id:emp,p_pw:pw||'',p_list:a[0]})).weather;
 }
 
@@ -295,7 +309,7 @@ const ERR={not_found:'ไม่พบรหัสพนักงานหรื�
 function err(e){
   const m=String(e&&e.message||e);
   if(m==='not_found'||m==='blocked'||m==='ambiguous'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
-  if(m==='bad_admin_password'&&!me){pw='';show('app');$('#empId').value=emp;$('#pwBox').hidden=false;$('#loginMsg').textContent='รหัสผ่านไม่ถูกต้อง หรือรหัสพนักงานนี้ไม่มีสิทธิ์ผู้ดูแลระบบ';return}
+  if(m==='bad_admin_password'&&!me){pw='';show('app');$('#empId').value=emp;adminBtn();$('#pwBox').hidden=false;$('#loginMsg').textContent='รหัสผ่านไม่ถูกต้อง หรือรหัสพนักงานนี้ไม่มีสิทธิ์ผู้ดูแลระบบ';return}
   toast(ERR[m]||('ผิดพลาด: '+m),4500);
 }
 
@@ -359,28 +373,38 @@ function renderPreview(){
 $('#fDate').onchange=e=>{if(!e.target.value)return;F.date=e.target.value;const d=pd(F.date).getDay();if(d===0||d===6)F.dayType='holiday';renderForm()};
 $('#segDay').onclick=e=>{const b=e.target.closest('button');if(b){F.dayType=b.dataset.v;renderForm()}};
 
+/* ---------- บันทึกขึ้นเซิร์ฟเวอร์ + สถานะ + ส่งซ้ำ ---------- */
+const hm=()=>new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+function setSync(st,msg,retry){const e=$('#sync');e.hidden=!st;e.className='sync '+(st||'');$('#syncMsg').textContent=msg||'';$('#btnRetry').hidden=!retry}
+async function push(job){ // job = {emp, rec, bot, markSent}
+  lsSet('pending',job);setSync('busy','⏳ กำลังส่งข้อมูลขึ้นเซิร์ฟเวอร์…');
+  try{
+    const res=await api('apiSave',job.rec,!!job.bot);let rec=res.rec;
+    if(job.markSent&&!rec.sent){await api('apiSetSent',rec.id,true);rec={...rec,sent:true}}
+    logs.set(rec.id,rec);lsSet('pending',null);renderPreview();
+    setSync('ok',`☁️ บันทึกขึ้นเซิร์ฟเวอร์แล้ว ${hm()} น.${rec.sent?' · ส่งแล้ว ✓':' · ยังไม่ส่ง ✗'}`);
+    return res;
+  }catch(e){
+    const m=String(e&&e.message||e);
+    setSync('fail','⚠️ ส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ'+(ERR[m]?' — '+ERR[m]:' — ตรวจสอบอินเทอร์เน็ต'),true);
+    if(['not_found','blocked','ambiguous'].includes(m))err(e);
+    return null;
+  }
+}
+$('#btnRetry').onclick=()=>{const j=lsGet('pending',null);if(j&&j.emp===emp)push(j);else setSync('')};
 async function save(send){
   const r=cur();
   if(send&&logs.get(r.id)?.sent&&!save.armed){save.armed=true;toast('เวรนี้ส่งไปแล้ว กดอีกครั้งเพื่อส่งซ้ำ',3500);setTimeout(()=>save.armed=false,4000);return}
   save.armed=false;
-  busy(send?'กำลังส่งเข้ากลุ่ม LINE…':'กำลังบันทึก…');
-  try{
-    const res=await api('apiSave',r,!!send);
-    logs.set(res.rec.id,res.rec);
-    if(send){res.push&&res.push.ok?toast('✅ ส่งเข้ากลุ่ม LINE แล้ว'):toast('บันทึกแล้ว แต่ส่งไม่สำเร็จ: '+(res.push?.error||'')+' — ใช้ "ส่งผ่าน LINE ของฉัน" แทนได้',6000)}
-    else toast('บันทึกแล้ว (ยังไม่ส่ง ✗)');
-    renderPreview();
-  }catch(e){err(e)}finally{busy()}
+  const res=await push({emp,rec:r,bot:!!send});
+  if(!res)return;
+  if(send){res.push&&res.push.ok?toast('✅ ส่งเข้ากลุ่ม LINE แล้ว'):toast('บันทึกแล้ว แต่ BOT ส่งไม่สำเร็จ: '+(res.push?.error||'')+' — ใช้ปุ่ม "ส่ง LINE" แทนได้',6000)}
+  else toast('บันทึกแล้ว (ยังไม่ส่ง ✗)');
 }
 $('#btnBot').onclick=()=>save(true);
 $('#btnSave').onclick=()=>save(false);
-let pendId=null;
-$('#btnShare').onclick=()=>{
-  const r=cur();pendId=r.id;$('#pend').hidden=false;
-  api('apiSave',r,false).then(res=>{logs.set(r.id,res.rec);renderPreview()}).catch(err)};
-$('#pendYes').onclick=async()=>{const id=pendId;$('#pend').hidden=true;pendId=null;if(!id)return;
-  try{await api('apiSetSent',id,true);const r=logs.get(id);if(r)logs.set(id,{...r,sent:true});renderPreview();toast('✓ บันทึกว่าส่งแล้ว')}catch(e){err(e)}};
-$('#pendNo').onclick=()=>{$('#pend').hidden=true;pendId=null;toast('บันทึกไว้แล้ว (ยังไม่ส่ง ✗) — แก้ภายหลังได้ที่หน้ารายงาน',3500)};
+/* กดส่ง LINE: เปิด LINE ให้เลือกกลุ่ม + บันทึกขึ้นเซิร์ฟเวอร์พร้อมติกว่าส่งแล้ว */
+$('#btnShare').onclick=()=>{push({emp,rec:cur(),bot:false,markSent:true})};
 
 /* ---------- report ---------- */
 function range(off){const n=new Date();$('#rFrom').value=ymd(new Date(n.getFullYear(),n.getMonth()+off,1));$('#rTo').value=ymd(new Date(n.getFullYear(),n.getMonth()+off+1,0));renderReport()}
@@ -427,6 +451,9 @@ $('#rCsv').onclick=()=>{
 function renderSet(){
   if(!me)return;
   $('#acct').innerHTML=`<b>${esc(me.name)}</b><br><span class="muted">รหัส ${esc(me.id)}${me.position?' · '+esc(me.position):''}${me.admin?' · ผู้ดูแลระบบ':''}</span>`;
+  if(!renderSet.dirty){$('#pfName').value=me.fname||'';$('#pfSur').value=me.sname||'';$('#pfPos').value=me.position||'';$('#pfPhone').value=me.phone||'';$('#pfSal').value='';}
+  $('#pfSal').placeholder=me.hasSalary?'บันทึกไว้แล้ว — กรอกเฉพาะเมื่อต้องการเปลี่ยน':'ยังไม่ได้บันทึก';
+  $('#pfSalNote').textContent=me.hasSalary?'เพื่อความเป็นส่วนตัว ระบบไม่แสดงตัวเลขเงินเดือนที่บันทึกไว้':'';
   $('#lstWeather').innerHTML=people.weather.map((n,i)=>`<span>${esc(n)}<button data-i="${i}" aria-label="ลบ ${esc(n)}">✕</button></span>`).join('');
   $('#botState').textContent=lineReady?'✅ BOT พร้อมส่งเข้ากลุ่ม':'⚠️ BOT ยังไม่พร้อม — ต้องตั้ง Secrets LINE_CHANNEL_TOKEN / LINE_CHANNEL_SECRET และเชิญ BOT เข้ากลุ่ม (พิมพ์ "ตั้งกลุ่มรายงาน" ในกลุ่ม)';
 }
@@ -434,7 +461,16 @@ async function saveWeather(list){busy('กำลังบันทึก…');tr
 $('#v-set').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.i!=null)saveWeather(people.weather.filter((_,i)=>i!=b.dataset.i));
   if(b.dataset.add){const inp=$('#addWeather'),v=inp.value.trim();if(v&&!people.weather.includes(v)){inp.value='';saveWeather([...people.weather,v])}}};
-$('#btnLogout').onclick=()=>{emp='';pw='';me=null;lsSet('emp','');show('app')};
+$('#pf').oninput=()=>renderSet.dirty=true;
+$('#pf').onsubmit=async e=>{e.preventDefault();
+  const sal=$('#pfSal').value.trim();
+  $('#pfSave').disabled=true;
+  try{
+    const r=await api('apiProfile',{p_name:$('#pfName').value.trim(),p_surname:$('#pfSur').value.trim(),p_position:$('#pfPos').value.trim(),p_phone:$('#pfPhone').value.trim(),p_salary:sal===''?null:sal});
+    me={...me,...r.me};renderSet.dirty=false;renderSet();renderPreview();$('#who').innerHTML=`${me.admin?'ผู้ดูแลระบบ':'พชง.เวร'}<br><b>${esc(me.name)}</b>`;toast('✅ บันทึกข้อมูลแล้ว');
+  }catch(x){const m=String(x&&x.message||x);toast(m==='bad_phone'?'เบอร์โทรไม่ถูกต้อง':m==='bad_salary'?'เงินเดือนไม่ถูกต้อง (ตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง)':m==='missing_fields'?'กรอกชื่อและนามสกุล':'บันทึกไม่สำเร็จ: '+m,4500)}
+  $('#pfSave').disabled=false};
+$('#btnLogout').onclick=()=>{emp='';pw='';me=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';adminBtn();show('app')};
 
 /* ---------- login ---------- */
 function fillSelects(){
@@ -443,6 +479,9 @@ function fillSelects(){
   $('#rHead').innerHTML='<option value="">ทั้งหมด</option>'+heads.map(n=>`<option>${esc(n)}</option>`).join('');$('#rHead').value=h;
 }
 const idVal=()=>$('#empId').value.trim().replace(/\s+/g,' ').toUpperCase();
+const ADMIN_ID='514811';
+function adminBtn(){const on=idVal()===ADMIN_ID;$('#btnAdmin').hidden=!on;if(!on){$('#pwBox').hidden=true;$('#adminPw').value=''}}
+$('#empId').addEventListener('input',adminBtn);
 // ค้นชื่อบางส่วนแล้วเลือกจากรายการ
 let suggT=0,suggSeq=0;const sugg=$('#sugg');
 const hideSugg=()=>{sugg.hidden=true;sugg.innerHTML='';$('#empId').setAttribute('aria-expanded','false')};
@@ -502,6 +541,7 @@ async function boot(){
     $('#pwBox').hidden=true;$('#adminPw').value='';
     emp=d.me.id;lsSet('emp',emp);me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
     F=defaultState();fillSelects();range(0);show('app');
+    const pj=lsGet('pending',null);if(pj&&pj.emp===emp)setSync('fail','⚠️ มีข้อมูลที่ยังส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ('+pj.rec.date+' '+pj.rec.shift+')',true);else setSync('');
   }catch(e){err(e)}finally{busy()}
 }
 boot();
