@@ -340,7 +340,7 @@ const thShort=s=>pd(s).toLocaleDateString('th-TH',{weekday:'short',day:'numeric'
 
 function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
 function busy(t){$('#busy').hidden=!t;if(t)$('#busyMsg').textContent=t}
-const ERR={no_access:'คุณยังไม่มีสิทธิ์ใช้ระบบบันทึกเวร — ให้ผู้ดูแลเปิดสิทธิ์ "บันทึกเวรแก้ไฟ" ในหน้าพนักงานและสิทธิ์เข้าถึง',not_owner:'ลบได้เฉพาะเวรของตัวเอง',not_found:'ไม่พบรหัสพนักงานหรือชื่อนี้ พิมพ์ชื่อแล้วเลือกจากรายการ หรือแจ้งผู้ดูแลระบบ',ambiguous:'มีชื่อซ้ำกัน กรุณาใช้รหัสพนักงาน',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
+const ERR={no_access:'ติดต่อผู้ดูแลระบบ',not_owner:'ลบได้เฉพาะเวรของตัวเอง',not_found:'ไม่พบรหัสพนักงานหรือชื่อนี้ พิมพ์ชื่อแล้วเลือกจากรายการ หรือแจ้งผู้ดูแลระบบ',ambiguous:'มีชื่อซ้ำกัน กรุณาใช้รหัสพนักงาน',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
 function err(e){
   const m=String(e&&e.message||e);
   if(m==='not_found'||m==='blocked'||m==='ambiguous'||m==='no_access'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
