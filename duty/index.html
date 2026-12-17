@@ -195,13 +195,13 @@ dialog::backdrop{background:#0007}
   <section class="v center" id="v-login" hidden>
     <div class="hero"><img src="icons/icon-192.png" alt=""><h2>บันทึกการเข้าเวรแก้กระแสไฟฟ้าขัดข้อง<span class="sb">(Standby)</span></h2><p>การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</p></div>
     <div class="install" data-install hidden><img src="icons/icon-192.png" alt=""><p><b>ติดตั้งเป็นแอป</b><span data-install-tip>เปิดจากหน้าจอโฮมได้เหมือนแอป</span></p><button class="primary" data-install-go>ติดตั้ง</button><button class="x" data-install-x aria-label="ปิด">✕</button></div>
-    <div id="loginFind"></div>
     <div class="card">
       <h2>รหัสพนักงาน</h2>
       <input id="empId" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="รหัสพนักงาน หรือพิมพ์ชื่อ" aria-label="รหัสพนักงานหรือชื่อ" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
         <ul class="sugg" id="sugg" role="listbox" hidden></ul>
       <button class="primary full" id="btnLogin" style="margin-top:12px">บันทึกเข้าเวร</button>
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
+      <button class="full" id="btnFind" type="button">📍 ค้นหาอุปกรณ์</button>
     </div>
     <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
   </section>
@@ -262,6 +262,7 @@ dialog::backdrop{background:#0007}
   <!-- ค้นหาตำแหน่งอุปกรณ์ -->
   <section class="v" id="v-find" hidden>
    <div id="findBox">
+    <button class="full" id="fBack" type="button" style="margin-bottom:12px" hidden>← กลับหน้าแรก</button>
     <div class="card">
       <h2>ค้นหาตำแหน่ง อุปกรณ์</h2>
       <form class="fq" id="fForm" autocomplete="off">
@@ -716,11 +717,11 @@ $('#empId').onkeydown=e=>{if(e.key==='Enter')$('#btnLogin').click()};
 function show(v){
   if(v!=='set'){if(pinOk||prof){pinOk=null;prof=null;renderSet.dirty=false}renderSet.auto=0}
   view=v;
-  const needLogin=!me;
+  const needLogin=!me&&v!=='find';
+  $('#fBack').hidden=!!me;
   for(const s of document.querySelectorAll('.v'))s.hidden=true;
   $('#v-'+(needLogin?'login':v)).hidden=false;
-  const fb=$('#findBox'),fTo=needLogin?$('#loginFind'):$('#v-find');if(fb.parentNode!==fTo)fTo.appendChild(fb);
-  $('#tabs').hidden=needLogin;
+  $('#tabs').hidden=!me;
   for(const e of document.querySelectorAll('.adm'))e.hidden=!(me&&me.admin);
   $('#setTab').textContent=me&&me.admin?'ตั้งค่า':'บัญชี';
   for(const b of $('#tabs').children)b.classList.toggle('on',b.dataset.v===v);
@@ -743,6 +744,9 @@ function fHistRender(){const h=fHistGet(),el=$('#fHist');el.hidden=!h.length;
 function fHistAdd(q){lsSet('findHist',[q,...fHistGet().filter(x=>x!==q)].slice(0,8));fHistRender()}
 $('#fHist').onclick=e=>{const b=e.target.closest('button');if(b){$('#fQ').value=b.dataset.q;findGo()}};
 $('#fQ').oninput=e=>{const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v};
+$('#btnFind').onclick=()=>{try{history.pushState({find:1},'')}catch{}show('find')};
+$('#fBack').onclick=()=>{if(history.state&&history.state.find)history.back();else show('app')};
+addEventListener('popstate',()=>{if(!me&&view==='find')show('app')});
 $('#fForm').onsubmit=e=>{e.preventDefault();findGo()};
 async function findGo(){
   const q=$('#fQ').value.replace(/\D/g,'');
@@ -796,7 +800,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.18';
+const APP_VERSION='1.19';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
