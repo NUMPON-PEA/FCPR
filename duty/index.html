@@ -125,6 +125,7 @@ nav.tabs button.on{color:var(--pea);font-weight:700}
 .quota i{display:block;height:100%;background:var(--pea)}
 dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:16px}
 dialog::backdrop{background:#0007}
+.credit{text-align:center;font-size:12px;line-height:1.5;color:var(--mute);margin:16px 0 8px}.credit b{font-weight:600;color:var(--ink)}
 .ver{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:2px;z-index:7;font-size:10px;line-height:1.2;color:var(--mute);opacity:.85;pointer-events:none;font-variant-numeric:tabular-nums}
 .thm{width:38px;height:38px;min-height:38px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:18px;padding:0;display:grid;place-items:center;flex:none}
 /* คู่มือติดตั้ง iPhone */
@@ -191,6 +192,7 @@ dialog::backdrop{background:#0007}
       <button class="primary full" id="btnLogin" style="margin-top:12px">บันทึกเข้าเวร</button>
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
     </div>
+    <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
   </section>
 
   <!-- บันทึก -->
@@ -297,6 +299,7 @@ dialog::backdrop{background:#0007}
       <button class="full" data-ios-guide style="margin-top:8px" id="btnIosGuide">🍎 วิธีเพิ่มแอปไปหน้าจอโฮม iPhone (ละเอียด)</button>
       <p class="muted" id="installHelp">Android (Chrome): กดเมนู ⋮ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก" · iPhone (Safari): กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
     </div>
+    <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
   </section>
 </main>
 
@@ -718,8 +721,9 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.14';
+const APP_VERSION='1.15';
 $('#appVer').textContent='v'+APP_VERSION;
+for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
 
 /* ---------- ติดตั้งเป็นแอป (PWA) ---------- */
