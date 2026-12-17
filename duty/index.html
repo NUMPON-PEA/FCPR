@@ -263,7 +263,7 @@ dialog::backdrop{background:#0007}
     <div class="card">
       <h2>ค้นหาตำแหน่ง อุปกรณ์</h2>
       <form class="fq" id="fForm" autocomplete="off">
-        <input id="fQ" maxlength="40" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="เช่น G 6700555159 หรือ 020013001795" aria-label="เลขอุปกรณ์ / เลขมิเตอร์ / เลข CA">
+        <input id="fQ" maxlength="20" inputmode="numeric" pattern="[0-9]*" autocorrect="off" spellcheck="false" placeholder="เช่น 6700555159 หรือ 020013001795" aria-label="เลขอุปกรณ์ / เลขมิเตอร์ / เลข CA">
         <button class="primary" type="submit" id="fGo">ค้นหา</button>
       </form>
       <p class="muted" style="margin:8px 0 0">ใส่เลขมิเตอร์ หรือเลข CA (ตัวเลขเท่านั้น)</p>
@@ -733,16 +733,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view=
 
 /* ---------- ค้นหาตำแหน่งอุปกรณ์ (ส่งเลขไป n8n webhook เดียวกับเว็บ GIS LOAD) ---------- */
 const FIND_URL='https://e1eapxx35.taile5bef1.ts.net/webhook/mapbot';
-const fHistGet=()=>{const h=lsGet('findHist',[]);return Array.isArray(h)?h:[]};
+const fHistGet=()=>{const h=lsGet('findHist',[]);return Array.isArray(h)?[...new Set(h.map(x=>String(x).replace(/\D/g,'')).filter(Boolean))]:[]};
 function fHistRender(){const h=fHistGet(),el=$('#fHist');el.hidden=!h.length;
   el.innerHTML=h.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}
 function fHistAdd(q){lsSet('findHist',[q,...fHistGet().filter(x=>x!==q)].slice(0,8));fHistRender()}
 $('#fHist').onclick=e=>{const b=e.target.closest('button');if(b){$('#fQ').value=b.dataset.q;findGo()}};
+$('#fQ').oninput=e=>{const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v};
 $('#fForm').onsubmit=e=>{e.preventDefault();findGo()};
 async function findGo(){
-  const q=$('#fQ').value.replace(/\s+/g,' ').trim().toUpperCase();
+  const q=$('#fQ').value.replace(/\D/g,'');
   if(!q){$('#fQ').focus();return}
-  if(!/\d{4,}/.test(q)){toast('กรุณาใส่เลขอุปกรณ์ (ตัวเลขอย่างน้อย 4 หลัก)');return}
+  if(q.length<4){toast('กรุณาใส่เลขอุปกรณ์ (ตัวเลขอย่างน้อย 4 หลัก)');return}
   $('#fQ').value=q;$('#fQ').blur();
   const out=$('#fOut');out.innerHTML='<div class="card"><p class="muted" style="margin:0">⏳ กำลังค้นหา '+esc(q)+' …</p></div>';
   $('#fGo').disabled=true;
@@ -791,7 +792,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.16';
+const APP_VERSION='1.17';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
