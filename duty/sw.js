@@ -1,7 +1,7 @@
 /* Service worker ของแอปบันทึกเวร: เก็บหน้าแอปไว้ในเครื่องให้เปิดเร็วและเปิดได้แม้สัญญาณไม่ดี
    - หน้าแอป/ไฟล์ในเว็บเดียวกัน: ใช้ของใหม่จากเน็ตก่อน ถ้าเน็ตล่มค่อยใช้ของที่เก็บไว้
    - ข้อมูลจาก Supabase และ LINE (ต่างโดเมน) ไม่เก็บ ส่งตรงทุกครั้ง */
-const CACHE = "duty-v5";
+const CACHE = "duty-v6";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "../config.json"];
 
 self.addEventListener("install", e => {

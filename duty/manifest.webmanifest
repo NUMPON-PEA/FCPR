@@ -1,6 +1,6 @@
 {
-  "name": "บันทึกเวรแก้ไฟ กฟส.จอมพระ",
-  "short_name": "บันทึกเวร",
+  "name": "Standby กฟส.จอมพระ",
+  "short_name": "Standby",
   "description": "บันทึกเวรแก้ไฟ กฟส.จอมพระ ส่งรายงานเข้ากลุ่ม LINE",
   "lang": "th",
   "start_url": "./",
