@@ -1,0 +1,4 @@
+-- ลิงก์ดึงประวัติการอยู่เวร (Edge Function duty-history) — ใช้งานจริงแล้ว (migration: duty_history_api)
+-- token เก็บใน duty_config.history_token (ไม่เก็บใน repo นี้)
+-- duty_history(p_token, p_from, p_to, p_emp): ตรวจ token แล้วคืนรายการเวร; execute ได้เฉพาะ service_role
+-- เปลี่ยน token: update duty_config set value = to_jsonb(encode(extensions.gen_random_bytes(18),'hex')) where key='history_token';
