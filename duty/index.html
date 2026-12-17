@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#74045f">
+<script>(()=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <title>Standby กฟส.จอมพระ</title>
 <meta name="description" content="บันทึกเวรแก้ไฟ กฟส.จอมพระ ส่งรายงานเข้ากลุ่ม LINE">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +17,8 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f1f6;--panel:#fff;--ink:#1d1320;--mute:#6b5a70;--line:#e3dbe6;--pea:#74045f;--gold:#f2b705;--ok:#0b7a43;--bad:#c62828;--lg:#06c755}
-@media(prefers-color-scheme:dark){:root{--bg:#140c16;--panel:#201624;--ink:#f1e9f3;--mute:#b6a5bb;--line:#3a2c3f;--ok:#2fb873;--bad:#ff6b6b}}
+:root{color-scheme:light;--hov:#f3eaf7}
+:root[data-theme=dark]{color-scheme:dark;--bg:#140c16;--panel:#201624;--ink:#f1e9f3;--mute:#b6a5bb;--line:#3a2c3f;--ok:#2fb873;--bad:#ff6b6b;--hov:#33213a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,.btn,nav.tabs,header{-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -36,7 +38,7 @@ main{max-width:640px;margin:auto;padding:12px max(12px,env(safe-area-inset-right
 .v[hidden],.adm[hidden],nav.tabs[hidden]{display:none}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #74045f12}
 .card h2{margin:0 0 10px;font-size:17px;color:var(--pea)}
-@media(prefers-color-scheme:dark){.card h2{color:#d58ac6}}
+:root[data-theme=dark] .card h2{color:#d58ac6}
 label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 select,input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);min-height:48px}
 button,.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 14px;min-height:48px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -56,11 +58,11 @@ button:disabled{opacity:.5}
 pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin:0;font:15px/1.6 inherit;font-family:inherit}
 .full{width:100%}
 .primary{background:var(--pea);border-color:var(--pea);color:#fff}
-.sugg{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);text-align:left;max-height:240px;overflow:auto}
+.sugg{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.12);text-align:left;max-height:240px;overflow:auto}
 .sugg li{display:grid;gap:1px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px}
-.sugg li small{color:#777;font-size:12px}
-.sugg li:hover,.sugg li:focus{background:#f3eaf7;outline:none}
-.sugg li.none{color:#777;cursor:default}
+.sugg li small{color:var(--mute);font-size:12px}
+.sugg li:hover,.sugg li:focus{background:var(--hov);outline:none}
+.sugg li.none{color:var(--mute);cursor:default}
 .adminbtn{background:var(--gold);border-color:var(--gold);color:#1d1320;font-weight:700}
 .line{background:var(--lg);border-color:var(--lg);color:#fff}
 #v-app{padding-bottom:116px}
@@ -88,7 +90,7 @@ nav.tabs button svg{padding:3px 18px;box-sizing:content-box;border-radius:99px;t
 nav.tabs button.on svg{background:#74045f1f}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--pea);font-weight:700}
-@media(prefers-color-scheme:dark){nav.tabs button.on{color:#d58ac6}}
+:root[data-theme=dark] nav.tabs button.on{color:#d58ac6}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .kpi b{display:block;font-size:28px;line-height:1.1}
@@ -123,19 +125,58 @@ nav.tabs button.on{color:var(--pea);font-weight:700}
 .quota i{display:block;height:100%;background:var(--pea)}
 dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:16px}
 dialog::backdrop{background:#0007}
+.thm{width:38px;height:38px;min-height:38px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:18px;padding:0;display:grid;place-items:center;flex:none}
+/* คู่มือติดตั้ง iPhone */
+#iosGuide{width:min(560px,96vw);max-height:92vh;padding:0;overflow:hidden}
+#iosGuide[open]{display:flex;flex-direction:column}
+.gHead{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--pea);color:#fff}
+.gHead img{width:40px;height:40px;border-radius:10px}
+.gHead b{display:block;font-size:17px}.gHead span{font-size:13px;opacity:.9}
+.gHead button{margin-left:auto;background:#ffffff26;border:0;color:#fff;min-height:36px;width:36px;padding:0;border-radius:50%}
+.gBody{overflow:auto;padding:14px 16px 18px;-webkit-overflow-scrolling:touch}
+.gStep{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;margin:0 0 18px}
+.gNum{width:30px;height:30px;border-radius:50%;background:var(--pea);color:#fff;display:grid;place-items:center;font-weight:700}
+.gStep h3{margin:2px 0 2px;font-size:16px}.gStep p{margin:0 0 8px;font-size:14px;color:var(--mute);line-height:1.5}
+.gStep .mk{grid-column:2}
+.gNote{background:var(--hov);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+.mk{border-radius:18px;background:#f2f2f7;color:#111;border:1px solid #d7d7de;overflow:hidden;font-family:-apple-system,system-ui,sans-serif;font-size:13px;max-width:330px}
+.mk .bar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#fff;border-top:1px solid #ddd}
+.mk .url{flex:1;background:#e9e9ee;border-radius:10px;padding:6px 10px;text-align:center;color:#333;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk .tool{display:flex;justify-content:space-around;align-items:center;padding:8px 6px 12px;background:#fff;color:#0a7aff}
+.mk .tool i{font-style:normal;font-size:18px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+.mk .hl{position:relative;outline:3px solid #f2b705;outline-offset:2px;border-radius:10px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{outline-color:#f2b70533}}
+@media(prefers-reduced-motion:reduce){.mk .hl{animation:none}}
+.mk .page{background:#fff;margin:8px;border-radius:12px;padding:10px;display:flex;align-items:center;gap:8px}
+.mk .page img{width:34px;height:34px;border-radius:8px}
+.mk .sheet{background:#fff;margin:8px;border-radius:12px;overflow:hidden}
+.mk .row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-top:1px solid #eee}
+.mk .row:first-child{border-top:0}.mk .row span:last-child{color:#555;font-size:16px}
+.mk .nav{display:flex;justify-content:space-between;padding:10px 12px;background:#fff;border-bottom:1px solid #ddd;font-weight:600}
+.mk .nav .a{color:#0a7aff;font-weight:400}.mk .nav .b{color:#0a7aff}
+.mk .add{display:flex;gap:10px;align-items:center;background:#fff;margin:8px;border-radius:12px;padding:10px}
+.mk .add img{width:52px;height:52px;border-radius:12px}
+.mk .tgl{width:38px;height:22px;border-radius:11px;background:#34c759;position:relative;flex:none}
+.mk .tgl::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.mk.home{background:linear-gradient(160deg,#3a1c71,#d76d77 60%,#ffaf7b);padding:14px 10px 18px;color:#fff}
+.mk .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px;text-align:center;font-size:11px}
+.mk .app{display:grid;justify-items:center;gap:4px}
+.mk .app b{width:46px;height:46px;border-radius:12px;background:#ffffff55;display:block}
+.mk .app img{width:46px;height:46px;border-radius:12px}
+.mk .app span{text-shadow:0 1px 2px #0008;font-weight:500}
 .install{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:10px 12px;margin-bottom:12px}
 .install[hidden]{display:none}.install img{width:40px;height:40px;border-radius:10px;flex:none}
 .install p{margin:0;flex:1;font-size:14px;line-height:1.35}.install p b{display:block;font-size:15px}
 .install button{min-height:40px;padding:6px 12px}.install .x{border:0;background:none;color:var(--mute);min-width:40px;padding:0}
 .hero{text-align:center;margin:8px 0 14px}.hero img{width:76px;height:76px;border-radius:20px;box-shadow:0 6px 18px #74045f40}
 .hero h2{margin:10px 0 0;font-size:22px;color:var(--pea)}.hero p{margin:2px 0 0;color:var(--mute);font-size:14px}
-@media(prefers-color-scheme:dark){.hero h2{color:#d58ac6}}
+:root[data-theme=dark] .hero h2{color:#d58ac6}
 </style>
 </head>
 <body>
 <header>
   <div class="ttl"><img src="icons/icon-192.png" alt=""><h1><small>PEA กฟส.จอมพระ</small>บันทึกเวรแก้ไฟฯ</h1></div>
-  <div class="whoWrap"><div class="who" id="who"></div><div class="av" id="av" hidden></div></div>
+  <div class="whoWrap"><button class="thm" id="btnTheme" type="button" aria-label="สลับโหมดมืด/สว่าง" title="สลับโหมดมืด/สว่าง">🌙</button><div class="who" id="who"></div><div class="av" id="av" hidden></div></div>
 </header>
 <main>
   <!-- หน้าแรก: รหัสพนักงาน -->
@@ -252,6 +293,7 @@ dialog::backdrop{background:#0007}
       <button class="full" id="btnLogout">ออกจากระบบ</button>
       <a class="btn full" href="https://numpon-pea.github.io/FCPR/" style="margin-top:8px">← กลับหน้าหลัก FCPR</a>
       <button class="full" data-install-go style="margin-top:8px" id="btnInstallSet">📲 ติดตั้งเป็นแอปบนมือถือ</button>
+      <button class="full" data-ios-guide style="margin-top:8px" id="btnIosGuide">🍎 วิธีเพิ่มแอปไปหน้าจอโฮม iPhone (ละเอียด)</button>
       <p class="muted" id="installHelp">Android (Chrome): กดเมนู ⋮ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก" · iPhone (Safari): กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
     </div>
   </section>
@@ -263,6 +305,40 @@ dialog::backdrop{background:#0007}
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
 </nav>
 
+<dialog id="iosGuide" aria-labelledby="gTitle">
+  <div class="gHead"><img src="icons/icon-192.png" alt=""><div><b id="gTitle">เพิ่มแอป Standby ไปหน้าจอโฮม</b><span>สำหรับ iPhone / iPad (Safari)</span></div><button type="button" id="gClose" aria-label="ปิด">✕</button></div>
+  <div class="gBody">
+    <p class="gNote">⏱ ใช้เวลาประมาณ 1 นาที ทำครั้งเดียว ต่อไปแตะไอคอน <b>Standby</b> บนหน้าจอโฮมเปิดได้เลยเหมือนแอป ไม่ต้องพิมพ์ลิงก์</p>
+    <div class="gStep"><div class="gNum">1</div><div><h3>เปิดลิงก์ด้วย Safari</h3>
+      <p>ต้องเป็นแอป <b>Safari</b> (เข็มทิศสีฟ้า) ถ้าเปิดจาก LINE ให้แตะ <b>⋯</b> มุมขวาบน แล้วเลือก <b>"เปิดในเบราว์เซอร์อื่น"</b> หรือคัดลอกลิงก์ไปวางใน Safari<br>ลิงก์: <b>numpon-pea.github.io/FCPR/duty/</b></p></div>
+      <div class="mk"><div class="page"><img src="icons/icon-192.png" alt=""><div><b>บันทึกเวรแก้ไฟฯ</b><br><span style="color:#666">PEA กฟส.จอมพระ</span></div></div>
+        <div class="bar"><span class="url hl">🔒 numpon-pea.github.io</span></div></div></div>
+    <div class="gStep"><div class="gNum">2</div><div><h3>แตะปุ่ม "แชร์" <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></h3>
+      <p>ปุ่มสี่เหลี่ยมมีลูกศรชี้ขึ้น อยู่<b>แถบล่างตรงกลาง</b> (iPad อยู่มุมขวาบน)<br>• ถ้าไม่เห็นแถบล่าง ให้แตะที่ขอบล่างของจอ หรือเลื่อนหน้าขึ้นเล็กน้อย<br>• iOS 26: แตะปุ่ม <b>⋯</b> ข้างช่องลิงก์ก่อน แล้วจึงแตะ <b>แชร์</b></p></div>
+      <div class="mk"><div class="bar"><span class="url">🔒 numpon-pea.github.io</span></div>
+        <div class="tool"><i>‹</i><i>›</i><i class="hl"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></i><i>📖</i><i>⧉</i></div></div></div>
+    <div class="gStep"><div class="gNum">3</div><div><h3>เลือก "เพิ่มไปยังหน้าจอโฮม" <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></h3>
+      <p>เลื่อนรายการลงมาเล็กน้อย แล้วแตะ <b>เพิ่มไปยังหน้าจอโฮม</b> (ภาษาอังกฤษ: <i>Add to Home Screen</i>)<br>• ถ้าไม่พบ ให้เลื่อนลงล่างสุด แตะ <b>แก้ไขการทำงาน…</b> แล้วกด ＋ ข้าง "เพิ่มไปยังหน้าจอโฮม"</p></div>
+      <div class="mk"><div class="page"><img src="icons/icon-192.png" alt=""><div><b>Standby กฟส.จอมพระ</b><br><span style="color:#666">numpon-pea.github.io</span></div></div>
+        <div class="sheet"><div class="row"><span>คัดลอก</span><span>⧉</span></div><div class="row"><span>เพิ่มบุ๊กมาร์ก</span><span>📖</span></div><div class="row"><span>เพิ่มไปยังรายการโปรด</span><span>☆</span></div>
+        <div class="row hl"><span><b>เพิ่มไปยังหน้าจอโฮม</b></span><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span></div></div></div></div>
+    <div class="gStep"><div class="gNum">4</div><div><h3>ตรวจชื่อ แล้วแตะ "เพิ่ม"</h3>
+      <p>ชื่อจะขึ้นเป็น <b>Standby</b> พร้อมโลโก้มาสคอต PEA ไม่ต้องแก้อะไร<br>• ถ้ามีสวิตช์ <b>"เปิดเป็นเว็บแอป"</b> ให้เปิดไว้ (สีเขียว)<br>• แตะ <b>เพิ่ม</b> ที่มุมขวาบน</p></div>
+      <div class="mk"><div class="nav"><span class="a">ยกเลิก</span><span>เพิ่มไปยังหน้าจอโฮม</span><span class="b hl">เพิ่ม</span></div>
+        <div class="add"><img src="icons/apple-touch-icon.png" alt=""><div style="flex:1"><b style="font-size:15px">Standby</b><br><span style="color:#888;font-size:12px">numpon-pea.github.io</span></div></div>
+        <div class="add" style="justify-content:space-between"><span>เปิดเป็นเว็บแอป</span><span class="tgl"></span></div></div></div>
+    <div class="gStep"><div class="gNum">5</div><div><h3>เปิดแอปจากหน้าจอโฮม</h3>
+      <p>ไอคอน <b>Standby</b> จะอยู่หน้าจอโฮมหน้าสุดท้าย (ลากย้ายไปไว้หน้าแรกได้) แตะเปิดได้เลย แอปจะเต็มจอไม่มีแถบ Safari</p></div>
+      <div class="mk home"><div class="grid">
+        <div class="app"><b></b><span>โทรศัพท์</span></div><div class="app"><b></b><span>LINE</span></div><div class="app"><b></b><span>กล้อง</span></div><div class="app"><b></b><span>รูปภาพ</span></div>
+        <div class="app"><b></b><span>ปฏิทิน</span></div><div class="app"><b></b><span>Safari</span></div><div class="app hl" style="border-radius:14px"><img src="icons/apple-touch-icon.png" alt=""><span>Standby</span></div><div class="app"><b></b><span>ตั้งค่า</span></div>
+      </div></div></div>
+    <div class="gStep"><div class="gNum">6</div><div><h3>เข้าสู่ระบบครั้งแรกในแอป</h3>
+      <p>แอปบนหน้าจอโฮมแยกข้อมูลจาก Safari จึงต้องพิมพ์<b>รหัสพนักงานหรือชื่อ</b> แล้วกด <b>บันทึกเข้าเวร</b> อีกครั้งเดียว ครั้งต่อไปจะจำไว้ให้</p></div></div>
+    <p class="gNote" style="margin-bottom:6px">❓ <b>ปัญหาที่พบบ่อย</b><br>• <b>ไม่มีเมนูเพิ่มไปยังหน้าจอโฮม</b> — มักเปิดอยู่ใน LINE หรือ Facebook ให้เปิดด้วย Safari ก่อน (Chrome บน iPhone ก็ใช้ปุ่มแชร์ได้เหมือนกัน)<br>• <b>ไอคอนหรือชื่อยังเป็นแบบเก่า</b> — กดไอคอนค้าง › ลบแอป แล้วทำขั้นตอนนี้ใหม่<br>• <b>แอปไม่อัปเดต</b> — ปิดแอป (ปัดขึ้นจากด้านล่างค้างไว้แล้วปัดแอปทิ้ง) แล้วเปิดใหม่ 1–2 ครั้ง</p>
+    <button class="primary full" type="button" id="gDone" style="margin-top:10px">เข้าใจแล้ว</button>
+  </div>
+</dialog>
 <dialog id="dlg">
   <pre class="msg" id="dlgMsg"></pre>
   <div class="grid2" style="margin-top:12px">
@@ -634,6 +710,11 @@ async function boot(){
     const pj=lsGet('pending',null);if(pj&&pj.emp===emp)setSync('fail','⚠️ มีข้อมูลที่ยังส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ('+pj.rec.date+' '+pj.rec.shift+')',true);else setSync('');
   }catch(e){err(e)}finally{busy()}
 }
+/* ---------- โหมดมืด/สว่าง ---------- */
+function thmIcon(){const d=document.documentElement.dataset.theme==='dark';const b=$('#btnTheme');b.textContent=d?'☀️':'🌙';b.setAttribute('aria-label',d?'เปลี่ยนเป็นโหมดสว่าง':'เปลี่ยนเป็นโหมดมืด');b.title=b.getAttribute('aria-label')}
+$('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('peaDuty.theme',t)}catch{}thmIcon()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
+thmIcon();
 boot();
 
 /* ---------- ติดตั้งเป็นแอป (PWA) ---------- */
@@ -649,15 +730,19 @@ function instUI(){
   else if(inLine){can=true;label='เปิด';tip='เปิดใน Chrome/Safari ก่อน แล้วจึงติดตั้งแอปได้'}
   else if(isIOS){can=true;label='วิธีติดตั้ง';tip='กดปุ่มแชร์ ⬆︎ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"'}
   for(const b of instBars()){b.hidden=!can||dismissed;b.querySelector('[data-install-tip]').textContent=tip;b.querySelector('[data-install-go]').textContent=label}
-  $('#btnInstallSet').hidden=standalone;$('#installHelp').hidden=standalone;
+  $('#btnInstallSet').hidden=standalone;$('#installHelp').hidden=standalone;$('#btnIosGuide').hidden=standalone&&!isIOS;
 }
 async function doInstall(){
   if(deferred){deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')toast('ติดตั้งแล้ว เปิดจากหน้าจอโฮมได้เลย');instUI();return}
   if(inLine){const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');location.href=u.href;return}
-  if(isIOS){toast('Safari: กดปุ่มแชร์ ⬆︎ ด้านล่าง แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"',6000);return}
+  if(isIOS){openGuide();return}
   toast('กดเมนู ⋮ ของเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"',6000);
 }
+function openGuide(){const d=$('#iosGuide');if(!d.open)d.showModal();d.querySelector('.gBody').scrollTop=0}
+$('#gClose').onclick=$('#gDone').onclick=()=>$('#iosGuide').close();
+$('#iosGuide').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-ios-guide]'))openGuide();
   if(e.target.closest('[data-install-go]'))doInstall();
   if(e.target.closest('[data-install-x]')){lsSet('instX',Date.now()+14*864e5);instUI()}
 });
