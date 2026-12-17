@@ -195,6 +195,7 @@ dialog::backdrop{background:#0007}
   <section class="v center" id="v-login" hidden>
     <div class="hero"><img src="icons/icon-192.png" alt=""><h2>บันทึกการเข้าเวรแก้กระแสไฟฟ้าขัดข้อง<span class="sb">(Standby)</span></h2><p>การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</p></div>
     <div class="install" data-install hidden><img src="icons/icon-192.png" alt=""><p><b>ติดตั้งเป็นแอป</b><span data-install-tip>เปิดจากหน้าจอโฮมได้เหมือนแอป</span></p><button class="primary" data-install-go>ติดตั้ง</button><button class="x" data-install-x aria-label="ปิด">✕</button></div>
+    <div id="loginFind"></div>
     <div class="card">
       <h2>รหัสพนักงาน</h2>
       <input id="empId" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="รหัสพนักงาน หรือพิมพ์ชื่อ" aria-label="รหัสพนักงานหรือชื่อ" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
@@ -260,6 +261,7 @@ dialog::backdrop{background:#0007}
 
   <!-- ค้นหาตำแหน่งอุปกรณ์ -->
   <section class="v" id="v-find" hidden>
+   <div id="findBox">
     <div class="card">
       <h2>ค้นหาตำแหน่ง อุปกรณ์</h2>
       <form class="fq" id="fForm" autocomplete="off">
@@ -270,6 +272,7 @@ dialog::backdrop{background:#0007}
       <div class="fhist" id="fHist" hidden></div>
     </div>
     <div id="fOut"></div>
+   </div>
   </section>
 
   <!-- ตั้งค่า -->
@@ -716,6 +719,7 @@ function show(v){
   const needLogin=!me;
   for(const s of document.querySelectorAll('.v'))s.hidden=true;
   $('#v-'+(needLogin?'login':v)).hidden=false;
+  const fb=$('#findBox'),fTo=needLogin?$('#loginFind'):$('#v-find');if(fb.parentNode!==fTo)fTo.appendChild(fb);
   $('#tabs').hidden=needLogin;
   for(const e of document.querySelectorAll('.adm'))e.hidden=!(me&&me.admin);
   $('#setTab').textContent=me&&me.admin?'ตั้งค่า':'บัญชี';
@@ -748,7 +752,7 @@ async function findGo(){
   const out=$('#fOut');out.innerHTML='<div class="card"><p class="muted" style="margin:0">⏳ กำลังค้นหา '+esc(q)+' …</p></div>';
   $('#fGo').disabled=true;
   try{
-    const sid='duty-'+(emp||'guest');
+    const sid='duty-'+(me&&emp||'guest');
     const r=await fetch(FIND_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(60000),
       body:JSON.stringify({message:q,number:q,phone:q,phoneNumber:q,userId:sid,sessionId:sid,userLocation:null,timestamp:new Date().toISOString(),source:'mapbot_web_client'})});
     if(!r.ok)throw new Error('เซิร์ฟเวอร์ตอบกลับสถานะ '+r.status);
@@ -792,7 +796,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.17';
+const APP_VERSION='1.18';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
