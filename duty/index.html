@@ -2,24 +2,38 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#74045f">
 <title>บันทึกเวรแก้ไฟ กฟส.จอมพระ</title>
 <meta name="description" content="บันทึกเวรแก้ไฟ กฟส.จอมพระ ส่งรายงานเข้ากลุ่ม LINE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="บันทึกเวร">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f1f6;--panel:#fff;--ink:#1d1320;--mute:#6b5a70;--line:#e3dbe6;--pea:#74045f;--gold:#f2b705;--ok:#0b7a43;--bad:#c62828;--lg:#06c755}
 @media(prefers-color-scheme:dark){:root{--bg:#140c16;--panel:#201624;--ink:#f1e9f3;--mute:#b6a5bb;--line:#3a2c3f;--ok:#2fb873;--bad:#ff6b6b}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.btn,nav.tabs,header{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+@media(display-mode:standalone){html,body{overscroll-behavior-y:none}}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-header{background:var(--pea);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px}
-header h1{margin:0;font-size:20px;line-height:1.15}
+header{background:var(--pea);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 2px 10px #0003}
+header .ttl{display:flex;align-items:center;gap:10px}
+header .ttl img{width:36px;height:36px;border-radius:10px;background:#fff2}
+.av{width:38px;height:38px;border-radius:50%;background:var(--gold);color:#1d1320;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+.whoWrap{display:flex;align-items:center;gap:8px}
+.av[hidden],.sendbar [hidden]{display:none}
+header h1{margin:0;font-size:19px;line-height:1.15}
 header small{display:block;color:#f5d97a;font-size:13px;font-weight:500}
 header .who{font-size:13px;text-align:right;line-height:1.3;opacity:.95}
-main{max-width:640px;margin:auto;padding:12px}
+main{max-width:640px;margin:auto;padding:12px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}
 .v[hidden],.adm[hidden],nav.tabs[hidden]{display:none}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #74045f12}
 .card h2{margin:0 0 10px;font-size:17px;color:var(--pea)}
 @media(prefers-color-scheme:dark){.card h2{color:#d58ac6}}
 label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
@@ -48,13 +62,22 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12p
 .sugg li.none{color:#777;cursor:default}
 .adminbtn{background:var(--gold);border-color:var(--gold);color:#1d1320;font-weight:700}
 .line{background:var(--lg);border-color:var(--lg);color:#fff}
-.sendbar{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));display:grid;gap:8px;padding:14px 0 4px;background:linear-gradient(transparent,var(--bg) 22%)}
+#v-app{padding-bottom:84px}
+.sendbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px #0000001a;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+.sendbar .in{max-width:640px;margin:auto;display:grid;gap:8px}
+.sendbar .acts{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.sendbar .acts .btn,.sendbar .acts button{min-height:50px}
+.sendbar .acts .line{font-weight:700;font-size:16px}
+.sendbar .acts .ic{padding:6px 12px;flex-direction:column;gap:0;font-size:12px;line-height:1.2;min-width:68px}
+.sendbar .acts .ic b{font-size:18px;font-weight:400}
 .pend{background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:10px;display:grid;gap:8px;font-size:15px}
 .pend[hidden]{display:none}
 .muted{color:var(--mute);font-size:14px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:0;min-height:64px;font-size:13px;color:var(--mute);background:none}
-nav.tabs button svg{width:24px;height:24px}
+nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:2px;min-height:64px;font-size:12px;color:var(--mute);background:none}
+nav.tabs button svg{padding:3px 18px;box-sizing:content-box;border-radius:99px;transition:background .15s}
+nav.tabs button.on svg{background:#74045f1f}
+nav.tabs button svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--pea);font-weight:700}
 @media(prefers-color-scheme:dark){nav.tabs button.on{color:#d58ac6}}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -76,7 +99,7 @@ nav.tabs button.on{color:var(--pea);font-weight:700}
 .list span button{min-height:36px;border:0;background:none;color:var(--bad);padding:0 10px}
 .row{display:flex;gap:6px}
 .row input{flex:1}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:#1d1320;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;max-width:90vw;font-size:15px;box-shadow:0 6px 20px #0004}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(152px + env(safe-area-inset-bottom));background:#1d1320;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;max-width:90vw;font-size:15px;box-shadow:0 6px 20px #0004}
 .toast[hidden]{display:none}
 .busy{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:30;color:#fff;font-weight:500}
 .busy[hidden]{display:none}
@@ -86,16 +109,25 @@ nav.tabs button.on{color:var(--pea);font-weight:700}
 .quota i{display:block;height:100%;background:var(--pea)}
 dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:16px}
 dialog::backdrop{background:#0007}
+.install{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.install[hidden]{display:none}.install img{width:40px;height:40px;border-radius:10px;flex:none}
+.install p{margin:0;flex:1;font-size:14px;line-height:1.35}.install p b{display:block;font-size:15px}
+.install button{min-height:40px;padding:6px 12px}.install .x{border:0;background:none;color:var(--mute);min-width:40px;padding:0}
+.hero{text-align:center;margin:8px 0 14px}.hero img{width:76px;height:76px;border-radius:20px;box-shadow:0 6px 18px #74045f40}
+.hero h2{margin:10px 0 0;font-size:22px;color:var(--pea)}.hero p{margin:2px 0 0;color:var(--mute);font-size:14px}
+@media(prefers-color-scheme:dark){.hero h2{color:#d58ac6}}
 </style>
 </head>
 <body>
 <header>
-  <h1><small>PEA กฟส.จอมพระ</small>บันทึกเวรแก้ไฟฯ</h1>
-  <div class="who" id="who"></div>
+  <div class="ttl"><img src="icons/icon-192.png" alt=""><h1><small>PEA กฟส.จอมพระ</small>บันทึกเวรแก้ไฟฯ</h1></div>
+  <div class="whoWrap"><div class="who" id="who"></div><div class="av" id="av" hidden></div></div>
 </header>
 <main>
   <!-- หน้าแรก: รหัสพนักงาน -->
   <section class="v center" id="v-login" hidden>
+    <div class="hero"><img src="icons/icon-192.png" alt=""><h2>บันทึกเวรแก้ไฟ</h2><p>การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</p></div>
+    <div class="install" data-install hidden><img src="icons/icon-192.png" alt=""><p><b>ติดตั้งเป็นแอป</b><span data-install-tip>เปิดจากหน้าจอโฮมได้เหมือนแอป</span></p><button class="primary" data-install-go>ติดตั้ง</button><button class="x" data-install-x aria-label="ปิด">✕</button></div>
     <div class="card">
       <h2>รหัสพนักงาน</h2>
       <input id="empId" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="รหัสพนักงาน หรือพิมพ์ชื่อ" aria-label="รหัสพนักงานหรือชื่อ" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
@@ -109,6 +141,7 @@ dialog::backdrop{background:#0007}
 
   <!-- บันทึก -->
   <section class="v" id="v-app" hidden>
+    <div class="install" data-install hidden><img src="icons/icon-192.png" alt=""><p><b>ติดตั้งเป็นแอป</b><span data-install-tip>เปิดจากหน้าจอโฮมได้เหมือนแอป</span></p><button class="primary" data-install-go>ติดตั้ง</button><button class="x" data-install-x aria-label="ปิด">✕</button></div>
     <div class="card">
       <h2>วันที่และช่วงเวลา</h2>
       <div class="adm" id="headBox" hidden><label class="f" for="fHead">พชง.เวร (ผู้ดูแลเลือกแทนได้)</label><select id="fHead"></select></div>
@@ -127,17 +160,17 @@ dialog::backdrop{background:#0007}
       <pre class="msg" id="preview"></pre>
       <p class="muted" id="exists"></p>
     </div>
-    <div class="sendbar">
+    <div class="sendbar"><div class="in">
       <div class="pend" id="pend" hidden>
         <span>เพิ่งเปิด LINE เพื่อส่ง — ส่งเข้ากลุ่มแล้วหรือยัง?</span>
         <div class="grid2"><button class="primary" id="pendYes">ส่งแล้ว ✓</button><button id="pendNo">ยังไม่ได้ส่ง</button></div>
       </div>
-      <a class="btn line full" id="btnShare" href="#" target="_blank" rel="noopener">💬 ส่งผ่าน LINE ของฉัน</a>
-      <div class="grid2">
-        <button id="btnBot">🤖 ส่งด้วย BOT</button>
-        <button id="btnSave">บันทึก</button>
+      <div class="acts">
+        <a class="btn line" id="btnShare" href="#" target="_blank" rel="noopener">💬 ส่งผ่าน LINE ของฉัน</a>
+        <button class="ic" id="btnBot" title="ส่งด้วย BOT"><b>🤖</b>ส่ง BOT</button>
+        <button class="ic" id="btnSave" title="บันทึก (ยังไม่ส่ง)"><b>💾</b>บันทึก</button>
       </div>
-    </div>
+    </div></div>
   </section>
 
   <!-- รายงาน -->
@@ -183,7 +216,8 @@ dialog::backdrop{background:#0007}
       <p id="acct" style="margin:0 0 10px"></p>
       <button class="full" id="btnLogout">ออกจากระบบ</button>
       <a class="btn full" href="https://numpon-pea.github.io/FCPR/" style="margin-top:8px">← กลับหน้าหลัก FCPR</a>
-      <p class="muted">เพิ่มแอปไว้หน้าจอโฮม: Android (Chrome) กดเมนู ⋮ แล้วเลือก "เพิ่มลงในหน้าจอหลัก" / iPhone (Safari) กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
+      <button class="full" data-install-go style="margin-top:8px" id="btnInstallSet">📲 ติดตั้งเป็นแอปบนมือถือ</button>
+      <p class="muted" id="installHelp">Android (Chrome): กดเมนู ⋮ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก" · iPhone (Safari): กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
     </div>
   </section>
 </main>
@@ -319,7 +353,7 @@ function renderPreview(){
   $('#btnShare').href='https://line.me/R/share?text='+encodeURIComponent(r.text);
   const ex=logs.get(r.id);
   $('#exists').textContent=ex?`เวรนี้บันทึกไว้แล้ว (${ex.sent?'ส่งแล้ว ✓':'ยังไม่ส่ง ✗'}) — บันทึกอีกครั้งจะแทนที่ข้อมูลเดิม`:'';
-  $('#btnBot').textContent=lineReady?'🤖 ส่งด้วย BOT':'🤖 BOT ไม่พร้อม';
+  $('#btnBot').innerHTML=lineReady?'<b>🤖</b>ส่ง BOT':'<b>🤖</b>BOT ไม่พร้อม';
   $('#btnBot').disabled=!lineReady;
 }
 $('#fDate').onchange=e=>{if(!e.target.value)return;F.date=e.target.value;const d=pd(F.date).getDay();if(d===0||d===6)F.dayType='holiday';renderForm()};
@@ -451,6 +485,7 @@ function show(v){
   $('#setTab').textContent=me&&me.admin?'ตั้งค่า':'บัญชี';
   for(const b of $('#tabs').children)b.classList.toggle('on',b.dataset.v===v);
   $('#who').innerHTML=me?`${me.admin?'ผู้ดูแลระบบ':'พชง.เวร'}<br><b>${esc(me.name)}</b>`:'';
+  const fn=me?String(me.name).replace(/^(นาย|นางสาว|นาง)/,'').trim():'';$('#av').hidden=!me;$('#av').textContent=fn.slice(0,1);
   if(v==='app'&&me)renderForm();
   if(v==='report')renderReport();
   if(v==='set')renderSet();
@@ -470,6 +505,36 @@ async function boot(){
   }catch(e){err(e)}finally{busy()}
 }
 boot();
+
+/* ---------- ติดตั้งเป็นแอป (PWA) ---------- */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document), inLine=/\bLine\//i.test(ua);
+let deferred=null;
+const instBars=()=>document.querySelectorAll('[data-install]');
+function instUI(){
+  const dismissed=lsGet('instX',0)>Date.now();
+  let tip='',can=false,label='ติดตั้ง';
+  if(standalone){can=false}
+  else if(deferred){can=true;tip='เปิดจากหน้าจอโฮมได้เหมือนแอป ไม่ต้องพิมพ์ลิงก์'}
+  else if(inLine){can=true;label='เปิด';tip='เปิดใน Chrome/Safari ก่อน แล้วจึงติดตั้งแอปได้'}
+  else if(isIOS){can=true;label='วิธีติดตั้ง';tip='กดปุ่มแชร์ ⬆︎ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"'}
+  for(const b of instBars()){b.hidden=!can||dismissed;b.querySelector('[data-install-tip]').textContent=tip;b.querySelector('[data-install-go]').textContent=label}
+  $('#btnInstallSet').hidden=standalone;$('#installHelp').hidden=standalone;
+}
+async function doInstall(){
+  if(deferred){deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')toast('ติดตั้งแล้ว เปิดจากหน้าจอโฮมได้เลย');instUI();return}
+  if(inLine){const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');location.href=u.href;return}
+  if(isIOS){toast('Safari: กดปุ่มแชร์ ⬆︎ ด้านล่าง แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"',6000);return}
+  toast('กดเมนู ⋮ ของเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"',6000);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-install-go]'))doInstall();
+  if(e.target.closest('[data-install-x]')){lsSet('instX',Date.now()+14*864e5);instUI()}
+});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;instUI()});
+addEventListener('appinstalled',()=>{deferred=null;instUI()});
+instUI();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
