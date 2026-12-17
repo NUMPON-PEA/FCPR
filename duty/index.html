@@ -762,7 +762,7 @@ function show(v){
   if(v==='app'&&me)renderForm();
   if(v==='report')renderReport();
   if(v==='set')renderSet();
-  if(v==='find'&&!$('#fQ').value)setTimeout(()=>$('#fQ').focus(),50);
+  if(v==='find'){fHistLoad();if(!$('#fQ').value)setTimeout(()=>$('#fQ').focus(),50)}
   scrollTo(0,0);
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
@@ -770,34 +770,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view=
 
 /* ---------- ค้นหาตำแหน่งอุปกรณ์ (ส่งเลขไป n8n webhook เดียวกับเว็บ GIS LOAD) ---------- */
 const FIND_URL='https://e1eapxx35.taile5bef1.ts.net/webhook/mapbot';
-const fHistGet=()=>{const h=lsGet('findHist',[]);return Array.isArray(h)?[...new Set(h.map(x=>String(x).replace(/\D/g,'')).filter(Boolean))]:[]};
-function fHistRender(){const h=fHistGet(),el=$('#fHist');el.hidden=!h.length;
-  el.innerHTML=h.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}
-function fHistAdd(q){lsSet('findHist',[q,...fHistGet().filter(x=>x!==q)].slice(0,8));fHistRender()}
+/* ประวัติการค้นหา 10 รายการล่าสุด เก็บที่ Supabase (duty_meter_cache) ใช้ร่วมกันทุกเครื่อง
+   ค้นเลขที่อยู่ในประวัติ แสดงจากฐานข้อมูลทันที ไม่ส่งคำขอไป webhook ซ้ำ */
+let fCache=new Map();
+function fHistRender(){const h=[...fCache.keys()],el=$('#fHist');el.hidden=!h.length;
+  el.innerHTML=h.length?'<span class="muted" style="width:100%;font-size:13px">ประวัติค้นหา 10 รายการล่าสุด</span>'+h.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(''):''}
+async function fHistLoad(){try{const d=await rpc('duty_meter_recent',{});if(Array.isArray(d)){fCache=new Map(d.map(r=>[r.q,r]));fHistRender()}}catch{}}
 $('#fHist').onclick=e=>{const b=e.target.closest('button');if(b){$('#fQ').value=b.dataset.q;findGo()}};
 $('#fQ').oninput=e=>{const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v};
 $('#btnFind').onclick=()=>{try{history.pushState({find:1},'')}catch{}show('find')};
 $('#fBack').onclick=()=>{if(history.state&&history.state.find)history.back();else show('app')};
 addEventListener('popstate',()=>{if(view==='find')show('app')});
 $('#fForm').onsubmit=e=>{e.preventDefault();findGo()};
-async function findGo(){
-  const q=$('#fQ').value.replace(/\D/g,'');
-  if(!q){$('#fQ').focus();return}
-  if(q.length<4){toast('กรุณาใส่เลขอุปกรณ์ (ตัวเลขอย่างน้อย 4 หลัก)');return}
-  $('#fQ').value=q;$('#fQ').blur();
-  const out=$('#fOut');out.innerHTML='<div class="card"><p class="muted" style="margin:0">⏳ กำลังค้นหา '+esc(q)+' …</p></div>';
-  $('#fGo').disabled=true;
-  try{
-    const sid='duty-'+(me&&emp||'guest');
-    const r=await fetch(FIND_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(60000),
-      body:JSON.stringify({message:q,number:q,phone:q,phoneNumber:q,userId:sid,sessionId:sid,userLocation:null,timestamp:new Date().toISOString(),source:'mapbot_web_client'})});
-    if(!r.ok)throw new Error('เซิร์ฟเวอร์ตอบกลับสถานะ '+r.status);
-    const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={replyText:t}}
-    const locs=(Array.isArray(d.locations)?d.locations:[]).map(l=>({...l,lat:parseFloat(l.latitude??l.lat),lng:parseFloat(l.longitude??l.lng??l.lon)})).filter(l=>isFinite(l.lat)&&isFinite(l.lng));
-    fHistAdd(q);
-    rSet(locs.length?{q,title:locs[0].title||q,address:locs[0].address||'',lat:locs[0].lat,lng:locs[0].lng,src:'meter'}:{q,src:'none'});
-    if(!locs.length){out.innerHTML=`<div class="card"><p style="margin:0">ไม่พบตำแหน่งของ <b>${esc(q)}</b></p>${d.replyText?`<pre class="msg" style="margin-top:8px">${esc(d.replyText)}</pre>`:''}</div>`;return}
-    out.innerHTML=locs.map(l=>{const ll=l.lat+','+l.lng;return `<div class="card fres">
+const fWhen=t=>{const d=new Date(t);return d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'};
+function fShow(q,locs,at){
+  rSet({q,title:locs[0].title||q,address:locs[0].address||'',lat:locs[0].lat,lng:locs[0].lng,src:'meter'});
+  $('#fOut').innerHTML=(at?`<div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px"><span class="muted" style="flex:1;margin:0">📦 จากประวัติค้นหา (ค้นเมื่อ ${esc(fWhen(at))})</span><button type="button" data-refind="${esc(q)}" style="min-height:40px;padding:6px 12px">↻ ค้นใหม่</button></div>`:'')+
+  locs.map(l=>{const ll=l.lat+','+l.lng;return `<div class="card fres">
       <h3>📍 ${esc(l.title||q)}</h3>
       ${l.address?`<p class="addr">${esc(l.address)}</p>`:''}
       <p class="co">พิกัด: <b>${esc(l.lat.toFixed(6))}, ${esc(l.lng.toFixed(6))}</b></p>
@@ -808,14 +797,35 @@ async function findGo(){
         <button type="button" data-copy="${esc(ll)}">📋 คัดลอกพิกัด</button>
         <a class="btn line" href="https://line.me/R/msg/text/?${encodeURIComponent((l.title||q)+'\n'+(l.address||'')+'\nhttps://www.google.com/maps?q='+ll)}" target="_blank" rel="noopener">💬 ส่ง LINE</a>
       </div></div>`}).join('');
+}
+async function findGo(force){
+  const q=$('#fQ').value.replace(/\D/g,'');
+  if(!q){$('#fQ').focus();return}
+  if(q.length<4){toast('กรุณาใส่เลขอุปกรณ์ (ตัวเลขอย่างน้อย 4 หลัก)');return}
+  $('#fQ').value=q;$('#fQ').blur();
+  const out=$('#fOut');out.innerHTML='<div class="card"><p class="muted" style="margin:0">⏳ กำลังค้นหา '+esc(q)+' …</p></div>';
+  $('#fGo').disabled=true;
+  try{
+    if(!force){if(!fCache.has(q))await fHistLoad();const c=fCache.get(q);
+      if(c&&Array.isArray(c.locations)&&c.locations.length){fShow(q,c.locations,c.at);return}}
+    const sid='duty-'+(me&&emp||'guest');
+    const r=await fetch(FIND_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(60000),
+      body:JSON.stringify({message:q,number:q,phone:q,phoneNumber:q,userId:sid,sessionId:sid,userLocation:null,timestamp:new Date().toISOString(),source:'mapbot_web_client'})});
+    if(!r.ok)throw new Error('เซิร์ฟเวอร์ตอบกลับสถานะ '+r.status);
+    const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={replyText:t}}
+    const locs=(Array.isArray(d.locations)?d.locations:[]).map(l=>({title:String(l.title||''),address:String(l.address||''),lat:parseFloat(l.latitude??l.lat),lng:parseFloat(l.longitude??l.lng??l.lon)})).filter(l=>isFinite(l.lat)&&isFinite(l.lng));
+    if(!locs.length){rSet({q,src:'none'});out.innerHTML=`<div class="card"><p style="margin:0">ไม่พบตำแหน่งของ <b>${esc(q)}</b></p>${d.replyText?`<pre class="msg" style="margin-top:8px">${esc(d.replyText)}</pre>`:''}</div>`;return}
+    fShow(q,locs);
+    rpc('duty_meter_put',{p_q:q,p_locations:locs.slice(0,5)}).then(fHistLoad).catch(()=>{});
   }catch(e){
     const to=e&&(e.name==='TimeoutError'||e.name==='AbortError');
     out.innerHTML=`<div class="card"><p style="margin:0;color:var(--bad)">⚠️ ${to?'เซิร์ฟเวอร์ค้นหาใช้เวลานานเกินไป':'ติดต่อเซิร์ฟเวอร์ค้นหาไม่ได้'}</p><p class="muted" style="margin:6px 0 0">ลองใหม่อีกครั้ง หรือตรวจสอบสัญญาณอินเทอร์เน็ต</p></div>`;
   }finally{$('#fGo').disabled=false}
 }
-$('#fOut').onclick=async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+$('#fOut').onclick=async e=>{
+  const rf=e.target.closest('[data-refind]');if(rf){$('#fQ').value=rf.dataset.refind;findGo(true);return}
+  const b=e.target.closest('[data-copy]');if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกพิกัดแล้ว')}catch{toast(b.dataset.copy)}};
-fHistRender();
 
 /* ---------- แจ้งกระแสไฟฟ้าขัดข้อง (ส่งผ่าน LINE ของผู้แจ้ง) ---------- */
 let rLoc=null;
@@ -871,7 +881,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.26';
+const APP_VERSION='1.27';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
