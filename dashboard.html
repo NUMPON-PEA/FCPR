@@ -11,6 +11,40 @@
 <body>
 <main class="band" id="app" hidden><div class="wrap dash">
   <div class="dbar"><p id="asof" class="msg" style="padding:0"></p><button class="btn sm" id="refresh">รีเฟรช</button></div>
+  <section class="panel fx" aria-labelledby="fxH"><div class="ph"><div><h2 id="fxH">ค้นหาตำแหน่งอุปกรณ์ และแจ้งกระแสไฟฟ้าขัดข้อง</h2><p>ค้นจากเลขมิเตอร์ / เลข CA แล้วส่งแจ้งเหตุทาง LINE พร้อมพิกัด</p></div></div>
+    <div class="fxgrid">
+      <div class="fxcol">
+        <form class="fq" id="fForm" autocomplete="off">
+          <label class="fl" for="fQ">เลขอุปกรณ์ / เลขมิเตอร์ / เลข CA</label>
+          <div class="fqrow"><input id="fQ" maxlength="20" inputmode="numeric" pattern="[0-9]*" autocorrect="off" spellcheck="false" placeholder="เช่น 6700555159 หรือ 020013001795"><button class="btn go" type="submit" id="fGo">ค้นหา</button></div>
+        </form>
+        <div class="fhist" id="fHist" hidden></div>
+        <div id="fOut" aria-live="polite"></div>
+      </div>
+      <div class="fxcol" id="rpt">
+        <h3 class="fxh">⚡ แจ้งกระแสไฟฟ้าขัดข้อง</h3>
+        <span class="fl">อาการ (ติ๊กเลือก)</span>
+        <div class="rtype" id="rType" role="radiogroup" aria-label="อาการ">
+          <label><input type="radio" name="rtype" value="ไฟดับหลังเดียว">ไฟดับหลังเดียว</label>
+          <label><input type="radio" name="rtype" value="ไฟดับเป็นบริเวณกว้าง">ไฟดับเป็นบริเวณกว้าง</label>
+          <label><input type="radio" name="rtype" value="ไฟตกเป็นบริเวณกว้าง">ไฟตกเป็นบริเวณกว้าง</label>
+          <label><input type="radio" name="rtype" value="ต่อกลับมิเตอร์">ต่อกลับมิเตอร์</label>
+          <label><input type="radio" name="rtype" value="อื่นๆ">อื่นๆ</label>
+        </div>
+        <input id="rOther" maxlength="120" placeholder="ระบุอาการ เช่น สายไฟขาด, เสาล้ม, หม้อแปลงมีเสียงดัง" aria-label="ระบุอาการอื่นๆ" hidden>
+        <span class="fl">ต่อกับมิเตอร์ / ตำแหน่ง</span>
+        <p class="rloc" id="rLoc"></p>
+        <button class="btn" type="button" id="rGps">📍 ใช้ตำแหน่งปัจจุบันของฉัน</button>
+        <div class="fx2">
+          <label class="fl">หมู่บ้าน (ไม่บังคับ)<input id="rVil" maxlength="60" placeholder="เช่น บ้านหนองบัว ม.5"></label>
+          <label class="fl">ตำบล (ไม่บังคับ)<input id="rTam" maxlength="40" placeholder="เช่น จอมพระ"></label>
+          <label class="fl">หมายเลขโทรศัพท์ (ไม่บังคับ)<input id="rPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel" placeholder="เช่น 0812345678"></label>
+          <label class="fl">ชื่อผู้แจ้ง (ไม่บังคับ)<input id="rName" maxlength="60" autocomplete="name" placeholder="ชื่อ-นามสกุล"></label>
+        </div>
+        <p class="rerr" id="rErr" role="alert"></p>
+        <button class="btn line big" type="button" id="rSend">💬 ส่งแจ้งทาง LINE พร้อมพิกัด</button>
+      </div>
+    </div></section>
   <div class="tiles" id="tiles"></div>
   <div class="dgrid">
     <section class="panel span2"><div class="ph"><div><h2>การใช้งาน 14 วันล่าสุด</h2><p>เข้าสู่ระบบ และการเปิดระบบงาน ต่อวัน</p></div>
@@ -60,8 +94,109 @@ async function load() {
   } catch { Kit.say("โหลดข้อมูลไม่สำเร็จ ลองรีเฟรช"); }
   $("refresh").disabled = false;
 }
+/* ---------- ค้นหาตำแหน่งอุปกรณ์ (n8n webhook เดียวกับแอปบันทึกเวรและเว็บ GIS LOAD) ----------
+   ประวัติ 10 รายการล่าสุดใช้ตาราง duty_meter_cache ร่วมกับแอปบันทึกเวร (ฟังก์ชัน duty_meter_recent / duty_meter_put) */
+const FIND_URL = "https://e1eapxx35.taile5bef1.ts.net/webhook/mapbot";
+const q$ = s => document.querySelector(s);
+const lsGet = (k, d) => { try { const v = localStorage.getItem("hub.dash." + k); return v === null ? d : v; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem("hub.dash." + k, v); } catch {} };
+let fCache = new Map(), rLoc = null;
+function fHistRender() {
+  const h = [...fCache.keys()], el = $("fHist"); el.hidden = !h.length;
+  el.innerHTML = h.length ? '<span class="fl" style="width:100%">ประวัติค้นหา 10 รายการล่าสุด</span>' + h.map(q => `<button type="button" class="btn sm" data-q="${esc(q)}">${esc(q)}</button>`).join("") : "";
+}
+async function fHistLoad() { try { const d = await Hub.rpc("duty_meter_recent", {}); if (Array.isArray(d)) { fCache = new Map(d.map(r => [r.q, r])); fHistRender(); } } catch {} }
+const fWhen = t => { const d = new Date(t); return d.toLocaleDateString("th-TH", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น."; };
+function fShow(q, locs, at) {
+  rSet({ q, title: locs[0].title || q, address: locs[0].address || "", lat: locs[0].lat, lng: locs[0].lng, src: "meter" });
+  $("fOut").innerHTML = (at ? `<div class="fnote"><span>📦 จากประวัติค้นหา (ค้นเมื่อ ${esc(fWhen(at))})</span><button type="button" class="btn sm" data-refind="${esc(q)}">↻ ค้นใหม่</button></div>` : "") +
+    locs.map(l => { const ll = l.lat + "," + l.lng; return `<div class="fres">
+      <h3>📍 ${esc(l.title || q)}</h3>
+      ${l.address ? `<p class="addr">${esc(l.address)}</p>` : ""}
+      <p class="co">พิกัด: <b>${esc(l.lat.toFixed(6))}, ${esc(l.lng.toFixed(6))}</b></p>
+      <iframe loading="lazy" referrerpolicy="no-referrer" title="แผนที่ ${esc(l.title || q)}" src="https://maps.google.com/maps?q=${encodeURIComponent(ll)}&z=17&output=embed"></iframe>
+      <div class="fx2">
+        <a class="btn go" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ll)}" target="_blank" rel="noopener">🧭 นำทาง</a>
+        <a class="btn" href="https://www.google.com/maps?q=${encodeURIComponent(ll)}" target="_blank" rel="noopener">🗺️ Google Maps</a>
+        <button type="button" class="btn" data-copy="${esc(ll)}">📋 คัดลอกพิกัด</button>
+        <a class="btn line" href="https://line.me/R/msg/text/?${encodeURIComponent((l.title || q) + "\n" + (l.address || "") + "\nhttps://www.google.com/maps?q=" + ll)}" target="_blank" rel="noopener">💬 ส่ง LINE</a>
+      </div></div>`; }).join("");
+}
+async function findGo(force) {
+  const q = $("fQ").value.replace(/\D/g, "");
+  if (!q) { $("fQ").focus(); return; }
+  if (q.length < 4) { Kit.say("กรุณาใส่เลขอุปกรณ์ (ตัวเลขอย่างน้อย 4 หลัก)"); return; }
+  $("fQ").value = q;
+  const out = $("fOut"); out.innerHTML = `<p class="msg">⏳ กำลังค้นหา ${esc(q)} …</p>`;
+  $("fGo").disabled = true;
+  try {
+    if (!force) { if (!fCache.has(q)) await fHistLoad(); const c = fCache.get(q);
+      if (c && Array.isArray(c.locations) && c.locations.length) { fShow(q, c.locations, c.at); return; } }
+    const sid = "fcpr-admin-" + (Kit.nameOf() || "guest");
+    const r = await fetch(FIND_URL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(60000),
+      body: JSON.stringify({ message: q, number: q, phone: q, phoneNumber: q, userId: sid, sessionId: sid, userLocation: null, timestamp: new Date().toISOString(), source: "mapbot_web_client" }) });
+    if (!r.ok) throw new Error("http " + r.status);
+    const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { replyText: t }; }
+    const locs = (Array.isArray(d.locations) ? d.locations : []).map(l => ({ title: String(l.title || ""), address: String(l.address || ""), lat: parseFloat(l.latitude ?? l.lat), lng: parseFloat(l.longitude ?? l.lng ?? l.lon) })).filter(l => isFinite(l.lat) && isFinite(l.lng));
+    if (!locs.length) { rSet({ q, src: "none" }); out.innerHTML = `<div class="fnote"><span>ไม่พบตำแหน่งของ <b>${esc(q)}</b></span></div>${d.replyText ? `<pre class="fpre">${esc(d.replyText)}</pre>` : ""}`; return; }
+    fShow(q, locs);
+    Hub.rpc("duty_meter_put", { p_q: q, p_locations: locs.slice(0, 5) }).then(fHistLoad).catch(() => {});
+  } catch (e) {
+    const to = e && (e.name === "TimeoutError" || e.name === "AbortError");
+    out.innerHTML = `<p class="msg err">⚠️ ${to ? "เซิร์ฟเวอร์ค้นหาใช้เวลานานเกินไป" : "ติดต่อเซิร์ฟเวอร์ค้นหาไม่ได้"} ลองใหม่อีกครั้ง</p>`;
+  } finally { $("fGo").disabled = false; }
+}
+$("fForm").addEventListener("submit", e => { e.preventDefault(); findGo(); });
+$("fQ").addEventListener("input", e => { const v = e.target.value.replace(/\D/g, ""); if (v !== e.target.value) e.target.value = v; });
+$("fHist").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) { $("fQ").value = b.dataset.q; findGo(); } });
+$("fOut").addEventListener("click", async e => {
+  const rf = e.target.closest("[data-refind]"); if (rf) { $("fQ").value = rf.dataset.refind; findGo(true); return; }
+  const b = e.target.closest("[data-copy]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); Kit.say("คัดลอกพิกัดแล้ว"); } catch { Kit.say(b.dataset.copy); }
+});
+
+/* ---------- แจ้งกระแสไฟฟ้าขัดข้อง (ส่งผ่าน LINE ของผู้แจ้ง ไม่บันทึกลงฐานข้อมูล) ---------- */
+function rSet(l) { rLoc = isFinite(l.lat) ? l : (rLoc && rLoc.src === "gps" ? { lat: rLoc.lat, lng: rLoc.lng, src: "gps", q: l.q } : { q: l.q }); rRender(); }
+function rRender() {
+  const e = $("rLoc"), l = rLoc;
+  if (l && isFinite(l.lat)) e.textContent = (l.src === "gps" ? "ตำแหน่งปัจจุบันของผู้แจ้ง" : "มิเตอร์ " + (l.title || l.q)) + (l.src !== "gps" && l.address ? "\n" + l.address : "") + "\nพิกัด: " + l.lat.toFixed(6) + ", " + l.lng.toFixed(6);
+  else e.textContent = (l && l.q ? "ไม่พบพิกัดของเลข " + l.q + "\n" : "") + "ค้นหาเลขมิเตอร์ด้านซ้ายก่อน หรือกดใช้ตำแหน่งปัจจุบัน";
+}
+$("rName").value = lsGet("rptName", ""); $("rPhone").value = lsGet("rptPhone", "");
+$("rPhone").addEventListener("input", e => { const v = e.target.value.replace(/\D/g, ""); if (v !== e.target.value) e.target.value = v; });
+$("rpt").addEventListener("input", () => { $("rErr").textContent = ""; });
+$("rType").addEventListener("change", () => { const o = q$("#rType input:checked")?.value === "อื่นๆ"; $("rOther").hidden = !o; if (o) $("rOther").focus(); });
+$("rGps").addEventListener("click", () => {
+  if (!navigator.geolocation) { Kit.say("อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง"); return; }
+  const b = $("rGps"), reset = () => { b.disabled = false; b.textContent = "📍 ใช้ตำแหน่งปัจจุบันของฉัน"; };
+  b.disabled = true; b.textContent = "⏳ กำลังหาตำแหน่ง…";
+  navigator.geolocation.getCurrentPosition(p => { rLoc = { ...(rLoc || {}), lat: p.coords.latitude, lng: p.coords.longitude, src: "gps" }; rRender(); reset(); Kit.say("ได้ตำแหน่งแล้ว"); },
+    () => { reset(); Kit.say("หาตำแหน่งไม่ได้ กรุณาเปิด GPS และอนุญาตการเข้าถึงตำแหน่ง"); },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+});
+$("rSend").addEventListener("click", () => {
+  const t = q$("#rType input:checked"), ph = $("rPhone").value.trim(), nm = $("rName").value.trim(), er = $("rErr");
+  if (!t) { er.textContent = "กรุณาติ๊กเลือกอาการ"; return; }
+  const oth = $("rOther").value.trim();
+  if (t.value === "อื่นๆ" && !oth) { er.textContent = "กรุณาระบุอาการในช่องอื่นๆ"; $("rOther").focus(); return; }
+  if (!rLoc || !isFinite(rLoc.lat)) { er.textContent = "ยังไม่มีพิกัด: ค้นหาเลขมิเตอร์ หรือกดใช้ตำแหน่งปัจจุบัน"; return; }
+  if (ph && !/^0\d{8,9}$/.test(ph)) { er.textContent = "หมายเลขโทรศัพท์ไม่ถูกต้อง (9–10 หลัก ขึ้นต้นด้วย 0) หรือเว้นว่างไว้"; $("rPhone").focus(); return; }
+  er.textContent = ""; lsSet("rptName", nm); lsSet("rptPhone", ph);
+  const ll = rLoc.lat.toFixed(6) + "," + rLoc.lng.toFixed(6), d = new Date();
+  const tm = d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) + " " + d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) + " น.";
+  const lines = ["⚡ แจ้งกระแสไฟฟ้าขัดข้อง", "อาการ: " + (t.value === "อื่นๆ" ? "อื่นๆ - " + oth : t.value)];
+  if (rLoc.q) lines.push("หมายเลขมิเตอร์/CA: " + rLoc.q);
+  if (rLoc.title && rLoc.title !== rLoc.q) lines.push("อุปกรณ์: " + rLoc.title);
+  if (rLoc.address) lines.push(rLoc.address);
+  const vil = $("rVil").value.trim(), tam = $("rTam").value.trim();
+  if (vil || tam) lines.push("สถานที่: " + [vil, tam && ("ต." + tam.replace(/^(ต\.|ตำบล)\s*/, ""))].filter(Boolean).join(" "));
+  if (nm) lines.push("ผู้แจ้ง: " + nm); if (ph) lines.push("โทร: " + ph);
+  lines.push("พิกัด: " + ll + (rLoc.src === "gps" ? " (ตำแหน่งผู้แจ้ง)" : ""), "https://www.google.com/maps?q=" + ll, "เวลาแจ้ง: " + tm);
+  window.open("https://line.me/R/msg/text/?" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+});
+rRender();
 $("refresh").addEventListener("click", load);
-(async () => { await Kit.ready("dashboard.html", "แดชบอร์ด", "ภาพรวมการใช้งานระบบงานของพนักงาน"); load(); setInterval(() => { if (!document.hidden) load(); }, 60000); })();
+(async () => { await Kit.ready("dashboard.html", "แดชบอร์ด", "ภาพรวมการใช้งานระบบงานของพนักงาน"); load(); fHistLoad(); setInterval(() => { if (!document.hidden) load(); }, 60000); })();
 }
 </script>
 </body>
