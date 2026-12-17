@@ -289,6 +289,7 @@ dialog::backdrop{background:#0007}
         <label><input type="radio" name="rtype" value="ไฟดับหลังเดียว">ไฟดับหลังเดียว</label>
         <label><input type="radio" name="rtype" value="ไฟดับเป็นบริเวณกว้าง">ไฟดับเป็นบริเวณกว้าง</label>
         <label><input type="radio" name="rtype" value="ไฟตกเป็นบริเวณกว้าง">ไฟตกเป็นบริเวณกว้าง</label>
+        <label><input type="radio" name="rtype" value="ต่อกลับมิเตอร์">ต่อกลับมิเตอร์</label>
         <label><input type="radio" name="rtype" value="อื่นๆ">อื่นๆ</label>
       </div>
       <input id="rOther" maxlength="120" placeholder="ระบุอาการ เช่น สายไฟขาด, เสาล้ม, หม้อแปลงมีเสียงดัง" style="margin-top:8px" hidden>
@@ -870,7 +871,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.25';
+const APP_VERSION='1.26';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
