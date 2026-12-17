@@ -174,6 +174,12 @@ dialog::backdrop{background:#0007}
 .hero h2{margin:10px 0 0;font-size:21px;line-height:1.35;color:var(--pea)}.hero h2 .sb{display:block;font-size:17px;font-weight:600;opacity:.85}.hero p{margin:2px 0 0;color:var(--mute);font-size:14px}
 :root[data-theme=dark] .hero h2{color:#d58ac6}
 /* ค้นหาตำแหน่งอุปกรณ์ */
+.rtype{display:grid;gap:8px}
+.rtype label{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:50px;cursor:pointer;font-weight:500}
+.rtype input{width:22px;height:22px;margin:0;accent-color:var(--pea);flex:none}
+.rtype label:has(input:checked){border-color:var(--pea);background:var(--hov)}
+.rloc{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 8px;white-space:pre-wrap}
+.rerr{color:var(--bad);font-size:14px;min-height:1.4em;margin:8px 0 0}
 .findbtn{justify-content:flex-start;gap:12px;padding:10px 14px;min-height:64px;text-align:left;border-color:var(--pea)}
 .findbtn svg{width:44px;height:44px;flex:none}
 .findbtn span{font-weight:700;font-size:17px;color:var(--pea);line-height:1.25}.findbtn small{display:block;font-weight:500;font-size:14px;color:var(--ink)}
@@ -276,6 +282,24 @@ dialog::backdrop{background:#0007}
       <div class="fhist" id="fHist" hidden></div>
     </div>
     <div id="fOut"></div>
+    <div class="card" id="rpt">
+      <h2>⚡ แจ้งกระแสไฟฟ้าขัดข้อง</h2>
+      <label class="f" style="margin-top:0">อาการ (ติ๊กเลือก)</label>
+      <div class="rtype" id="rType">
+        <label><input type="radio" name="rtype" value="ไฟดับหลังเดียว">ไฟดับหลังเดียว</label>
+        <label><input type="radio" name="rtype" value="ไฟดับเป็นบริเวณกว้าง">ไฟดับเป็นบริเวณกว้าง</label>
+        <label><input type="radio" name="rtype" value="ไฟตกเป็นบริเวณกว้าง">ไฟตกเป็นบริเวณกว้าง</label>
+      </div>
+      <label class="f">ต่อกับมิเตอร์ / ตำแหน่ง</label>
+      <p class="rloc" id="rLoc"></p>
+      <button class="full" type="button" id="rGps">📍 ใช้ตำแหน่งปัจจุบันของฉัน</button>
+      <label class="f" for="rPhone">หมายเลขโทรศัพท์</label>
+      <input id="rPhone" type="tel" inputmode="tel" maxlength="12" autocomplete="tel" placeholder="เช่น 0812345678">
+      <label class="f" for="rName">ชื่อผู้แจ้ง</label>
+      <input id="rName" maxlength="60" autocomplete="name" placeholder="ชื่อ-นามสกุล">
+      <p class="rerr" id="rErr"></p>
+      <button class="btn line full" type="button" id="rSend" style="font-weight:700;font-size:17px">💬 ส่งแจ้งทาง LINE พร้อมพิกัด</button>
+    </div>
    </div>
   </section>
 
@@ -764,6 +788,7 @@ async function findGo(){
     const t=await r.text();let d;try{d=JSON.parse(t)}catch{d={replyText:t}}
     const locs=(Array.isArray(d.locations)?d.locations:[]).map(l=>({...l,lat:parseFloat(l.latitude??l.lat),lng:parseFloat(l.longitude??l.lng??l.lon)})).filter(l=>isFinite(l.lat)&&isFinite(l.lng));
     fHistAdd(q);
+    rSet(locs.length?{q,title:locs[0].title||q,address:locs[0].address||'',lat:locs[0].lat,lng:locs[0].lng,src:'meter'}:{q,src:'none'});
     if(!locs.length){out.innerHTML=`<div class="card"><p style="margin:0">ไม่พบตำแหน่งของ <b>${esc(q)}</b></p>${d.replyText?`<pre class="msg" style="margin-top:8px">${esc(d.replyText)}</pre>`:''}</div>`;return}
     out.innerHTML=locs.map(l=>{const ll=l.lat+','+l.lng;return `<div class="card fres">
       <h3>📍 ${esc(l.title||q)}</h3>
@@ -785,6 +810,39 @@ $('#fOut').onclick=async e=>{const b=e.target.closest('[data-copy]');if(!b)retur
   try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกพิกัดแล้ว')}catch{toast(b.dataset.copy)}};
 fHistRender();
 
+/* ---------- แจ้งกระแสไฟฟ้าขัดข้อง (ส่งผ่าน LINE ของผู้แจ้ง) ---------- */
+let rLoc=null;
+function rSet(l){rLoc=isFinite(l.lat)?l:(rLoc&&rLoc.src==='gps'?{lat:rLoc.lat,lng:rLoc.lng,src:'gps',q:l.q}:{q:l.q});rRender()}
+function rRender(){const e=$('#rLoc'),l=rLoc;
+  if(l&&isFinite(l.lat)){e.textContent=(l.src==='gps'?'ตำแหน่งปัจจุบันของผู้แจ้ง':'มิเตอร์ '+(l.title||l.q))+(l.src!=='gps'&&l.address?'\n'+l.address:'')+'\nพิกัด: '+l.lat.toFixed(6)+', '+l.lng.toFixed(6)}
+  else e.textContent=(l&&l.q?'ไม่พบพิกัดของเลข '+l.q+'\n':'')+'ค้นหาเลขมิเตอร์ด้านบนก่อน หรือกดใช้ตำแหน่งปัจจุบัน'}
+$('#rName').value=lsGet('rptName','');$('#rPhone').value=lsGet('rptPhone','');
+$('#rPhone').oninput=e=>{const v=e.target.value.replace(/[^\d]/g,'');if(v!==e.target.value)e.target.value=v};
+$('#rType').onchange=()=>{$('#rErr').textContent=''};
+$('#rGps').onclick=()=>{
+  if(!navigator.geolocation){toast('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง');return}
+  const b=$('#rGps');b.disabled=true;b.textContent='⏳ กำลังหาตำแหน่ง…';
+  navigator.geolocation.getCurrentPosition(p=>{rLoc={...(rLoc||{}),lat:p.coords.latitude,lng:p.coords.longitude,src:'gps'};rRender();b.disabled=false;b.textContent='📍 ใช้ตำแหน่งปัจจุบันของฉัน';toast('ได้ตำแหน่งแล้ว')},
+    ()=>{b.disabled=false;b.textContent='📍 ใช้ตำแหน่งปัจจุบันของฉัน';toast('หาตำแหน่งไม่ได้ กรุณาเปิด GPS และอนุญาตการเข้าถึงตำแหน่ง',4000)},
+    {enableHighAccuracy:true,timeout:15000,maximumAge:60000})};
+$('#rSend').onclick=()=>{
+  const t=document.querySelector('#rType input:checked'),ph=$('#rPhone').value.trim(),nm=$('#rName').value.trim(),er=$('#rErr');
+  if(!t){er.textContent='กรุณาติ๊กเลือกอาการ';return}
+  if(!rLoc||!isFinite(rLoc.lat)){er.textContent='ยังไม่มีพิกัด: ค้นหาเลขมิเตอร์ หรือกดใช้ตำแหน่งปัจจุบัน';return}
+  if(!/^0\d{8,9}$/.test(ph)){er.textContent='กรุณากรอกหมายเลขโทรศัพท์ให้ถูกต้อง (9–10 หลัก ขึ้นต้นด้วย 0)';$('#rPhone').focus();return}
+  if(!nm){er.textContent='กรุณากรอกชื่อผู้แจ้ง';$('#rName').focus();return}
+  er.textContent='';lsSet('rptName',nm);lsSet('rptPhone',ph);
+  const ll=rLoc.lat.toFixed(6)+','+rLoc.lng.toFixed(6);
+  const d=new Date(),tm=d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
+  const lines=['⚡ แจ้งกระแสไฟฟ้าขัดข้อง','อาการ: '+t.value];
+  if(rLoc.q)lines.push('หมายเลขมิเตอร์/CA: '+rLoc.q);
+  if(rLoc.title&&rLoc.title!==rLoc.q)lines.push('อุปกรณ์: '+rLoc.title);
+  if(rLoc.address)lines.push(rLoc.address);
+  lines.push('ผู้แจ้ง: '+nm,'โทร: '+ph,'พิกัด: '+ll+(rLoc.src==='gps'?' (ตำแหน่งผู้แจ้ง)':''),'https://www.google.com/maps?q='+ll,'เวลาแจ้ง: '+tm);
+  location.href='https://line.me/R/msg/text/?'+encodeURIComponent(lines.join('\n'));
+};
+rRender();
+
 async function boot(){
   if(!emp){show('app');return}
   busy('กำลังตรวจสอบรหัส…');
@@ -801,7 +859,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.21';
+const APP_VERSION='1.22';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
