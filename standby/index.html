@@ -59,6 +59,7 @@ table.t tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .sched .dh small{display:block;color:var(--muted);font-weight:400;font-size:11px}
 .sched .hol{background:var(--hol)}
 .sched td.c{height:36px;cursor:pointer;user-select:none;font-weight:700;font-size:12px}
+.sched td.c.db{position:relative}.sched td.c.db::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#1b7b4b;box-shadow:0 0 0 1.5px #fff}
 .sched td.c:hover{outline:2px solid var(--accent-2);outline-offset:-2px}
 .sched td.s3{background:#5b2a86;color:#fff}
 .sched td.s2{background:#d9a441;color:#1f1a2b}
@@ -173,8 +174,8 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <section data-p="3" class="hidden">
 <div class="card"><h2>3. ตารางเวร <span id="schedTitle" style="color:var(--muted);font-weight:500"></span></h2>
 <p class="sub">คลิกช่องเพื่อวนค่า: ว่าง → กะ ๓ (16:30-00:30) → กะ ๒+๓ (08:30-00:30) → กะ ๒ (08:30-16:30) → ว่าง · คลิกหัววันที่เพื่อสลับวันหยุด · ช่อง X ในไฟล์เดิมคือ <code>F11:G41</code> ของแต่ละชีต</p>
-<div class="legend"><span><i style="background:#5b2a86"></i>กะ ๓ 16:30-00:30</span><span><i style="background:#d9a441"></i>กะ ๒ 08:30-16:30</span><span><i style="background:linear-gradient(135deg,#d9a441 50%,#5b2a86 50%)"></i>กะ ๒+๓ (วันหยุด)</span><span><i style="background:var(--hol);border:1px solid var(--line)"></i>วันหยุด</span></div>
-<div class="tools"><button class="sm" id="btnClearSched">ล้างตารางเวรเดือนนี้</button><button class="sm hosted" id="btnLogSched">ดึงเวรจากระบบบันทึกเวร</button><button class="sm" id="btnAutoSched">จัดเวรอัตโนมัติ (วนตามลำดับ)</button></div>
+<div class="legend"><span><i style="background:#5b2a86"></i>กะ ๓ 16:30-00:30</span><span><i style="background:#d9a441"></i>กะ ๒ 08:30-16:30</span><span><i style="background:linear-gradient(135deg,#d9a441 50%,#5b2a86 50%)"></i>กะ ๒+๓ (วันหยุด)</span><span><i style="background:var(--hol);border:1px solid var(--line)"></i>วันหยุด</span><span class="hosted"><i style="background:#1b7b4b;border-radius:50%;width:9px;height:9px;vertical-align:1px"></i>ดึงอัตโนมัติจากระบบบันทึกเวร (แก้ที่ระบบบันทึกเวร)</span></div>
+<div class="tools"><button class="sm" id="btnClearSched">ล้างตารางเวรเดือนนี้</button><button class="sm hosted" id="btnLogSched">↻ ดึงเวรจากระบบบันทึกเวรตอนนี้</button><button class="sm" id="btnAutoSched">จัดเวรอัตโนมัติ (วนตามลำดับ)</button></div>
 <div class="scroll" style="max-height:70vh"><table class="sched" id="tblSched"></table></div>
 <div id="covNote"></div>
 </div></section>
@@ -298,6 +299,21 @@ function staffFromEmp(e,old){const lvl=lvlOf(e),rest=String(e.position||'').trim
 const isStandbyEmp=e=>['admin','technician'].includes(e.role)&&/^พชง/.test(String(e.position||''));
 function schedFromLogs(){const m={};for(const l of DB.shifts){const [y,mo,d]=l.date.split('-').map(Number);const c=l.shift==='08:30-16:30'?'2':'3';
   const k=l.head_id+'|'+d;m[k]=(m[k]||'')+c}const out={};for(const k in m){const [id,d]=k.split('|');const v=m[k];out[id]=out[id]||{};out[id][d]=(v.includes('2')?'2':'')+(v.includes('3')?'3':'')}return out}
+/* เวรจากระบบบันทึกเวร (duty_logs) เป็นข้อมูลหลัก: ช่องกะที่มีบันทึกจะเป็นของ พชง.เวร ในบันทึกเสมอ ช่องอื่นแก้เองได้ */
+function logSlots(){const m={};for(const l of DB.shifts||[]){const d=+l.date.slice(8,10);const c=l.shift==='08:30-16:30'?'2':'3';(m[d]=m[d]||{})[c]=l.head_id}return m}
+function applyLogs(){if(!HOSTED)return{changed:0,miss:[]};const sl=logSlots(),nd=daysIn();let changed=0;const ids=new Set(S.staff.map(p=>p.id)),miss=new Set();
+ for(const d in sl){if(+d>nd)continue;for(const c in sl[d])if(!ids.has(sl[d][c]))miss.add(sl[d][c]);
+  for(const p of S.staff){const cur=p.sched[d]||'';let f=cur.includes('2'),g=cur.includes('3');
+   if(sl[d]['2']!==undefined)f=sl[d]['2']===p.id;if(sl[d]['3']!==undefined)g=sl[d]['3']===p.id;
+   const nx=(f?'2':'')+(g?'3':'');if(nx!==cur){changed++;if(nx)p.sched[d]=nx;else delete p.sched[d]}}}
+ return{changed,miss:[...miss].map(id=>{const e=DB.employees.find(x=>x.id===id);return e?empName(e):id})}}
+function logMissing(){const ids=new Set(S.staff.map(p=>p.id)),m=new Set();for(const l of DB.shifts||[])if(!ids.has(l.head_id))m.add(l.head_id);return[...m].map(id=>{const e=DB.employees.find(x=>x.id===id);return e?empName(e):id})}
+let lastLogPull=0;
+async function refreshLogs(manual){if(!HOSTED||!ADMIN||!loaded)return;const mk=monthKey();try{setSync('กำลังดึงเวรจากระบบบันทึกเวร…','wait');
+ const r=await call('standby_init',{p_month:mk});if(mk!==monthKey())return;DB.shifts=r.shifts||[];DB.employees=r.employees||DB.employees;lastLogPull=Date.now();
+ const a=applyLogs();if(a.changed)save();else setSync('เวรตรงกับระบบบันทึกเวรแล้ว ('+DB.shifts.length+' รายการ)','ok');
+ if(S._step==3)renderSched();updBar();if(manual)toast(a.changed?'อัปเดตตารางเวร '+a.changed+' ช่อง':'ตารางเวรตรงกับระบบบันทึกเวรแล้ว')}
+ catch(e){setSync('ดึงเวรไม่สำเร็จ: '+e.message,'bad')}}
 function newDoc(cfg,month,yearBE){const keep=S||SAMPLE;const n=structuredClone(SAMPLE);
  for(const k of ['office','officeAbbr','to','dear','region','tWork','tHoliday','wt','wtRef','sup','supPos','supPosShort','account','accountName','costCenter','budget','divisor','hrs','totalMode'])if(keep[k]!==undefined)n[k]=keep[k];
  n.month=month;n.yearBE=yearBE;
@@ -311,7 +327,8 @@ async function loadMonth(month,yearBE){loaded=false;loadedMonth={m:month,y:yearB
  DB={employees:r.employees||[],shifts:r.shifts||[],cfg:r.cfg||{},months:r.months||[]};
  const step=S._step;if(r.doc){S=r.doc;fixS()}else S=newDoc(DB.cfg,month,yearBE);S._step=step;S.month=month;S.yearBE=yearBE;
  loaded=true;setSync(r.saved?`บันทึกล่าสุด ${r.saved.at} · ${r.saved.by}`:'เดือนใหม่ (ยังไม่บันทึก)',r.saved?'ok':'wait');
- if(!r.doc)pushSave();renderMonths();go(S._step||1)}
+ lastLogPull=Date.now();const a=applyLogs();
+ if(!r.doc||a.changed)pushSave();renderMonths();go(S._step||1)}
 let switching=false;
 async function switchMonth(month,yearBE){switching=true;try{if(saving)await saving.catch(()=>{});if(saveT)await pushSave();await loadMonth(month,yearBE)}catch(e){note('โหลดข้อมูลเดือนไม่ได้: '+e.message)}finally{switching=false}}
 function renderMonths(){const el=$('#monthList');if(!el)return;const ms=(DB.months||[]);
@@ -358,7 +375,7 @@ const monthName=()=>TH_MONTHS[S.month-1]+' '+S.yearBE;
 function thDate(iso){if(!iso)return '';const [y,m,d]=iso.split('-').map(Number);return d+' '+TH_MONTHS[m-1]+' '+(y<2400?y+543:y)}
 
 /* ---------- STEP nav ---------- */
-function go(s){$$('[data-p]').forEach(e=>e.classList.toggle('hidden',e.dataset.p!=s));$$('#steps button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));S._step=s;save();render(s)}
+function go(s){$$('[data-p]').forEach(e=>e.classList.toggle('hidden',e.dataset.p!=s));$$('#steps button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));S._step=s;if(!HOSTED)save();render(s);if(s==3&&HOSTED&&Date.now()-lastLogPull>20000)refreshLogs()}
 $('#steps').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.s)};
 
 /* ---------- STEP 1 bind ---------- */
@@ -384,12 +401,12 @@ $('#btnAddStaff').onclick=()=>{S.staff.push({name:'',id:'',lvl:'',pos:'พชง
 
 /* ---------- STEP 3 ---------- */
 const CYCLE=['','3','23','2'];
-function renderSched(){const nd=daysIn(),t=$('#tblSched');$('#schedTitle').textContent='— '+monthName();
+function renderSched(){const nd=daysIn(),t=$('#tblSched'),SL=logSlots();$('#schedTitle').textContent='— '+monthName();
  let h='<thead><tr><th class="nm">พนักงาน</th>';
  for(let d=1;d<=nd;d++){const dow=new Date(S.yearBE-543,S.month-1,d).getDay();h+=`<th class="dh ${isHoliday(d)?'hol':''}" data-d="${d}" title="คลิกเพื่อสลับวันหยุด">${d}<small>${TH_DOW[dow]}</small></th>`}
  h+='<th class="tot">กะ</th><th class="tot">บาท</th></tr></thead><tbody>';
  S.staff.forEach((p,i)=>{const c=calc(p);h+=`<tr><td class="nm">${esc(p.name)||'(ไม่มีชื่อ)'}</td>`;
-  for(let d=1;d<=nd;d++){const v=p.sched[d]||'';h+=`<td class="c ${v?'s'+v:''} ${!v&&isHoliday(d)?'hol':''}" data-i="${i}" data-d="${d}">${v==='3'?'๓':v==='2'?'๒':v==='23'?'๒๓':''}</td>`}
+  for(let d=1;d<=nd;d++){const v=p.sched[d]||'';const own=SL[d]&&Object.values(SL[d]).includes(p.id);h+=`<td class="c ${v?'s'+v:''} ${!v&&isHoliday(d)?'hol':''} ${own?'db':''}" data-i="${i}" data-d="${d}" ${own?'title="จากระบบบันทึกเวร"':''}>${v==='3'?'๓':v==='2'?'๒':v==='23'?'๒๓':''}</td>`}
   h+=`<td class="tot">${c.shifts}</td><td class="tot">${fmt(c.rounded,0)}</td></tr>`});
  // coverage
  let miss=[],dup=[];h+='<tr class="cov"><td class="nm" style="font-size:12px;color:var(--muted)">ตรวจความครอบคลุม</td>';
@@ -400,12 +417,14 @@ function renderSched(){const nd=daysIn(),t=$('#tblSched');$('#schedTitle').textC
  const T=totals();h+=`<td class="tot"><b>${T.sh}</b></td><td class="tot"><b>${fmt(T.rnd,0)}</b></td></tr></tbody>`;t.innerHTML=h;
  let n='';if(miss.length)n+=`<div class="note bad">ยังไม่มีผู้อยู่เวรครบในวันที่: ${miss.join(', ')} (วันทำงานต้องมีกะ ๓ · วันหยุดต้องมีทั้งกะ ๒ และ ๓)</div>`;
  if(dup.length)n+=`<div class="note warn">มีผู้อยู่เวรซ้ำกะเดียวกันในวันที่: ${dup.join(', ')}</div>`;
- if(!miss.length&&!dup.length)n='<div class="note ok">ครอบคลุมครบทุกวัน ไม่มีเวรซ้ำ</div>';$('#covNote').innerHTML=n}
+ if(!miss.length&&!dup.length)n='<div class="note ok">ครอบคลุมครบทุกวัน ไม่มีเวรซ้ำ</div>';if(HOSTED){const a={miss:logMissing()};n+=`<div class="note info">ดึงอัตโนมัติจากระบบบันทึกเวร: ${(DB.shifts||[]).length} รายการในเดือนนี้ (อัปเดตทุก 1 นาทีขณะเปิดหน้านี้)</div>`;
+  if(a.miss.length)n+=`<div class="note warn">ในบันทึกเวรมี ${a.miss.map(esc).join(', ')} ซึ่งไม่อยู่ในรายชื่อผู้อยู่เวร — เพิ่มได้ที่ขั้นตอน 2</div>`}
+ $('#covNote').innerHTML=n}
 $('#tblSched').onclick=e=>{const th=e.target.closest('th.dh');if(th){const d=+th.dataset.d,wk=[0,6].includes(new Date(S.yearBE-543,S.month-1,d).getDay());
   const on=isHoliday(d);S.holAdd=S.holAdd.filter(x=>x!==d);S.holRemove=S.holRemove.filter(x=>x!==d);
   if(on&&wk)S.holRemove.push(d);if(!on&&!wk)S.holAdd.push(d);save();renderSched();return}
  const td=e.target.closest('td.c');if(!td)return;const p=S.staff[+td.dataset.i],d=+td.dataset.d;const cur=p.sched[d]||'';
- const nx=CYCLE[(CYCLE.indexOf(cur)+1)%CYCLE.length];if(nx)p.sched[d]=nx;else delete p.sched[d];save();renderSched();updBar()};
+ const nx=CYCLE[(CYCLE.indexOf(cur)+1)%CYCLE.length];if(nx)p.sched[d]=nx;else delete p.sched[d];const a=applyLogs();if(a.changed&&(p.sched[d]||'')!==nx)toast('กะที่มีในระบบบันทึกเวรแก้ไม่ได้ (แก้ที่ระบบบันทึกเวร)');save();renderSched();updBar()};
 $('#btnClearSched').onclick=async()=>{if(await ask('ล้างตารางเวรของทุกคน?')){S.staff.forEach(p=>p.sched={});save();renderSched();updBar()}};
 $('#btnAutoSched').onclick=async()=>{if(!S.staff.length)return;if(!await ask('จัดเวรใหม่ทั้งเดือนแบบวนตามลำดับรายชื่อ (ทับของเดิม)?'))return;
  S.staff.forEach(p=>p.sched={});let k=0;for(let d=1;d<=daysIn();d++){S.staff[k%S.staff.length].sched[d]=isHoliday(d)?'23':'3';k++}save();renderSched();updBar()};
@@ -451,11 +470,10 @@ $('#btnPickStaff').onclick=()=>{const have=new Set(S.staff.map(p=>p.id));const l
 $('#pickNo').onclick=()=>$('#pick').classList.add('hidden');
 $('#pickOk').onclick=()=>{const ids=[...$('#pickList').querySelectorAll('input:checked')].map(i=>i.value);const sch=schedFromLogs();
  for(const id of ids){const e=DB.employees.find(x=>x.id===id);if(e){const p=staffFromEmp(e);p.sched=sch[id]||{};S.staff.push(p)}}
- $('#pick').classList.add('hidden');save();renderStaff();fillClaimant();updBar();toast('เพิ่ม '+ids.length+' คน')};
+ $('#pick').classList.add('hidden');applyLogs();save();renderStaff();fillClaimant();updBar();toast('เพิ่ม '+ids.length+' คน')};
 $('#btnSyncStaff').onclick=()=>{let n=0;S.staff=S.staff.map(p=>{const e=DB.employees.find(x=>x.id===p.id);if(!e)return p;n++;return staffFromEmp(e,p)});save();renderStaff();fillClaimant();updBar();toast('อัปเดต '+n+' คนจากฐานข้อมูล')};
-$('#btnLogSched').onclick=async()=>{if(!DB.shifts.length){note('ยังไม่มีเวรของเดือน '+monthName()+' ในระบบบันทึกเวร');return}
- if(!await ask('ดึงเวร '+DB.shifts.length+' รายการจากระบบบันทึกเวร มาแทนตารางของพนักงานที่มีเวรในบันทึก?'))return;const sch=schedFromLogs();let miss=0;
- for(const id in sch){const p=S.staff.find(x=>x.id===id);if(p)p.sched=sch[id];else miss++}save();renderSched();updBar();if(miss)note('มี '+miss+' คนในบันทึกเวรที่ไม่อยู่ในรายชื่อ (เพิ่มได้ที่ขั้นตอน 2)')};
+$('#btnLogSched').onclick=()=>refreshLogs(true);
+setInterval(()=>{if(S._step==3&&!document.hidden)refreshLogs()},60000);
 $('#btnTheme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';localStorage.setItem(KEY+'-theme',r.dataset.theme)};
 {const t=localStorage.getItem(KEY+'-theme');if(t)document.documentElement.dataset.theme=t}
 
