@@ -289,7 +289,9 @@ dialog::backdrop{background:#0007}
         <label><input type="radio" name="rtype" value="ไฟดับหลังเดียว">ไฟดับหลังเดียว</label>
         <label><input type="radio" name="rtype" value="ไฟดับเป็นบริเวณกว้าง">ไฟดับเป็นบริเวณกว้าง</label>
         <label><input type="radio" name="rtype" value="ไฟตกเป็นบริเวณกว้าง">ไฟตกเป็นบริเวณกว้าง</label>
+        <label><input type="radio" name="rtype" value="อื่นๆ">อื่นๆ</label>
       </div>
+      <input id="rOther" maxlength="120" placeholder="ระบุอาการ เช่น สายไฟขาด, เสาล้ม, หม้อแปลงมีเสียงดัง" style="margin-top:8px" hidden>
       <label class="f">ต่อกับมิเตอร์ / ตำแหน่ง</label>
       <p class="rloc" id="rLoc"></p>
       <button class="full" type="button" id="rGps">📍 ใช้ตำแหน่งปัจจุบันของฉัน</button>
@@ -818,7 +820,7 @@ function rRender(){const e=$('#rLoc'),l=rLoc;
   else e.textContent=(l&&l.q?'ไม่พบพิกัดของเลข '+l.q+'\n':'')+'ค้นหาเลขมิเตอร์ด้านบนก่อน หรือกดใช้ตำแหน่งปัจจุบัน'}
 $('#rName').value=lsGet('rptName','');$('#rPhone').value=lsGet('rptPhone','');
 $('#rPhone').oninput=e=>{const v=e.target.value.replace(/[^\d]/g,'');if(v!==e.target.value)e.target.value=v};
-$('#rType').onchange=()=>{$('#rErr').textContent=''};
+$('#rType').onchange=()=>{$('#rErr').textContent='';const o=document.querySelector('#rType input:checked')?.value==='อื่นๆ';$('#rOther').hidden=!o;if(o)$('#rOther').focus()};
 $('#rGps').onclick=()=>{
   if(!navigator.geolocation){toast('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง');return}
   const b=$('#rGps');b.disabled=true;b.textContent='⏳ กำลังหาตำแหน่ง…';
@@ -828,13 +830,15 @@ $('#rGps').onclick=()=>{
 $('#rSend').onclick=()=>{
   const t=document.querySelector('#rType input:checked'),ph=$('#rPhone').value.trim(),nm=$('#rName').value.trim(),er=$('#rErr');
   if(!t){er.textContent='กรุณาติ๊กเลือกอาการ';return}
+  const oth=$('#rOther').value.trim();
+  if(t.value==='อื่นๆ'&&!oth){er.textContent='กรุณาระบุอาการในช่องอื่นๆ';$('#rOther').focus();return}
   if(!rLoc||!isFinite(rLoc.lat)){er.textContent='ยังไม่มีพิกัด: ค้นหาเลขมิเตอร์ หรือกดใช้ตำแหน่งปัจจุบัน';return}
   if(!/^0\d{8,9}$/.test(ph)){er.textContent='กรุณากรอกหมายเลขโทรศัพท์ให้ถูกต้อง (9–10 หลัก ขึ้นต้นด้วย 0)';$('#rPhone').focus();return}
   if(!nm){er.textContent='กรุณากรอกชื่อผู้แจ้ง';$('#rName').focus();return}
   er.textContent='';lsSet('rptName',nm);lsSet('rptPhone',ph);
   const ll=rLoc.lat.toFixed(6)+','+rLoc.lng.toFixed(6);
   const d=new Date(),tm=d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
-  const lines=['⚡ แจ้งกระแสไฟฟ้าขัดข้อง','อาการ: '+t.value];
+  const lines=['⚡ แจ้งกระแสไฟฟ้าขัดข้อง','อาการ: '+(t.value==='อื่นๆ'?'อื่นๆ - '+oth:t.value)];
   if(rLoc.q)lines.push('หมายเลขมิเตอร์/CA: '+rLoc.q);
   if(rLoc.title&&rLoc.title!==rLoc.q)lines.push('อุปกรณ์: '+rLoc.title);
   if(rLoc.address)lines.push(rLoc.address);
@@ -859,7 +863,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.22';
+const APP_VERSION='1.23';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
