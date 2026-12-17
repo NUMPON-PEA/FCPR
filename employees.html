@@ -53,7 +53,7 @@ function renderEmps() {
       <label>สถานะ<select data-f="status"><option value="active" ${x.status === "active" ? "selected" : ""}>ใช้งานได้</option><option value="blocked" ${x.status === "blocked" ? "selected" : ""}>ระงับ</option></select></label></div>
     <p class="msg" style="padding:0;font-size:13px">ลงทะเบียน ${esc(x.created || "-")} · เข้าใช้ล่าสุด ${esc(x.last || "-")}</p>
     <div class="perm"><b>เข้าได้ระบบ:</b>${EMP.links.map(l => `<label class="chk"><input type="checkbox" data-l="${esc(l.id)}" ${own.has(l.id) ? "checked" : ""}>${esc(l.name)}</label>`).join("") || '<span class="msg" style="padding:0">ยังไม่มีการ์ดระบบ</span>'}</div>
-    <div class="ra"><button class="btn sm go" data-a="save">บันทึกพนักงานคนนี้</button><button class="btn sm danger" data-a="del">ลบ</button></div></div>`; };
+    <div class="ra"><button class="btn sm go" data-a="save">บันทึกพนักงานคนนี้</button>${x.hasPin ? '<button class="btn sm" data-a="pin" title="พนักงานลืม PIN">ล้าง PIN</button>' : ""}<button class="btn sm danger" data-a="del">ลบ</button></div></div>`; };
   box.innerHTML = CATS.map(c => { const list = EMP.employees.filter(x => catOf(x.role) === c[0]);
     return `<h3 style="margin:18px 0 6px;font-size:16px">${c[1]} <span class="msg" style="padding:0;font-size:13px">(${list.length} คน)</span></h3>` + (list.map(card).join("") || '<div class="msg" style="padding:4px 0">ยังไม่มีผู้ใช้ในหมวดนี้</div>'); }).join("");
 }
@@ -99,6 +99,10 @@ $("emps").addEventListener("click", async e => {
       b.disabled = true;
       await saveEmp(row);
       say("บันทึกแล้ว"); b.disabled = false; loadEmps();
+    } else if (b.dataset.a === "pin") {
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "ยืนยันล้าง PIN?"; return; }
+      const r = await Kit.call("fcpr_admin_reset_pin", { p_target: id }); if (!r.ok) throw new Error(r.error);
+      say("ล้าง PIN แล้ว พนักงานตั้ง PIN ใหม่ได้ในแอปบันทึกเวร"); loadEmps();
     } else {
       if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "ยืนยันลบ?"; return; }
       const r = await Kit.call("fcpr_admin_delete_employee", { p_target: id }); if (!r.ok) throw new Error(r.error);

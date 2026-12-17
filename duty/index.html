@@ -77,7 +77,10 @@ html,body{overflow-x:hidden}
 .sync[hidden]{display:none}.sync span{flex:1}
 .sync.ok{color:var(--ok)}.sync.busy{color:var(--mute)}.sync.fail{color:var(--bad);font-weight:500}
 .sync button{min-height:38px;padding:4px 14px;background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
-.pf{display:grid;gap:2px}.pf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pf{display:grid;gap:2px}
+.lock{display:grid;gap:8px;background:var(--bg);border-radius:14px;padding:14px;margin:6px 0 10px;text-align:center}
+.lock b{font-size:16px}.pin{letter-spacing:.6em;text-align:center;font-size:24px;font-weight:700;max-width:220px;margin:auto}
+dialog .pinrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .muted{color:var(--mute);font-size:14px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:2px;min-height:64px;font-size:12px;color:var(--mute);background:none}
@@ -217,6 +220,13 @@ dialog::backdrop{background:#0007}
     <div class="card">
       <h2>บัญชีผู้ใช้</h2>
       <p id="acct" style="margin:0 0 6px"></p>
+      <div class="lock" id="pfLock" hidden>
+        <b>🔒 ข้อมูลส่วนตัวล็อกด้วย PIN</b>
+        <span class="muted">ใส่ PIN 4 หลักเพื่อดูหรือแก้ไขข้อมูลของคุณ</span>
+        <input class="pin" id="pfPinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN 4 หลัก">
+        <button class="primary" id="pfUnlock">ปลดล็อก</button>
+        <span class="muted" style="font-size:13px">ลืม PIN? ติดต่อผู้ดูแลระบบให้ล้าง PIN</span>
+      </div>
       <form class="pf" id="pf" autocomplete="off">
         <p class="muted" style="margin:0">แก้ไขได้เฉพาะข้อมูลของคุณเอง</p>
         <div class="two"><div><label class="f" for="pfName">ชื่อ</label><input id="pfName" maxlength="60" required></div>
@@ -225,6 +235,7 @@ dialog::backdrop{background:#0007}
         <label class="f" for="pfPhone">เบอร์โทรศัพท์</label><input id="pfPhone" type="tel" inputmode="tel" maxlength="20" placeholder="เช่น 081-234-5678">
         <label class="f" for="pfSal">เงินเดือน (บาท)</label><input id="pfSal" type="number" inputmode="decimal" min="0" max="9999999" step="0.01">
         <p class="muted" id="pfSalNote" style="margin:2px 0 0"></p>
+        <div id="pfNewPinBox" hidden><label class="f" for="pfNewPin">เปลี่ยน PIN (ไม่บังคับ — เว้นว่างถ้าไม่เปลี่ยน)</label><input id="pfNewPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="PIN ใหม่ 4 หลัก"></div>
         <button class="primary full" type="submit" id="pfSave" style="margin:12px 0 10px">💾 บันทึกข้อมูล</button>
       </form>
       <button class="full" id="btnLogout">ออกจากระบบ</button>
@@ -248,6 +259,17 @@ dialog::backdrop{background:#0007}
     <button id="dlgDel" class="adm" hidden style="color:var(--bad)">ลบ</button>
   </div>
   <button class="primary full" id="dlgClose" style="margin-top:8px">ปิด</button>
+</dialog>
+<dialog id="pinDlg">
+  <h3 style="margin:0 0 6px;color:var(--pea)">ตั้ง PIN สำหรับข้อมูลส่วนตัว?</h3>
+  <p style="margin:0 0 4px">ต้องการตั้งรหัส PIN 4 หลัก สำหรับดูและแก้ไขข้อมูลส่วนตัวหรือไม่ <b>(ไม่บังคับ)</b></p>
+  <p class="muted" style="margin:0 0 10px">PIN ใช้เฉพาะดู/แก้ไขข้อมูลส่วนบุคคลในหน้าบัญชีเท่านั้น ไม่ใช้ตอนเข้าระบบหรือบันทึกเวร เมื่อตั้งแล้ว ทุกครั้งที่จะดูหรือแก้ข้อมูลต้องใส่ PIN ก่อน</p>
+  <div class="pinrow"><div><label class="f" for="pinNew">PIN 4 หลัก</label><input class="pin" id="pinNew" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></div>
+    <div><label class="f" for="pinNew2">ยืนยัน PIN</label><input class="pin" id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"></div></div>
+  <p class="muted" id="pinErr" style="color:var(--bad);min-height:1.4em;margin:6px 0 0"></p>
+  <button class="primary full" id="pinSet">ตั้ง PIN และบันทึก</button>
+  <button class="full" id="pinSkip" style="margin-top:8px">ไม่ตั้ง บันทึกเลย</button>
+  <button class="full" id="pinCancel" style="margin-top:8px;border:0;background:none;color:var(--mute)">ยกเลิก</button>
 </dialog>
 <div class="toast" id="toast" hidden></div>
 <div class="busy" id="busy" hidden><div id="busyMsg">กำลังโหลด…</div></div>
@@ -291,9 +313,11 @@ async function api(fn,...a){
   if(fn==='apiSetSent')return rpc('duty_set_sent',{p_id:emp,p_log:a[0],p_sent:a[1],p_pw:pw||null});
   if(fn==='apiDelete')return rpc('duty_delete',{p_id:emp,p_pw:pw||'',p_log:a[0]});
   if(fn==='apiProfile')return rpc('duty_profile_save',{p_id:emp,...a[0]});
+  if(fn==='apiProfileGet')return rpc('duty_profile_get',{p_id:emp,p_pin:a[0]});
   if(fn==='apiWeather')return (await rpc('duty_set_weather',{p_id:emp,p_pw:pw||'',p_list:a[0]})).weather;
 }
 
+let pinOk=null, prof=null;
 let emp=lsGet('emp',''), pw='', me=null, roster=[], people={assts:[],weather:['ปกติ']}, logs=new Map(), lineReady=false, view='app', pendInit=null;
 
 const pad=n=>String(n).padStart(2,'0');
@@ -451,9 +475,14 @@ $('#rCsv').onclick=()=>{
 function renderSet(){
   if(!me)return;
   $('#acct').innerHTML=`<b>${esc(me.name)}</b><br><span class="muted">รหัส ${esc(me.id)}${me.position?' · '+esc(me.position):''}${me.admin?' · ผู้ดูแลระบบ':''}</span>`;
-  if(!renderSet.dirty){$('#pfName').value=me.fname||'';$('#pfSur').value=me.sname||'';$('#pfPos').value=me.position||'';$('#pfPhone').value=me.phone||'';$('#pfSal').value='';}
-  $('#pfSal').placeholder=me.hasSalary?'บันทึกไว้แล้ว — กรอกเฉพาะเมื่อต้องการเปลี่ยน':'ยังไม่ได้บันทึก';
-  $('#pfSalNote').textContent=me.hasSalary?'เพื่อความเป็นส่วนตัว ระบบไม่แสดงตัวเลขเงินเดือนที่บันทึกไว้':'';
+  const locked=me.hasPin&&!pinOk;
+  $('#pfLock').hidden=!locked;$('#pf').hidden=locked;$('#pfNewPinBox').hidden=!me.hasPin;
+  if(locked)return;
+  const src=pinOk?prof:me;
+  if(!renderSet.dirty){$('#pfName').value=src.fname||'';$('#pfSur').value=src.sname||'';$('#pfPos').value=src.position||'';$('#pfPhone').value=src.phone||'';
+    $('#pfSal').value=pinOk&&prof.salary!=null?prof.salary:'';$('#pfNewPin').value='';}
+  $('#pfSal').placeholder=pinOk?'ยังไม่ได้บันทึก':me.hasSalary?'บันทึกไว้แล้ว — กรอกเฉพาะเมื่อต้องการเปลี่ยน':'ยังไม่ได้บันทึก';
+  $('#pfSalNote').textContent=pinOk?'🔓 ปลดล็อกด้วย PIN แล้ว — จะล็อกอีกครั้งเมื่อบันทึกหรือออกจากหน้านี้':me.hasSalary?'ระบบไม่แสดงตัวเลขเงินเดือนที่บันทึกไว้ ตั้ง PIN เพื่อดูได้':'';
   $('#lstWeather').innerHTML=people.weather.map((n,i)=>`<span>${esc(n)}<button data-i="${i}" aria-label="ลบ ${esc(n)}">✕</button></span>`).join('');
   $('#botState').textContent=lineReady?'✅ BOT พร้อมส่งเข้ากลุ่ม':'⚠️ BOT ยังไม่พร้อม — ต้องตั้ง Secrets LINE_CHANNEL_TOKEN / LINE_CHANNEL_SECRET และเชิญ BOT เข้ากลุ่ม (พิมพ์ "ตั้งกลุ่มรายงาน" ในกลุ่ม)';
 }
@@ -462,15 +491,41 @@ $('#v-set').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.i!=null)saveWeather(people.weather.filter((_,i)=>i!=b.dataset.i));
   if(b.dataset.add){const inp=$('#addWeather'),v=inp.value.trim();if(v&&!people.weather.includes(v)){inp.value='';saveWeather([...people.weather,v])}}};
 $('#pf').oninput=()=>renderSet.dirty=true;
-$('#pf').onsubmit=async e=>{e.preventDefault();
-  const sal=$('#pfSal').value.trim();
+const PINERR={bad_pin:'PIN ไม่ถูกต้อง',pin_locked:'ใส่ PIN ผิดหลายครั้ง ล็อก 15 นาที — หรือให้ผู้ดูแลล้าง PIN',bad_new_pin:'PIN ต้องเป็นตัวเลข 4 หลัก',no_pin:'ยังไม่ได้ตั้ง PIN'};
+$('#pfUnlock').onclick=async()=>{const pin=$('#pfPinIn').value.trim();if(!/^\d{4}$/.test(pin)){toast('ใส่ PIN ตัวเลข 4 หลัก');return}
+  $('#pfUnlock').disabled=true;
+  try{const r=await api('apiProfileGet',pin);pinOk=pin;prof=r.profile;$('#pfPinIn').value='';renderSet.dirty=false;renderSet()}
+  catch(x){const m=String(x&&x.message||x);toast(PINERR[m]||('ปลดล็อกไม่สำเร็จ: '+m),4500);$('#pfPinIn').value='';$('#pfPinIn').focus()}
+  $('#pfUnlock').disabled=false};
+$('#pfPinIn').onkeydown=e=>{if(e.key==='Enter')$('#pfUnlock').click()};
+async function saveProfile(newPin){
+  const sal=$('#pfSal').value.trim(), np=newPin||($('#pfNewPin').value.trim()||null);
+  if(np&&!/^\d{4}$/.test(np)){toast('PIN ต้องเป็นตัวเลข 4 หลัก');return false}
   $('#pfSave').disabled=true;
   try{
-    const r=await api('apiProfile',{p_name:$('#pfName').value.trim(),p_surname:$('#pfSur').value.trim(),p_position:$('#pfPos').value.trim(),p_phone:$('#pfPhone').value.trim(),p_salary:sal===''?null:sal});
-    me={...me,...r.me};renderSet.dirty=false;renderSet();renderPreview();$('#who').innerHTML=`${me.admin?'ผู้ดูแลระบบ':'พชง.เวร'}<br><b>${esc(me.name)}</b>`;toast('✅ บันทึกข้อมูลแล้ว');
-  }catch(x){const m=String(x&&x.message||x);toast(m==='bad_phone'?'เบอร์โทรไม่ถูกต้อง':m==='bad_salary'?'เงินเดือนไม่ถูกต้อง (ตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง)':m==='missing_fields'?'กรอกชื่อและนามสกุล':'บันทึกไม่สำเร็จ: '+m,4500)}
-  $('#pfSave').disabled=false};
-$('#btnLogout').onclick=()=>{emp='';pw='';me=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';adminBtn();show('app')};
+    const r=await api('apiProfile',{p_name:$('#pfName').value.trim(),p_surname:$('#pfSur').value.trim(),p_position:$('#pfPos').value.trim(),p_phone:$('#pfPhone').value.trim(),
+      p_salary:sal===''?(pinOk&&prof.salary!=null?'':null):sal,p_pin:pinOk||null,p_new_pin:np});
+    me={...me,...r.me};pinOk=null;prof=null;renderSet.dirty=false;renderSet();renderPreview();
+    $('#who').innerHTML=`${me.admin?'ผู้ดูแลระบบ':'พชง.เวร'}<br><b>${esc(me.name)}</b>`;
+    toast(np?'✅ บันทึกข้อมูลและตั้ง PIN แล้ว':'✅ บันทึกข้อมูลแล้ว');return true;
+  }catch(x){const m=String(x&&x.message||x);
+    toast(PINERR[m]||(m==='bad_phone'?'เบอร์โทรไม่ถูกต้อง':m==='bad_salary'?'เงินเดือนไม่ถูกต้อง (ตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง)':m==='missing_fields'?'กรอกชื่อและนามสกุล':'บันทึกไม่สำเร็จ: '+m),4500);
+    if(m==='bad_pin'||m==='pin_locked'){pinOk=null;prof=null;renderSet()}
+    return false;
+  }finally{$('#pfSave').disabled=false}
+}
+$('#pf').oninput=()=>renderSet.dirty=true;
+$('#pf').onsubmit=e=>{e.preventDefault();
+  if(me.hasPin){saveProfile(null);return}
+  /* ยังไม่มี PIN: ถามก่อนว่าจะตั้งหรือไม่ (ไม่บังคับ) */
+  $('#pinNew').value='';$('#pinNew2').value='';$('#pinErr').textContent='';$('#pinDlg').showModal();};
+$('#pinSet').onclick=async()=>{const a=$('#pinNew').value.trim(),b=$('#pinNew2').value.trim();
+  if(!/^\d{4}$/.test(a)){$('#pinErr').textContent='PIN ต้องเป็นตัวเลข 4 หลัก';return}
+  if(a!==b){$('#pinErr').textContent='PIN ทั้งสองช่องไม่ตรงกัน';return}
+  $('#pinDlg').close();await saveProfile(a)};
+$('#pinSkip').onclick=async()=>{$('#pinDlg').close();await saveProfile(null)};
+$('#pinCancel').onclick=()=>$('#pinDlg').close();
+$('#btnLogout').onclick=()=>{emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';adminBtn();show('app')};
 
 /* ---------- login ---------- */
 function fillSelects(){
@@ -515,6 +570,7 @@ $('#adminPw').onkeydown=e=>{if(e.key==='Enter')$('#btnAdmin').click()};
 
 /* ---------- views ---------- */
 function show(v){
+  if(v!=='set'&&(pinOk||prof)){pinOk=null;prof=null;renderSet.dirty=false}
   view=v;
   const needLogin=!me;
   for(const s of document.querySelectorAll('.v'))s.hidden=true;

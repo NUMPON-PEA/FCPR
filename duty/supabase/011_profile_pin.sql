@@ -1,0 +1,8 @@
+-- PIN 4 หลักสำหรับข้อมูลส่วนตัว (ไม่บังคับ) — ใช้งานจริงบน Supabase แล้ว (migration: duty_profile_pin)
+-- fcpr_employees: pin_hash (bcrypt), pin_fails, pin_locked_until
+-- duty__pin_check(p_emp,p_pin)      : ภายใน (revoke execute) ผิด 5 ครั้ง ล็อก 15 นาที
+-- duty_profile_get(p_id,p_pin)      : คืนข้อมูลส่วนตัว (รวมเงินเดือน) เมื่อ PIN ถูกต้อง / no_pin ถ้ายังไม่ตั้ง
+-- duty_profile_save(p_id,p_name,p_surname,p_position,p_phone,p_salary,p_pin,p_new_pin)
+--     ถ้ามี PIN แล้วต้องส่ง p_pin ที่ถูกต้อง; p_new_pin = ตั้ง/เปลี่ยน PIN (4 หลัก)
+-- fcpr_admin_reset_pin(p_admin,p_pw,p_target) : ผู้ดูแลล้าง PIN ให้พนักงานที่ลืม
+-- duty_init.me เพิ่ม hasPin; fcpr_admin_list เพิ่ม hasPin
