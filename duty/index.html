@@ -100,8 +100,13 @@ nav.tabs button.on{color:var(--pea);font-weight:700}
 .rec .abn{font-size:13px;color:var(--bad)}
 .rec .acts{grid-row:1/4;grid-column:2;display:flex;flex-direction:column;gap:6px;align-items:end}
 .sent{border-radius:999px;min-height:36px;padding:4px 12px;font-size:13px}
-.sent.y{background:var(--ok);border-color:var(--ok);color:#fff}
-.sent.n{color:var(--bad);border-color:var(--bad);background:none}
+.sw{position:relative;overflow:hidden;border-top:1px solid var(--line)}
+.sw:first-child{border-top:0}
+.sw .rec{position:relative;z-index:1;background:var(--panel);border-top:0;transition:transform .2s ease;touch-action:pan-y}
+.sw.drag .rec{transition:none}
+.swdel{position:absolute;top:0;right:0;bottom:0;width:96px;border:0;border-radius:0;background:var(--bad);color:#fff;font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.swdel.arm{background:#8b0000}
+.swhint{font-size:12px;color:var(--mute);margin:0 0 6px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .list span{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 2px 2px 12px;font-size:14px}
@@ -186,7 +191,7 @@ dialog::backdrop{background:#0007}
         <div><label class="f" for="rFrom">ตั้งแต่</label><input type="date" id="rFrom"></div>
         <div><label class="f" for="rTo">ถึง</label><input type="date" id="rTo"></div>
         <div><label class="f" for="rDay">ประเภทวัน</label><select id="rDay"><option value="">ทั้งหมด</option><option value="normal">วันปกติ</option><option value="holiday">วันหยุด</option></select></div>
-        <div><label class="f" for="rSent">สถานะส่ง</label><select id="rSent"><option value="">ทั้งหมด</option><option value="y">ส่งแล้ว ✓</option><option value="n">ไม่ส่ง ✗</option></select></div>
+        
       </div>
       <label class="f" for="rHead">พชง.เวร</label><select id="rHead"></select>
       <div class="seg" style="margin-top:10px">
@@ -194,7 +199,7 @@ dialog::backdrop{background:#0007}
       </div>
     </div>
     <div class="kpis" id="kpis"></div>
-    <div class="card"><div id="recs"></div><p class="muted" id="rEmpty"></p></div>
+    <div class="card"><p class="swhint" id="swHint" hidden>👈 ปัดรายการไปทางซ้ายเพื่อลบเวร</p><div id="recs"></div><p class="muted" id="rEmpty"></p></div>
     <div class="grid2">
       <button id="rCopy">คัดลอกตาราง</button>
       <button class="primary" id="rCsv">ส่งออก CSV</button>
@@ -329,7 +334,7 @@ const thShort=s=>pd(s).toLocaleDateString('th-TH',{weekday:'short',day:'numeric'
 
 function toast(t,ms=2600){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,ms)}
 function busy(t){$('#busy').hidden=!t;if(t)$('#busyMsg').textContent=t}
-const ERR={not_found:'ไม่พบรหัสพนักงานหรือชื่อนี้ พิมพ์ชื่อแล้วเลือกจากรายการ หรือแจ้งผู้ดูแลระบบ',ambiguous:'มีชื่อซ้ำกัน กรุณาใช้รหัสพนักงาน',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
+const ERR={not_owner:'ลบได้เฉพาะเวรของตัวเอง',not_found:'ไม่พบรหัสพนักงานหรือชื่อนี้ พิมพ์ชื่อแล้วเลือกจากรายการ หรือแจ้งผู้ดูแลระบบ',ambiguous:'มีชื่อซ้ำกัน กรุณาใช้รหัสพนักงาน',blocked:'รหัสนี้ถูกระงับการใช้งาน',bad_admin_password:'รหัสผ่านผู้ดูแลระบบไม่ถูกต้อง',forbidden:'ไม่มีสิทธิ์แก้ไขรายการนี้ (แก้ได้เฉพาะเวรของตัวเองหรือผู้ดูแล)',bad_shift:'ช่วงเวลาไม่ถูกต้อง (วันปกติมีเฉพาะ 16:30-00:30)'};
 function err(e){
   const m=String(e&&e.message||e);
   if(m==='not_found'||m==='blocked'||m==='ambiguous'){emp='';me=null;lsSet('emp','');show('app');$('#loginMsg').textContent=ERR[m];return}
@@ -390,7 +395,7 @@ function renderPreview(){
   const r=cur();$('#preview').textContent=r.text;
   $('#btnShare').href='https://line.me/R/share?text='+encodeURIComponent(r.text);
   const ex=logs.get(r.id);
-  $('#exists').textContent=ex?`เวรนี้บันทึกไว้แล้ว (${ex.sent?'ส่งแล้ว ✓':'ยังไม่ส่ง ✗'}) — บันทึกอีกครั้งจะแทนที่ข้อมูลเดิม`:'';
+  $('#exists').textContent=ex?'เวรนี้บันทึกไว้แล้ว — บันทึกอีกครั้งจะแทนที่ข้อมูลเดิม':'';
   $('#btnBot').innerHTML=lineReady?'<b>🤖</b>ส่ง BOT':'<b>🤖</b>BOT ไม่พร้อม';
   $('#btnBot').disabled=!lineReady;
 }
@@ -400,13 +405,12 @@ $('#segDay').onclick=e=>{const b=e.target.closest('button');if(b){F.dayType=b.da
 /* ---------- บันทึกขึ้นเซิร์ฟเวอร์ + สถานะ + ส่งซ้ำ ---------- */
 const hm=()=>new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
 function setSync(st,msg,retry){const e=$('#sync');e.hidden=!st;e.className='sync '+(st||'');$('#syncMsg').textContent=msg||'';$('#btnRetry').hidden=!retry}
-async function push(job){ // job = {emp, rec, bot, markSent}
+async function push(job){ // job = {emp, rec, bot}
   lsSet('pending',job);setSync('busy','⏳ กำลังส่งข้อมูลขึ้นเซิร์ฟเวอร์…');
   try{
     const res=await api('apiSave',job.rec,!!job.bot);let rec=res.rec;
-    if(job.markSent&&!rec.sent){await api('apiSetSent',rec.id,true);rec={...rec,sent:true}}
     logs.set(rec.id,rec);lsSet('pending',null);renderPreview();
-    setSync('ok',`☁️ บันทึกขึ้นเซิร์ฟเวอร์แล้ว ${hm()} น.${rec.sent?' · ส่งแล้ว ✓':' · ยังไม่ส่ง ✗'}`);
+    setSync('ok',`☁️ บันทึกขึ้นเซิร์ฟเวอร์แล้ว ${hm()} น.`);
     return res;
   }catch(e){
     const m=String(e&&e.message||e);
@@ -418,53 +422,69 @@ async function push(job){ // job = {emp, rec, bot, markSent}
 $('#btnRetry').onclick=()=>{const j=lsGet('pending',null);if(j&&j.emp===emp)push(j);else setSync('')};
 async function save(send){
   const r=cur();
-  if(send&&logs.get(r.id)?.sent&&!save.armed){save.armed=true;toast('เวรนี้ส่งไปแล้ว กดอีกครั้งเพื่อส่งซ้ำ',3500);setTimeout(()=>save.armed=false,4000);return}
-  save.armed=false;
   const res=await push({emp,rec:r,bot:!!send});
   if(!res)return;
   if(send){res.push&&res.push.ok?toast('✅ ส่งเข้ากลุ่ม LINE แล้ว'):toast('บันทึกแล้ว แต่ BOT ส่งไม่สำเร็จ: '+(res.push?.error||'')+' — ใช้ปุ่ม "ส่ง LINE" แทนได้',6000)}
-  else toast('บันทึกแล้ว (ยังไม่ส่ง ✗)');
+  else toast('✅ บันทึกแล้ว');
 }
 $('#btnBot').onclick=()=>save(true);
 $('#btnSave').onclick=()=>save(false);
-/* กดส่ง LINE: เปิด LINE ให้เลือกกลุ่ม + บันทึกขึ้นเซิร์ฟเวอร์พร้อมติกว่าส่งแล้ว */
-$('#btnShare').onclick=()=>{push({emp,rec:cur(),bot:false,markSent:true})};
+/* กดส่ง LINE: เปิด LINE ให้เลือกกลุ่ม + บันทึกขึ้นเซิร์ฟเวอร์ */
+$('#btnShare').onclick=()=>{push({emp,rec:cur(),bot:false})};
 
 /* ---------- report ---------- */
 function range(off){const n=new Date();$('#rFrom').value=ymd(new Date(n.getFullYear(),n.getMonth()+off,1));$('#rTo').value=ymd(new Date(n.getFullYear(),n.getMonth()+off+1,0));renderReport()}
 $('#rThis').onclick=()=>range(0);$('#rLast').onclick=()=>range(-1);
-for(const i of ['#rFrom','#rTo','#rDay','#rSent','#rHead'])$(i).onchange=renderReport;
+for(const i of ['#rFrom','#rTo','#rDay','#rHead'])$(i).onchange=renderReport;
 $('#rRefresh').onclick=refreshLogs;
 async function refreshLogs(){try{const l=await api('apiLogs');logs=new Map(l.map(r=>[r.id,r]));fillSelects();renderReport();renderPreview()}catch(e){err(e)}}
 const abn=r=>ITEMS.filter(([k])=>r.items[k]&&!r.items[k].ok).map(([k,l])=>l.replace(/^\S+\s/,'')+(r.items[k].note?' ('+r.items[k].note+')':''));
 function filtered(){
-  const f=$('#rFrom').value,t=$('#rTo').value,d=$('#rDay').value,s=$('#rSent').value,h=$('#rHead').value;
-  return [...logs.values()].filter(r=>(!f||r.date>=f)&&(!t||r.date<=t)&&(!d||r.dayType===d)&&(!s||(s==='y')===r.sent)&&(!h||r.head===h)).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift));
+  const f=$('#rFrom').value,t=$('#rTo').value,d=$('#rDay').value,h=$('#rHead').value;
+  return [...logs.values()].filter(r=>(!f||r.date>=f)&&(!t||r.date<=t)&&(!d||r.dayType===d)&&(!h||r.head===h)).sort((a,b)=>(b.date+b.shift).localeCompare(a.date+a.shift));
 }
 function renderReport(){
-  const rows=filtered(),sent=rows.filter(r=>r.sent).length,ab=rows.filter(r=>abn(r).length).length;
-  $('#kpis').innerHTML=[[rows.length,'เวรทั้งหมด',''],[sent,'ส่งแล้ว ✓','var(--ok)'],[rows.length-sent,'ยังไม่ส่ง ✗',rows.length-sent?'var(--bad)':''],[ab,'มีอุปกรณ์ผิดปกติ','']].map(([n,l,c])=>`<div class="kpi"><b style="color:${c||'inherit'}">${n}</b><span>${l}</span></div>`).join('');
-  $('#recs').innerHTML=rows.map(r=>{const a=abn(r);return `<div class="rec">
+  const rows=filtered(),hol=rows.filter(r=>r.dayType==='holiday').length,ab=rows.filter(r=>abn(r).length).length;
+  $('#kpis').innerHTML=[[rows.length,'เวรทั้งหมด',''],[hol,'เวรวันหยุด',''],[rows.length-hol,'เวรวันปกติ',''],[ab,'มีอุปกรณ์ผิดปกติ',ab?'var(--bad)':'']].map(([n,l,c])=>`<div class="kpi"><b style="color:${c||'inherit'}">${n}</b><span>${l}</span></div>`).join('');
+  $('#recs').innerHTML=rows.map(r=>{const a=abn(r),del=canDel(r);return `<div class="sw" data-id="${esc(r.id)}">${del?'<button class="swdel" data-del="1">🗑<span>ลบ</span></button>':''}<div class="rec">
     <b>${esc(thShort(r.date))} · ${esc(r.shift)}</b>
     <div class="sub">${r.dayType==='holiday'?'วันหยุด':'วันปกติ'} · ${esc(r.head)}${r.assistants.length?' · '+esc(r.assistants.join(', ')):''} · อากาศ: ${esc(r.weather)}</div>
     <div class="${a.length?'abn':'sub'}">${a.length?'ผิดปกติ: '+esc(a.join(', ')):'อุปกรณ์ปกติทั้งหมด'}</div>
-    <div class="acts"><button class="sent ${r.sent?'y':'n'}" data-sent="${esc(r.id)}">${r.sent?'✓ ส่งแล้ว':'✗ ไม่ส่ง'}</button><button class="sent" data-view="${esc(r.id)}">ดู</button></div></div>`}).join('');
+    <div class="acts"><button class="sent" data-view="${esc(r.id)}">ดู</button></div></div></div>`}).join('');
+  $('#swHint').hidden=!rows.some(canDel);
   $('#rEmpty').textContent=rows.length?'':(logs.size?'ไม่มีรายการตามตัวกรอง':'ยังไม่มีบันทึกเวร');
 }
+const canDel=r=>!!me&&(me.admin||r.headId===me.id);
+/* ปัดซ้ายเพื่อลบเวร (ลบในฐานข้อมูลด้วย) */
+const SWW=96;let swOpen=null;
+function swSet(el,x){el.querySelector('.rec').style.transform=x?`translateX(${-x}px)`:''}
+function swClose(){if(swOpen){swSet(swOpen,0);const d=swOpen.querySelector('.swdel');if(d){d.classList.remove('arm');d.innerHTML='🗑<span>ลบ</span>'}swOpen=null}}
+(()=>{let el=null,x0=0,y0=0,dx=0,mode='',base=0;
+  const box=$('#recs');
+  box.addEventListener('touchstart',e=>{const w=e.target.closest('.sw');if(!w||!w.querySelector('.swdel'))return;
+    if(swOpen&&swOpen!==w)swClose();el=w;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;mode='';base=swOpen===w?SWW:0},{passive:true});
+  box.addEventListener('touchmove',e=>{if(!el)return;const t=e.touches[0],mx=x0-t.clientX,my=t.clientY-y0;
+    if(!mode){if(Math.abs(mx)<8&&Math.abs(my)<8)return;mode=Math.abs(mx)>Math.abs(my)?'h':'v';if(mode==='h')el.classList.add('drag')}
+    if(mode!=='h')return;e.preventDefault();dx=Math.max(0,Math.min(SWW*1.4,base+mx));swSet(el,dx)},{passive:false});
+  box.addEventListener('touchend',()=>{if(!el)return;el.classList.remove('drag');
+    if(mode==='h'){if(dx>SWW/2){swSet(el,SWW);swOpen=el}else{swSet(el,0);if(swOpen===el)swClose()}}el=null});
+})();
+document.addEventListener('touchstart',e=>{if(swOpen&&!e.target.closest('.sw.drag,.swdel')&&!swOpen.contains(e.target))swClose()},{passive:true});
+async function delRec(id){busy('กำลังลบ…');try{await api('apiDelete',id);logs.delete(id);swOpen=null;renderReport();renderPreview();toast('🗑 ลบเวรแล้ว')}catch(e){err(e)}finally{busy()}}
 $('#recs').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.view)return openRec(b.dataset.view);
-  const id=b.dataset.sent,r=logs.get(id),v=!r.sent;logs.set(id,{...r,sent:v});renderReport();
-  try{await api('apiSetSent',id,v)}catch(e){logs.set(id,r);renderReport();err(e)}};
+  if(b.dataset.del){if(!b.classList.contains('arm')){b.classList.add('arm');b.innerHTML='แตะ<span>ยืนยันลบ</span>';return}
+    return delRec(b.closest('.sw').dataset.id)}
+  if(b.dataset.view){swClose();return openRec(b.dataset.view)}};
 let dlgId=null;
-function openRec(id){dlgId=id;$('#dlgDel').textContent='ลบ';$('#dlgDel').dataset.arm='';$('#dlgMsg').textContent=logs.get(id).text;$('#dlg').showModal()}
+function openRec(id){dlgId=id;$('#dlgDel').hidden=!canDel(logs.get(id));$('#dlgDel').textContent='ลบ';$('#dlgDel').dataset.arm='';$('#dlgMsg').textContent=logs.get(id).text;$('#dlg').showModal()}
 $('#dlgClose').onclick=()=>$('#dlg').close();
 $('#dlgDel').onclick=async()=>{const b=$('#dlgDel');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='แตะอีกครั้งเพื่อยืนยันการลบ';return}
-  $('#dlg').close();busy('กำลังลบ…');try{await api('apiDelete',dlgId);logs.delete(dlgId);renderReport();toast('ลบแล้ว')}catch(e){err(e)}finally{busy()}};
+  $('#dlg').close();delRec(dlgId)};
 $('#dlgEdit').onclick=()=>{const r=logs.get(dlgId);
   F={headId:r.headId===me.id?'':r.headId,date:r.date,dayType:r.dayType,shift:r.shift,assistants:[...r.assistants],weather:r.weather,items:JSON.parse(JSON.stringify(r.items))};$('#dlg').close();show('app')};
 const tbl=()=>{
-  const head=['วันที่','เวลา','ประเภทวัน','พชง.เวร','ผู้รายงาน','ผู้ช่วยช่าง',...ITEMS.map(([,l])=>l.replace(/^\S+\s/,'')),'สภาพอากาศ','ส่ง LINE'];
-  return [head,...filtered().map(r=>[r.date,r.shift,r.dayType==='holiday'?'วันหยุด':'วันปกติ',r.head,r.reporter,r.assistants.join(', '),...ITEMS.map(([k])=>r.items[k]?.ok===false?'ผิดปกติ'+(r.items[k].note?' ('+r.items[k].note+')':''):'ปกติ'),r.weather,r.sent?'ส่งแล้ว':'ไม่ส่ง'])];
+  const head=['วันที่','เวลา','ประเภทวัน','พชง.เวร','ผู้รายงาน','ผู้ช่วยช่าง',...ITEMS.map(([,l])=>l.replace(/^\S+\s/,'')),'สภาพอากาศ'];
+  return [head,...filtered().map(r=>[r.date,r.shift,r.dayType==='holiday'?'วันหยุด':'วันปกติ',r.head,r.reporter,r.assistants.join(', '),...ITEMS.map(([k])=>r.items[k]?.ok===false?'ผิดปกติ'+(r.items[k].note?' ('+r.items[k].note+')':''):'ปกติ'),r.weather])];
 };
 $('#rCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tbl().map(r=>r.join('\t')).join('\n'));toast('คัดลอกแล้ว วางใน Excel ได้เลย')}catch{toast('คัดลอกไม่ได้ ใช้ "ส่งออก CSV" แทน')}};
 $('#rCsv').onclick=()=>{
