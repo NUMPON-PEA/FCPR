@@ -17,7 +17,7 @@
       <div class="legend"><span><i class="sw s1"></i>เข้าสู่ระบบ</span><span><i class="sw s2"></i>เปิดระบบงาน</span></div></div>
       <div class="chartbox" id="chart"></div></section>
     <section class="panel"><div class="ph"><div><h2>ระบบที่ใช้มากที่สุด</h2><p>30 วันล่าสุด (จำนวนครั้งที่เปิด)</p></div></div><div class="bars" id="topLinks"></div></section>
-    <section class="panel"><div class="ph"><div><h2>ผู้ใช้งานมากที่สุด</h2><p>30 วันล่าสุด (จำนวนครั้งที่เปิดระบบ)</p></div></div><div class="bars" id="topUsers"></div></section>
+    <section class="panel"><div class="ph"><div><h2>ผู้ใช้งานมากที่สุด</h2><p>30 วันล่าสุด (จำนวนครั้งที่ใช้งาน ทุกระบบ)</p></div></div><div class="bars" id="topUsers"></div></section>
     <section class="panel span2"><div class="ph"><div><h2>กิจกรรมล่าสุด</h2><p>8 รายการล่าสุด ทุกระบบ</p></div><a class="btn sm" href="history.html">ดูประวัติทั้งหมด →</a></div>
       <div class="tw"><table class="ht"><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>เหตุการณ์</th><th>ระบบที่ใช้</th><th>เครื่อง</th></tr></thead><tbody id="recent"></tbody></table></div></section>
   </div>
@@ -65,7 +65,9 @@ async function load() {
     const m = await mp;
     const links = m == null ? r.top_links : [...r.top_links, { name: "ค้นหาตำแหน่งอุปกรณ์ (แอปบันทึกเวร)", opens: m.find, dev: m.findDev }, { name: "บันทึกเวลาปฏิบัติงาน ETE (แอปบันทึกเวร)", opens: m.ete, dev: m.eteDev }].sort((a, b) => b.opens - a.opens);
     bars($("topLinks"), links, x => x.name || "-", "opens");
-    bars($("topUsers"), r.top_users, x => `${x.name} (${x.id})`, "opens");
+    const tu = await Kit.call("fcpr_admin_top_users", { p_limit: 8 }).catch(() => null);  /* นับทุกกิจกรรมจากทุกระบบ */
+    if (tu && tu.ok) bars($("topUsers"), tu.top_users, x => x.id === "-" ? x.name : `${x.name} (${x.id})`, "n");
+    else bars($("topUsers"), r.top_users, x => `${x.name} (${x.id})`, "opens");
     const rc = await Kit.call("fcpr_admin_recent", { p_limit: 8 }).catch(() => null);  /* รวมทุกระบบ + รหัสเครื่อง */
     const recent = rc && rc.ok ? rc.recent : r.recent;
     $("recent").innerHTML = recent.length ? recent.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td><td>${x.device ? `<code title="${esc(x.device)}">${esc(x.device.slice(0, 8))}</code>` : '<span class="dv">-</span>'}</td></tr>`).join("") : '<tr><td colspan="6" class="msg">ยังไม่มีกิจกรรม</td></tr>';
