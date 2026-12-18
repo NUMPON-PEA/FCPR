@@ -84,9 +84,9 @@ body{overflow-x:clip}
 .lock b{font-size:16px}.pin{letter-spacing:.6em;text-align:center;font-size:24px;font-weight:700;max-width:220px;margin:auto}
 dialog .pinrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .muted{color:var(--mute);font-size:14px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:2px;min-height:64px;font-size:12px;color:var(--mute);background:none}
-nav.tabs button svg{padding:3px 18px;box-sizing:content-box;border-radius:99px;transition:background .15s}
+nav.tabs button svg{padding:3px 14px;box-sizing:content-box;border-radius:99px;transition:background .15s}
 nav.tabs button.on svg{background:#74045f1f}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button.on{color:var(--pea);font-weight:700}
@@ -340,9 +340,6 @@ dialog::backdrop{background:#0007}
       <div class="row"><input id="addWeather" placeholder="เช่น ฝนตกหนัก"><button data-add="weather">เพิ่ม</button></div>
     </div>
     <div class="card">
-      <button class="full findbtn" id="btnFind2" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="7" fill="#74045f"/><rect x="12" y="9" width="24" height="10" rx="2.5" fill="#fff"/><path d="M15 14h2m3 0h2m3 0h2m3 0h2" stroke="#74045f" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="31" r="9" fill="#fff"/><path d="M26 23.5 20 32h4.5l-2 7.5L29 30h-4.6z" fill="#f2b705" stroke="#c48f00" stroke-width=".8" stroke-linejoin="round"/></svg><span>ค้นหาอุปกรณ์<small>และแจ้งกระแสไฟฟ้าขัดข้อง</small></span></button>
-    </div>
-    <div class="card">
       <h2>บัญชีผู้ใช้</h2>
       <p id="acct" style="margin:0 0 6px"></p>
       <div class="lock" id="pfLock" hidden>
@@ -386,6 +383,7 @@ dialog::backdrop{background:#0007}
 <nav class="tabs" id="tabs">
   <button data-v="app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>บันทึกเวร</button>
   <button data-v="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>รายงาน</button>
+  <button data-v="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>ค้นหา</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
 </nav>
 
@@ -776,7 +774,7 @@ function show(v){
   const needLogin=!me&&v!=='find';
   for(const s of document.querySelectorAll('.v'))s.hidden=true;
   $('#v-'+(needLogin?'login':v)).hidden=false;
-  $('#tabs').hidden=!me||v==='find';
+  $('#tabs').hidden=!me;$('#fBack').hidden=!!me;
   for(const e of document.querySelectorAll('.adm'))e.hidden=!(me&&me.admin);
   $('#setTab').textContent=me&&me.admin?'ตั้งค่า':'บัญชี';
   for(const b of $('#tabs').children)b.classList.toggle('on',b.dataset.v===v);
@@ -801,11 +799,9 @@ function fHistRender(){const h=[...fCache.keys()],el=$('#fHist');el.hidden=!h.le
 async function fHistLoad(){try{const d=await rpc('duty_meter_recent',{});if(Array.isArray(d)){fCache=new Map(d.map(r=>[r.q,r]));fHistRender()}}catch{}}
 $('#fHist').onclick=e=>{const b=e.target.closest('button');if(b){$('#fQ').value=b.dataset.q;findGo()}};
 $('#fQ').oninput=e=>{const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v};
-let findFrom='app';
-function openFind(){findFrom=view==='find'?findFrom:view;$('#fBack').textContent=findFrom==='set'?'← กลับหน้าบัญชี':'← กลับหน้าแรก';try{history.pushState({find:1},'')}catch{}show('find')}
-$('#btnFind').onclick=openFind;$('#btnFind2').onclick=openFind;
-$('#fBack').onclick=()=>{if(history.state&&history.state.find)history.back();else show(findFrom)};
-addEventListener('popstate',()=>{if(view==='find')show(findFrom)});
+$('#btnFind').onclick=()=>{try{history.pushState({find:1},'')}catch{}show('find')};
+$('#fBack').onclick=()=>{if(history.state&&history.state.find)history.back();else show('app')};
+addEventListener('popstate',()=>{if(view==='find'&&!me)show('app')});
 $('#fForm').onsubmit=e=>{e.preventDefault();findGo()};
 const fWhen=t=>{const d=new Date(t);return d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'};
 function fShow(q,locs,at){
@@ -916,7 +912,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.36';
+const APP_VERSION='1.37';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
