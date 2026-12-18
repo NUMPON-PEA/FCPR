@@ -89,6 +89,7 @@ nav.tabs button{border:0;border-radius:0;flex-direction:column;gap:2px;min-heigh
 nav.tabs button svg{padding:3px 14px;box-sizing:content-box;border-radius:99px;transition:background .15s}
 nav.tabs button.on svg{background:#74045f1f}
 nav.tabs button svg{width:22px;height:22px}
+.rptHead{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-size:17px;font-weight:700;color:var(--pea);min-height:40px}:root[data-theme=dark] .rptHead{color:#d58ac6}.rptHead:focus-visible{outline:2px solid var(--pea);outline-offset:4px;border-radius:6px}.rptArr{font-size:14px;transition:transform .2s}.rptHead[aria-expanded="true"] .rptArr{transform:rotate(180deg)}#rpt{scroll-margin-top:72px}#rptBody{margin-top:10px}#rptBody[hidden]{display:none}
 nav.tabs button.on{color:var(--pea);font-weight:700}
 :root[data-theme=dark] nav.tabs button.on{color:#d58ac6}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -296,7 +297,8 @@ dialog::backdrop{background:#0007}
     </div>
     <div id="fOut"></div>
     <div class="card" id="rpt">
-      <h2>⚡ แจ้งกระแสไฟฟ้าขัดข้อง</h2>
+      <button type="button" class="rptHead" id="rptToggle" aria-expanded="false" aria-controls="rptBody"><span>⚡ แจ้งกระแสไฟฟ้าขัดข้อง</span><span class="rptArr" aria-hidden="true">▼</span></button>
+      <div id="rptBody" hidden>
       <label class="f" style="margin-top:0">อาการ (ติ๊กเลือก)</label>
       <div class="rtype" id="rType">
         <label><input type="radio" name="rtype" value="ไฟดับหลังเดียว">ไฟดับหลังเดียว</label>
@@ -319,6 +321,7 @@ dialog::backdrop{background:#0007}
       <input id="rName" maxlength="60" autocomplete="name" placeholder="ชื่อ-นามสกุล">
       <p class="rerr" id="rErr"></p>
       <button class="btn line full" type="button" id="rSend" style="font-weight:700;font-size:17px">💬 ส่งแจ้งทาง LINE พร้อมพิกัด</button>
+      </div>
     </div>
    </div>
   </section>
@@ -860,6 +863,7 @@ function rRender(){const e=$('#rLoc'),l=rLoc;
 $('#rName').value=lsGet('rptName','');$('#rPhone').value=lsGet('rptPhone','');
 $('#rPhone').oninput=e=>{const v=e.target.value.replace(/[^\d]/g,'');if(v!==e.target.value)e.target.value=v};
 $('#rpt').addEventListener('input',()=>{$('#rErr').textContent=''});
+$('#rptToggle').onclick=()=>{const b=$('#rptBody'),o=b.hidden;b.hidden=!o;$('#rptToggle').setAttribute('aria-expanded',o);if(o)setTimeout(()=>$('#rpt').scrollIntoView({behavior:'smooth',block:'start'}),30)};
 $('#rType').onchange=()=>{$('#rErr').textContent='';const o=document.querySelector('#rType input:checked')?.value==='อื่นๆ';$('#rOther').hidden=!o;if(o)$('#rOther').focus()};
 $('#rGps').onclick=()=>{
   if(!navigator.geolocation){toast('อุปกรณ์นี้ไม่รองรับการระบุตำแหน่ง');return}
@@ -912,7 +916,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.37';
+const APP_VERSION='1.38';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
