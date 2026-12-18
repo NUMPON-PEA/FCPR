@@ -340,6 +340,9 @@ dialog::backdrop{background:#0007}
       <div class="row"><input id="addWeather" placeholder="เช่น ฝนตกหนัก"><button data-add="weather">เพิ่ม</button></div>
     </div>
     <div class="card">
+      <button class="full findbtn" id="btnFind2" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="7" fill="#74045f"/><rect x="12" y="9" width="24" height="10" rx="2.5" fill="#fff"/><path d="M15 14h2m3 0h2m3 0h2m3 0h2" stroke="#74045f" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="31" r="9" fill="#fff"/><path d="M26 23.5 20 32h4.5l-2 7.5L29 30h-4.6z" fill="#f2b705" stroke="#c48f00" stroke-width=".8" stroke-linejoin="round"/></svg><span>ค้นหาอุปกรณ์<small>และแจ้งกระแสไฟฟ้าขัดข้อง</small></span></button>
+    </div>
+    <div class="card">
       <h2>บัญชีผู้ใช้</h2>
       <p id="acct" style="margin:0 0 6px"></p>
       <div class="lock" id="pfLock" hidden>
@@ -762,7 +765,7 @@ $('#btnEte').addEventListener('click',()=>{conf().then(c=>fetch(c.supabaseUrl+'/
 function showEmp(){const w=$('#empWrap');if(w.hidden){w.hidden=false;$('#empId').focus()}}
 $('#btnLogin').onclick=()=>{ // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
   const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}
-  hideSugg();emp=v;pw='';lsSet('loginAt',Date.now());$('#loginMsg').textContent='';boot();
+  hideSugg();emp=v;pw='';markAlive();$('#loginMsg').textContent='';boot();
 };
 $('#empId').onkeydown=e=>{if(e.key==='Enter')$('#btnLogin').click()};
 
@@ -798,9 +801,11 @@ function fHistRender(){const h=[...fCache.keys()],el=$('#fHist');el.hidden=!h.le
 async function fHistLoad(){try{const d=await rpc('duty_meter_recent',{});if(Array.isArray(d)){fCache=new Map(d.map(r=>[r.q,r]));fHistRender()}}catch{}}
 $('#fHist').onclick=e=>{const b=e.target.closest('button');if(b){$('#fQ').value=b.dataset.q;findGo()}};
 $('#fQ').oninput=e=>{const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v};
-$('#btnFind').onclick=()=>{try{history.pushState({find:1},'')}catch{}show('find')};
-$('#fBack').onclick=()=>{if(history.state&&history.state.find)history.back();else show('app')};
-addEventListener('popstate',()=>{if(view==='find')show('app')});
+let findFrom='app';
+function openFind(){findFrom=view==='find'?findFrom:view;$('#fBack').textContent=findFrom==='set'?'← กลับหน้าบัญชี':'← กลับหน้าแรก';try{history.pushState({find:1},'')}catch{}show('find')}
+$('#btnFind').onclick=openFind;$('#btnFind2').onclick=openFind;
+$('#fBack').onclick=()=>{if(history.state&&history.state.find)history.back();else show(findFrom)};
+addEventListener('popstate',()=>{if(view==='find')show(findFrom)});
 $('#fForm').onsubmit=e=>{e.preventDefault();findGo()};
 const fWhen=t=>{const d=new Date(t);return d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'};
 function fShow(q,locs,at){
@@ -898,23 +903,20 @@ async function boot(){
     const pj=lsGet('pending',null);if(pj&&pj.emp===emp)setSync('fail','⚠️ มีข้อมูลที่ยังส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ('+pj.rec.date+' '+pj.rec.shift+')',true);else setSync('');
   }catch(e){err(e)}finally{busy()}
 }
-/* ---------- เข้าสู่ระบบวันละครั้ง: หมดอายุเวลา 06:00 น. ของวันถัดไป (หลังจบเวร 16:30-00:30) ---------- */
-const RESET_HOUR=6;
-function sessExpired(){const t=lsGet('loginAt',0);if(!t)return true;const d=new Date(t);
-  const exp=new Date(d.getFullYear(),d.getMonth(),d.getDate(),RESET_HOUR,0,0);if(d>=exp)exp.setDate(exp.getDate()+1);return Date.now()>=exp.getTime()}
-function expireSession(){const last=emp;emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');lsSet('loginAt',0);renderSet.dirty=false;setSync('');
-  for(const d of document.querySelectorAll('dialog[open]'))try{d.close()}catch{}
-  $('#empId').value=last||'';show('app');$('#loginMsg').textContent='🔒 กรุณาเข้าสู่ระบบใหม่ (เข้าสู่ระบบวันละครั้ง)'}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&emp&&sessExpired())expireSession()});
-setInterval(()=>{if(emp&&sessExpired())expireSession()},5*60*1000);
-if(emp&&sessExpired()){expireSession()}
+/* ---------- อยู่ในระบบตลอดจนกว่าจะปัดปิดแอป: ใช้ sessionStorage (ล้างเมื่อปิดแอป/แท็บ) ---------- */
+const ALIVE='duty_alive';
+function sessAlive(){try{return sessionStorage.getItem(ALIVE)==='1'}catch{return false}}
+function markAlive(){try{sessionStorage.setItem(ALIVE,'1')}catch{}}
+function expireSession(){const last=emp;emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');renderSet.dirty=false;setSync('');
+  $('#empId').value=last||'';show('app');$('#loginMsg').textContent=''}
+if(emp&&!sessAlive()){expireSession()}
 /* ---------- โหมดมืด/สว่าง ---------- */
 function thmIcon(){const d=document.documentElement.dataset.theme==='dark';const b=$('#btnTheme');b.textContent=d?'☀️':'🌙';b.setAttribute('aria-label',d?'เปลี่ยนเป็นโหมดสว่าง':'เปลี่ยนเป็นโหมดมืด');b.title=b.getAttribute('aria-label')}
 $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('peaDuty.theme',t)}catch{}thmIcon()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.35';
+const APP_VERSION='1.36';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
