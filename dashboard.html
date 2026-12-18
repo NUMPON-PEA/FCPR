@@ -50,19 +50,19 @@ async function loadMeter() {
   try {
     const r = await Kit.call("fcpr_admin_meter_stats");
     if (!r.ok) throw new Error(r.error);
-    return Number(r.totals.d30) || 0;
+    return { find: Number(r.totals.d30) || 0, ete: Number((r.apps || {}).ete) || 0 };
   } catch { /* โหลดไม่ได้: ไม่แสดงแถวค้นหาอุปกรณ์ในรายการระบบที่ใช้มากที่สุด */ }
 }
 async function load() {
   $("refresh").disabled = true;
   try {
-    const mp = loadMeter();  /* จำนวนครั้งค้นหาอุปกรณ์ 30 วัน (null = โหลดไม่ได้) */
+    const mp = loadMeter();  /* จำนวนครั้ง 30 วันจากแอปบันทึกเวร (undefined = โหลดไม่ได้) */
     const r = await Kit.call("fcpr_admin_dashboard");
     if (!r.ok) throw new Error(r.error);
     $("tiles").innerHTML = TILES.map(([k, t, u]) => `<div class="tile"><span>${t}</span><b>${Number(r.totals[k]).toLocaleString("th-TH")}</b><em>${u}</em></div>`).join("");
     $("chart").innerHTML = chart(r.daily);
     const m = await mp;
-    const links = m == null ? r.top_links : [...r.top_links, { name: "ค้นหาตำแหน่งอุปกรณ์ (แอปบันทึกเวร)", opens: m }].sort((a, b) => b.opens - a.opens);
+    const links = m == null ? r.top_links : [...r.top_links, { name: "ค้นหาตำแหน่งอุปกรณ์ (แอปบันทึกเวร)", opens: m.find }, { name: "บันทึกเวลาปฏิบัติงาน ETE (แอปบันทึกเวร)", opens: m.ete }].sort((a, b) => b.opens - a.opens);
     bars($("topLinks"), links, x => x.name || "-", "opens");
     bars($("topUsers"), r.top_users, x => `${x.name} (${x.id})`, "opens");
     $("recent").innerHTML = r.recent.length ? r.recent.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join("") : '<tr><td colspan="5" class="msg">ยังไม่มีกิจกรรม</td></tr>';

@@ -748,6 +748,8 @@ sugg.addEventListener('keydown',e=>{const li=e.target.closest('li');if(!li)retur
   if(e.key==='ArrowUp'){e.preventDefault();(li.previousElementSibling||$('#empId')).focus()}});
 $('#empId').addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!sugg.hidden){e.preventDefault();const f=sugg.querySelector('li[data-n]');f&&f.focus()}if(e.key==='Escape')hideSugg()});
 document.addEventListener('click',e=>{if(!e.target.closest('#v-login'))hideSugg()});
+/* นับจำนวนครั้งที่กดปุ่ม บันทึกเวลาปฏิบัติงาน ETE (แสดงในแดชบอร์ด Admin) ใช้ keepalive ให้ส่งได้แม้เปลี่ยนหน้า ไม่แจ้ง error */
+$('#btnEte').addEventListener('click',()=>{conf().then(c=>fetch(c.supabaseUrl+'/rest/v1/rpc/duty_app_hit',{method:'POST',keepalive:true,headers:{apikey:c.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify({p_emp:emp||null,p_app:'ete'})})).catch(()=>{})});
 function showEmp(){const w=$('#empWrap');if(w.hidden){w.hidden=false;$('#empId').focus()}}
 $('#btnLogin').onclick=()=>{ if($('#empWrap').hidden){showEmp();return} // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
   const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}
@@ -903,7 +905,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.30';
+const APP_VERSION='1.31';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
