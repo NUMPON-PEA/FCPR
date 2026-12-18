@@ -59,7 +59,7 @@ button:disabled{opacity:.5}
 #items{font-size:.75em}#items .it{padding:7px 0;gap:6px}#items .it:first-child{padding-top:0}
 #items .tg{border-radius:9px}#items .tg button{min-height:36px;min-width:54px;padding:6px 8px;font-size:1em}#items .it input{min-height:38px;padding:6px 10px;font-size:16px}
 /* ผู้ช่วยช่าง 2 คอลัมน์ */
-#segAsst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#segAsst button{padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:center}
+#segAsst,#segWeather{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#segAsst button,#segWeather button{padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:center}
 pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin:0;font:15px/1.6 inherit;font-family:inherit}
 .full{width:100%}
 .primary{background:var(--pea);border-color:var(--pea);color:#fff}
@@ -923,7 +923,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.39';
+const APP_VERSION='1.40';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
