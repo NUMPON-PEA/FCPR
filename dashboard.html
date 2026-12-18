@@ -44,7 +44,7 @@ function chart(daily) {
 }
 function bars(el, rows, label, valueKey) {
   const max = Math.max(1, ...rows.map(r => r[valueKey]));
-  el.innerHTML = rows.length ? rows.map(r => `<div class="brow"><div class="bl"><span>${esc(label(r))}</span><b>${r[valueKey]}</b></div><div class="bt"><i style="width:${Math.max(3, r[valueKey] / max * 100)}%"></i></div></div>`).join("") : '<div class="msg">ยังไม่มีข้อมูล</div>';
+  el.innerHTML = rows.length ? rows.map(r => `<div class="brow"><div class="bl"><span>${esc(label(r))}</span><b>${r[valueKey]}${r.dev != null ? ` <small class="dv">ครั้ง · ${r.dev} เครื่อง</small>` : ""}</b></div><div class="bt"><i style="width:${Math.max(3, r[valueKey] / max * 100)}%"></i></div></div>`).join("") : '<div class="msg">ยังไม่มีข้อมูล</div>';
 }
 async function loadMeter() {
   try {
@@ -63,7 +63,7 @@ async function load() {
     $("tiles").innerHTML = TILES.map(([k, t, u]) => `<div class="tile"><span>${t}</span><b>${Number(r.totals[k]).toLocaleString("th-TH")}</b><em>${u}</em></div>`).join("");
     $("chart").innerHTML = chart(r.daily);
     const m = await mp;
-    const links = m == null ? r.top_links : [...r.top_links, { name: `ค้นหาตำแหน่งอุปกรณ์ (แอปบันทึกเวร) · ${m.findDev} เครื่อง`, opens: m.find }, { name: `บันทึกเวลาปฏิบัติงาน ETE (แอปบันทึกเวร) · ${m.eteDev} เครื่อง`, opens: m.ete }].sort((a, b) => b.opens - a.opens);
+    const links = m == null ? r.top_links : [...r.top_links, { name: "ค้นหาตำแหน่งอุปกรณ์ (แอปบันทึกเวร)", opens: m.find, dev: m.findDev }, { name: "บันทึกเวลาปฏิบัติงาน ETE (แอปบันทึกเวร)", opens: m.ete, dev: m.eteDev }].sort((a, b) => b.opens - a.opens);
     bars($("topLinks"), links, x => x.name || "-", "opens");
     bars($("topUsers"), r.top_users, x => `${x.name} (${x.id})`, "opens");
     $("recent").innerHTML = r.recent.length ? r.recent.map(x => `<tr><td>${esc(x.at)}</td><td>${esc(x.id)}</td><td>${esc(x.name)}</td><td>${esc(x.event)}</td><td>${esc(x.detail)}</td></tr>`).join("") : '<tr><td colspan="5" class="msg">ยังไม่มีกิจกรรม</td></tr>';

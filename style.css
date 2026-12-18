@@ -108,3 +108,4 @@ footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute);text-align:ce
 .sugg li small{color:var(--mute);font-size:12px}
 .sugg li:hover,.sugg li:focus{background:#f3eaf7;outline:none}
 .sugg li.none{color:var(--mute);cursor:default}.sugg li.none:hover{background:none}
+.bl b{white-space:nowrap;flex:none}.bl .dv{font-weight:400;font-size:12px;color:var(--mute)}
