@@ -55,6 +55,11 @@ button:disabled{opacity:.5}
 .tg .okb[aria-pressed=true]{background:var(--ok);color:#fff}
 .tg .badb[aria-pressed=true]{background:var(--bad);color:#fff}
 .it input{grid-column:1/-1}
+/* สถานะอุปกรณ์ ขนาดเล็กลง 25% */
+#items{font-size:.75em}#items .it{padding:7px 0;gap:6px}#items .it:first-child{padding-top:0}
+#items .tg{border-radius:9px}#items .tg button{min-height:36px;min-width:54px;padding:6px 8px;font-size:1em}#items .it input{min-height:38px;padding:6px 10px;font-size:16px}
+/* ผู้ช่วยช่าง 2 คอลัมน์ */
+#segAsst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#segAsst button{padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:center}
 pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin:0;font:15px/1.6 inherit;font-family:inherit}
 .full{width:100%}
 .primary{background:var(--pea);border-color:var(--pea);color:#fff}
@@ -464,7 +469,7 @@ let cfg=null;
 const conf=async()=>cfg||(cfg=await fetch('../config.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('config');return r.json()}));
 async function rpc(fn,args){
   const c=await conf();
-  const r=await fetch(c.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.supabaseKey,'Content-Type':'application/json','x-device-id':DEV},body:JSON.stringify(args)});
+  const r=await fetch(c.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',keepalive:fn==='duty_save',headers:{apikey:c.supabaseKey,'Content-Type':'application/json','x-device-id':DEV},body:JSON.stringify(args)});
   if(!r.ok)throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้ ('+r.status+')');
   const d=await r.json();
   if(d&&d.ok===false)throw new Error(d.error||'error');
@@ -600,7 +605,9 @@ async function save(send){
 $('#btnBot').onclick=()=>save(true);
 $('#btnSave').onclick=()=>save(false);
 /* กดส่ง LINE: เปิด LINE ให้เลือกกลุ่ม + บันทึกขึ้นเซิร์ฟเวอร์ */
-$('#btnShare').onclick=()=>{push({emp,rec:cur(),bot:false})};
+$('#btnShare').onclick=()=>{push({emp,rec:cur(),bot:false}).then(r=>{if(r)toast('✅ บันทึกแล้ว (เปิด LINE เพื่อส่งเข้ากลุ่ม)')})};
+/* กลับมาจาก LINE: ถ้าบันทึกค้าง ส่งซ้ำให้อัตโนมัติ */
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!me)return;const j=lsGet('pending',null);if(j&&j.emp===emp&&!$('#sync').classList.contains('busy'))push(j)});
 
 /* ---------- report ---------- */
 function range(off){const n=new Date();$('#rFrom').value=ymd(new Date(n.getFullYear(),n.getMonth()+off,1));$('#rTo').value=ymd(new Date(n.getFullYear(),n.getMonth()+off+1,0));renderReport()}
@@ -916,7 +923,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.38';
+const APP_VERSION='1.39';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
