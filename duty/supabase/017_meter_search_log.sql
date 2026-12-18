@@ -26,6 +26,7 @@ begin
 end $$;
 
 -- สถิติสำหรับแดชบอร์ด Admin
+-- ต้องอ้างคอลัมน์ผ่าน alias (l.found) เพราะ found เป็นตัวแปรในตัวของ PL/pgSQL ถ้าเขียน found เฉยๆ จะ error "column reference is ambiguous"
 create or replace function public.fcpr_admin_meter_stats(p_admin text, p_pw text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare t date := (now() at time zone 'Asia/Bangkok')::date;
@@ -33,18 +34,18 @@ begin
   if not fcpr__admin(p_admin, p_pw) then return jsonb_build_object('ok', false, 'error', 'bad_admin_password'); end if;
   return jsonb_build_object('ok', true,
     'totals', (select jsonb_build_object(
-        'today', count(*) filter (where (at at time zone 'Asia/Bangkok')::date = t),
-        'users_today', count(distinct emp_id) filter (where (at at time zone 'Asia/Bangkok')::date = t),
-        'd7', count(*) filter (where (at at time zone 'Asia/Bangkok')::date > t - 7),
+        'today', count(*) filter (where (l.at at time zone 'Asia/Bangkok')::date = t),
+        'users_today', count(distinct l.emp_id) filter (where (l.at at time zone 'Asia/Bangkok')::date = t),
+        'd7', count(*) filter (where (l.at at time zone 'Asia/Bangkok')::date > t - 7),
         'd30', count(*),
-        'notfound_30d', count(*) filter (where not found))
-      from duty_meter_log where (at at time zone 'Asia/Bangkok')::date > t - 30),
+        'notfound_30d', count(*) filter (where not l.found))
+      from duty_meter_log l where (l.at at time zone 'Asia/Bangkok')::date > t - 30),
     'daily', (select coalesce(jsonb_agg(jsonb_build_object('day', to_char(g::date, 'YYYY-MM-DD'), 'n', coalesce(c.n, 0), 'users', coalesce(c.u, 0)) order by g), '[]'::jsonb)
       from generate_series(t - 13, t, interval '1 day') g
-      left join (select (at at time zone 'Asia/Bangkok')::date d, count(*) n, count(distinct emp_id) u from duty_meter_log
-                 where at > now() - interval '15 days' group by 1) c on c.d = g::date),
+      left join (select (l.at at time zone 'Asia/Bangkok')::date d, count(*) n, count(distinct l.emp_id) u from duty_meter_log l
+                 where l.at > now() - interval '15 days' group by 1) c on c.d = g::date),
     'top_users', (select coalesce(jsonb_agg(jsonb_build_object('id', coalesce(x.emp_id, '-'), 'name', coalesce(e.name || ' ' || e.surname, 'ไม่ได้เข้าสู่ระบบ'), 'n', x.n) order by x.n desc), '[]'::jsonb)
-      from (select emp_id, count(*) n from duty_meter_log where at > now() - interval '30 days' group by emp_id order by count(*) desc limit 8) x
+      from (select l.emp_id, count(*) n from duty_meter_log l where l.at > now() - interval '30 days' group by l.emp_id order by count(*) desc limit 8) x
       left join fcpr_employees e on e.id = x.emp_id));
 end $$;
 
