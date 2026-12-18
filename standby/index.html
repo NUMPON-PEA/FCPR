@@ -125,7 +125,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
   <label class="f">ชื่อย่อหน่วยงาน<input data-k="officeAbbr"></label>
   <label class="f">ถึง<input data-k="to"></label>
   <label class="f">เรียน<input data-k="dear"></label>
-  <label class="f">เลขที่หนังสือ<span style="display:flex;align-items:center;gap:6px;color:var(--fg);font-size:16px"><span id="docPrefix" style="white-space:nowrap"></span><input id="docNum" inputmode="numeric" maxlength="10" style="width:7em;font:inherit;font-size:16px;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:40px" placeholder="เลขที่"><span id="docYear" style="white-space:nowrap"></span></span></label>
+  <label class="f">เลขที่หนังสือ<span style="display:flex;align-items:center;gap:6px;color:var(--fg);font-size:16px"><span id="docPrefix" style="white-space:nowrap"></span><input id="docNum" maxlength="20" style="width:10em;font:inherit;font-size:16px;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:40px" placeholder="เช่น 245/2569"></span></label>
   <label class="f">วันที่หนังสือ<input type="date" data-k="docDate"></label>
   <div class="wide hosted" id="monthList" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)"></div>
   <label class="f">ประจำเดือน<select data-k="month" data-num="1"></select></label>
@@ -285,7 +285,7 @@ async function refreshLogs(manual){if(!HOSTED||!ADMIN||!loaded)return;const mk=m
 const DOC_PREFIX_DEFAULT='ฉ.3 กฟส.จพ.';
 function applyFixed(){const c=DB.cfg||{};S.docPrefix=c.docNo||S.docPrefix||DOC_PREFIX_DEFAULT;
  if(c.manager)S.sup=c.manager;if(c.managerTitle){S.supPosShort=c.managerTitle;S.supPos=c.managerTitle.replace(S.officeAbbr,S.office)}
- S.docNum=String(S.docNum??'').replace(/[^0-9]/g,'');S.docNo=S.docPrefix+' '+(S.docNum||'            ')+'/'+S.yearBE}
+ S.docNum=String(S.docNum??'').trim();S.docNo=S.docPrefix+' '+(S.docNum||'            /'+S.yearBE)}
 function newDoc(cfg,month,yearBE){const keep=S||SAMPLE;const n=structuredClone(SAMPLE);
  for(const k of ['office','officeAbbr','to','dear','region','tWork','tHoliday','wt','wtRef','sup','supPos','supPosShort','account','accountName','costCenter','budget','divisor','hrs','totalMode'])if(keep[k]!==undefined)n[k]=keep[k];
  n.month=month;n.yearBE=yearBE;
@@ -357,8 +357,8 @@ $('#steps').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.s)}
 /* ---------- STEP 1 bind ---------- */
 const selM=document.querySelector('[data-k=month]');TH_MONTHS.forEach((m,i)=>selM.add(new Option(m,i+1)));
 function fillClaimant(){const s=$('#selClaimant');s.innerHTML='';S.staff.forEach(p=>s.add(new Option(p.name+' ('+p.id+')',p.id)));if(!S.staff.some(p=>p.id===S.claimant))S.claimant=(S.staff[0]||{}).id||'';s.value=S.claimant}
-function bindForm(){fillClaimant();if(HOSTED){applyFixed();$('#docPrefix').textContent=S.docPrefix;$('#docYear').textContent='/'+S.yearBE;$('#docNum').value=S.docNum||'';
-  $('#docNum').oninput=()=>{S.docNum=$('#docNum').value.replace(/[^0-9]/g,'');if($('#docNum').value!==S.docNum)$('#docNum').value=S.docNum;applyFixed();save()};
+function bindForm(){fillClaimant();if(HOSTED){applyFixed();$('#docPrefix').textContent=S.docPrefix;$('#docNum').value=S.docNum||'';
+  $('#docNum').oninput=()=>{S.docNum=$('#docNum').value;applyFixed();save()};
   $('#supView').textContent=S.sup?`${S.sup} · ${S.supPos}`:'ยังไม่ได้ตั้งค่าผู้จัดการในฐานข้อมูล (duty_config → standby.manager)'}$$('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';
   el.oninput=el.onchange=ev=>{if(el.dataset.k==='yearBE'&&(ev.type==='input'||!(+el.value>=2500&&+el.value<=2700)))return;S[el.dataset.k]=el.dataset.num?Number(el.value):el.value;
    if(el.dataset.k==='month'||el.dataset.k==='yearBE'){S.holAdd=[];S.holRemove=[];
