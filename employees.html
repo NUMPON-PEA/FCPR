@@ -39,7 +39,7 @@ const { $, esc } = Hub, say = Kit.say;
 let EMP = { employees: [], access: {}, links: [] };
 
 /* ---------- employees & permissions ---------- */
-const CATS = [["admin", "Admin"], ["technician", "พนักงานช่าง"], ["employee", "ลูกจ้าง"], ["assistant", "ผู้ช่วยช่าง"]];
+const CATS = [["admin", "Admin"], ["manager", "ผู้จัดการ"], ["technician", "พนักงานช่าง"], ["employee", "ลูกจ้าง"], ["assistant", "ผู้ช่วยช่าง"]];
 const catOf = r => CATS.some(c => c[0] === r) ? r : "technician";
 function renderEmps() {
   const box = $("emps");

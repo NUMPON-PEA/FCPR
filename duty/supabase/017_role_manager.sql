@@ -1,0 +1,3 @@
+-- เพิ่มหมวดสิทธิ์ "ผู้จัดการ" (role = manager) — ใช้งานจริงแล้ว (migration: fcpr_role_manager)
+-- check constraint fcpr_employees_role_check: admin, manager, technician, employee, assistant
+-- fcpr_admin_add_employee / fcpr_admin_update_employee รับ manager ได้
