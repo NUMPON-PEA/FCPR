@@ -92,6 +92,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(-
 .sync{font-size:12.5px;color:var(--muted)}.sync.ok{color:var(--ok)}.sync.wait{color:var(--warn)}.sync.bad{color:var(--bad)}
 a.btn{text-decoration:none}
 body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:not(#gate),body.locked #steps,body.locked .bar-total,body.locked #btnDocx{display:none!important}
+.hist{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}.tag{background:var(--ok-soft);color:var(--ok);border-radius:6px;padding:0 6px;font-size:12px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:99;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .preview{background:#fff;color:#000;font-family:'TH Sarabun New','Sarabun',sans-serif;border:1px solid var(--line);border-radius:10px;padding:24px 34px;font-size:15px;line-height:1.5;max-height:520px;overflow:auto}
@@ -103,6 +104,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
   <div class="brand"><b>รายงานเวร Standby</b><span id="barSub">—</span><span id="sync" class="sync"></span></div>
   <a class="btn ghost hosted" href="../index.html">← หน้าระบบงาน</a><button class="ghost hosted" id="btnOut">ออกจากระบบ</button>
   <div class="bar-total"><small>รวมที่ขอเบิก</small><b id="barTotal">0.00</b></div>
+  <button class="hosted" id="btnSave" title="บันทึกเอกสารเดือนนี้ลงฐานข้อมูล (เก็บประวัติทุกครั้ง)">บันทึก</button>
   <button class="primary" id="btnDocx" title="ส่งออกบันทึก + ใบสำคัญจ่าย + รายละเอียดรายคน">⬇ ส่งออก Word (.docx)</button>
   <button class="ghost" id="btnTheme" title="สลับโหมดสว่าง/มืด">☾ ธีม</button>
 </div>
@@ -111,28 +113,24 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
   <button data-s="2"><span class="n">2</span>พนักงานผู้อยู่เวร</button>
   <button data-s="3"><span class="n">3</span>ตารางเวร</button>
   <button data-s="4"><span class="n">4</span>ตรวจสอบ & ส่งออก</button>
-  <button data-s="5"><span class="n">?</span>ที่มาของข้อมูล</button>
 </nav></header>
 
 <section id="gate" class="hidden"><div class="card" style="max-width:420px;margin:40px auto"><h2>เข้าสู่ระบบผู้ดูแล</h2><p class="sub">ใช้รหัสพนักงานและรหัสผ่านเดียวกับหน้า Admin ของระบบงาน กฟส.จอมพระ (ข้อมูลเงินเดือนดูได้เฉพาะผู้ดูแล)</p>
 <form id="gForm" class="grid" style="grid-template-columns:1fr"><label class="f">รหัสพนักงาน<input id="gId" autocomplete="username" autocapitalize="off" required></label><label class="f">รหัสผ่าน<input id="gPw" type="password" autocomplete="current-password" required></label><button class="primary" id="gBtn" type="submit">เข้าสู่ระบบ</button></form><p id="gErr" role="alert" style="color:var(--bad)"></p></div></section>
 <!-- STEP 1 -->
 <section data-p="1">
-<div class="card"><h2>1. ข้อมูลเอกสาร</h2><p class="sub">ข้อมูลส่วนหัวของบันทึกขออนุมัติและใบสำคัญจ่าย (สีม่วงเล็ก ๆ = เซลล์ต้นทางในไฟล์ Excel เดิม)</p>
+<div class="card"><h2>1. ข้อมูลเอกสาร</h2><p class="sub">ข้อมูลส่วนหัวของบันทึกขออนุมัติและใบสำคัญจ่าย</p>
 <div class="grid">
-  <label class="f">หน่วยงาน (จาก) <span class="src">ขออนุมัติ!A4</span><input data-k="office"></label>
-  <label class="f">ชื่อย่อหน่วยงาน <span class="src">รายคน!E5</span><input data-k="officeAbbr"></label>
-  <label class="f">ถึง <span class="src">ขออนุมัติ!G4</span><input data-k="to"></label>
-  <label class="f">เรียน <span class="src">ขออนุมัติ!A8</span><input data-k="dear"></label>
-  <label class="f">เลขที่หนังสือ <span class="src">ขออนุมัติ!A5</span><input data-k="docNo"></label>
-  <label class="f">วันที่หนังสือ <span class="src">ขออนุมัติ!G5</span><input type="date" data-k="docDate"></label>
+  <label class="f">หน่วยงาน (จาก)<input data-k="office"></label>
+  <label class="f">ชื่อย่อหน่วยงาน<input data-k="officeAbbr"></label>
+  <label class="f">ถึง<input data-k="to"></label>
+  <label class="f">เรียน<input data-k="dear"></label>
+  <label class="f">เลขที่หนังสือ<span style="display:flex;align-items:center;gap:6px;color:var(--fg);font-size:16px"><span id="docPrefix" style="white-space:nowrap"></span><input id="docNum" inputmode="numeric" maxlength="10" style="width:7em;font:inherit;font-size:16px;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:40px" placeholder="เลขที่"><span id="docYear" style="white-space:nowrap"></span></span></label>
+  <label class="f">วันที่หนังสือ<input type="date" data-k="docDate"></label>
   <div class="wide hosted" id="monthList" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)"></div>
-  <label class="f">ประจำเดือน <span class="src">รายคน!N2 → ขออนุมัติ!B10</span><select data-k="month" data-num="1"></select></label>
-  <label class="f">ปี พ.ศ. <span class="src">รายคน!Q2</span><input type="number" data-k="yearBE" data-num="1"></label>
-  <label class="f">ฝ่าย/เขต <span class="src">รายคน!N5</span><input data-k="region"></label>
-  <label class="f">เวลาเวรวันทำงานปกติ <span class="src">ขออนุมัติ!E17</span><input data-k="tWork"></label>
-  <label class="f">เวลาเวรวันหยุดราชการ (เพิ่มเติม) <span class="src">ขออนุมัติ!A18</span><input data-k="tHoliday"></label>
-  <div class="wide radio"><span class="src">ขออนุมัติ!A11:A16 — ลักษณะงาน</span>
+  <label class="f">ประจำเดือน<select data-k="month" data-num="1"></select></label>
+  <label class="f">ปี พ.ศ.<input type="number" data-k="yearBE" data-num="1"></label>
+  <div class="wide radio">
     <label><input type="radio" name="wt" value="1"> 1. ปฏิบัติงานให้หน่วยงานตนเอง</label>
     <label><input type="radio" name="wt" value="2"> 2. ปฏิบัติงานให้กับหน่วยงานอื่น ศูนย์ต้นทุนผู้รับผิดชอบค่าใช้จ่าย</label>
     <label><input type="radio" name="wt" value="3"> 3. ปฏิบัติงานสำหรับงานก่อสร้าง (WBS / โครงข่าย / กิจกรรม)</label>
@@ -142,21 +140,13 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 </div>
 <h3>ผู้ควบคุม / ผู้เบิก / บัญชี</h3>
 <div class="grid">
-  <label class="f">ผู้ควบคุมการปฏิบัติงาน <span class="src">ขออนุมัติ!A27, D29</span><input data-k="sup"></label>
-  <label class="f">ตำแหน่งผู้ควบคุม (เต็ม) <span class="src">ขออนุมัติ!A27</span><input data-k="supPos"></label>
-  <label class="f">ตำแหน่งผู้ควบคุม (ย่อ ใต้ลายเซ็น) <span class="src">ขออนุมัติ!C30</span><input data-k="supPosShort"></label>
-  <label class="f">ผู้เบิก (ใบสำคัญจ่าย) <span class="src">ใบสำคัญจ่าย!D2:D3</span><select data-k="claimant" id="selClaimant"></select></label>
-  <label class="f">รหัสบัญชี <span class="src">ใบสำคัญจ่าย!E12</span><input data-k="account"></label>
-  <label class="f">ชื่อบัญชี <span class="src">ใบสำคัญจ่าย!G12</span><input data-k="accountName"></label>
-  <label class="f">ศูนย์ต้นทุน / WBS <span class="src">ใบสำคัญจ่าย!J12</span><input data-k="costCenter"></label>
-  <label class="f">งบ <span class="src">ใบสำคัญจ่าย!A6</span><input data-k="budget"></label>
-</div>
-<h3>สูตรคำนวณ</h3>
-<div class="grid">
-  <label class="f">ตัวหารเงินเดือน → อัตรา/ชม. <span class="src">รายคน!K45 = E4/210</span><input type="number" data-k="divisor" data-num="1"></label>
-  <label class="f">ชั่วโมงต่อกะ <span class="src">รายคน!E45 = K45*8</span><input type="number" data-k="hrs" data-num="1"></label>
-  <label class="f">ยอดรวมของบันทึก/ใบสำคัญจ่าย
-    <select data-k="totalMode"><option value="rounded">รวมยอดรายคนที่ปัดเศษแล้ว (ตรงกับที่แต่ละคนเซ็นรับ)</option><option value="excel">แบบไฟล์เดิม: รวมยอดก่อนปัดเศษ (มีสตางค์)</option></select></label>
+  <div class="f wide" style="display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)">ผู้ควบคุมการปฏิบัติงาน (ผู้จัดการ จากฐานข้อมูล)
+    <div id="supView" style="font-size:16px;color:var(--fg);background:var(--accent-soft);border-radius:9px;padding:8px 12px"></div></div>
+  <label class="f">ผู้เบิก (ใบสำคัญจ่าย)<select data-k="claimant" id="selClaimant"></select></label>
+  <label class="f">รหัสบัญชี<input data-k="account"></label>
+  <label class="f">ชื่อบัญชี<input data-k="accountName"></label>
+  <label class="f">ศูนย์ต้นทุน / WBS<input data-k="costCenter"></label>
+  <label class="f">งบ<input data-k="budget"></label>
 </div>
 </div></section>
 
@@ -164,7 +154,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <section data-p="2" class="hidden">
 <div class="card"><h2>2. พนักงานผู้อยู่เวร</h2><p class="sub">หนึ่งแถว = หนึ่งชีตรายคน (กพ.35 - ร.32) ในไฟล์เดิม · ลำดับในตารางนี้คือลำดับในบันทึกขออนุมัติ</p>
 <div class="scroll"><table class="t" id="tblStaff"><thead><tr>
-<th>#</th><th>ชื่อ - สกุล <span class="src">E3</span></th><th>รหัส <span class="src">L3</span></th><th>ระดับ <span class="src">ขออนุมัติ!A19</span></th><th>ตำแหน่ง <span class="src">P3</span></th><th class="num">เงินเดือน <span class="src">E4</span></th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th></th></tr></thead><tbody></tbody></table></div>
+<th>#</th><th>ชื่อ - สกุล</th><th>รหัส</th><th>ระดับ</th><th>ตำแหน่ง</th><th class="num">เงินเดือน</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th></th></tr></thead><tbody></tbody></table></div>
 <div class="tools"><button id="btnPickStaff" class="primary hosted">＋ เลือกจากฐานข้อมูลพนักงาน</button><button id="btnSyncStaff" class="hosted">↻ อัปเดตชื่อ/ตำแหน่ง/เงินเดือนจากฐานข้อมูล</button><button id="btnAddStaff">＋ เพิ่มเอง</button></div>
 <p class="sub hosted">ข้อมูลพนักงานและเงินเดือนมาจากตาราง <code>fcpr_employees</code> (Supabase · NUMPON-PEA Project) แก้เงินเดือนถาวรได้ที่หน้า Admin → พนักงานและสิทธิ์เข้าถึง · ช่องในตารางนี้แก้ได้เฉพาะเอกสารเดือนนี้</p>
 <div id="pick" class="card hidden" style="margin-top:10px"><h3 style="margin-top:0">เลือกพนักงานจากฐานข้อมูล</h3><div id="pickList" class="radio"></div><div class="tools"><button class="primary" id="pickOk">เพิ่มที่เลือก</button><button id="pickNo">ปิด</button></div></div>
@@ -197,49 +187,14 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optPerson" checked> รายละเอียดรายคน (กพ.35 - ร.32)</label>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optLogo" checked> ใส่ตราสัญลักษณ์จากไฟล์เดิม</label>
 <div class="tools"><button class="primary" id="btnDocx2">⬇ ส่งออก Word (.docx)</button></div>
+<div class="hosted"><h3>ประวัติการบันทึก</h3><div id="histList" class="hist"></div></div>
 <h3>ข้อมูล</h3>
 <div class="tools"><button class="sm" id="btnSaveJson">สำรอง (.json)</button><button class="sm" id="btnLoadJson">นำเข้า (.json)</button><button class="sm danger" id="btnReset">คืนค่าตัวอย่าง</button></div>
 <input type="file" id="fileJson" accept=".json,application/json" class="hidden">
 <p class="baht">บันทึกอัตโนมัติในเบราว์เซอร์นี้</p>
 </aside></div></section>
 
-<!-- STEP 5 -->
-<section data-p="5" class="hidden">
-<div class="card"><h2>ที่มาของข้อมูล — วิเคราะห์ไฟล์ Excel ต้นฉบับ</h2>
-<p class="sub">ไฟล์มี 8 ชีต: <b>ขออนุมัติ</b>, <b>ใบสำคัญจ่าย</b> และชีตรายคน 6 ชีต (แบบฟอร์ม กพ.35 - ร.32) ข้อมูลไหลจากชีตรายคน → ใบสำคัญจ่าย → ขออนุมัติ</p>
-<div class="flow">
- <div class="box"><b>① ชีตรายคน ×6</b> (ต้นทางข้อมูล)
- <ul><li>กรอกเอง: ชื่อ <code>E3</code>, รหัส <code>L3</code>, ตำแหน่ง <code>P3</code>, เงินเดือน <code>E4</code>, เดือน <code>N2</code>, ปี <code>Q2</code></li>
- <li>ตารางวันที่ 1-31 แถว 11-41: เวลา <code>B:C</code>, รวมชม. <code>D</code>, X ที่ กะ๒ <code>F</code> / กะ๓ <code>G</code></li>
- <li><code>N:Q</code> = สำเนาเวลาจาก <code>B,C,H,I</code></li>
- <li>จำนวนกะ <code>E42 = COUNTIF(F11:G41,"x")</code></li>
- <li>อัตรา/ชม. <code>K45 = E4/210</code>, อัตรา/กะ <code>E45 = K45*8</code></li>
- <li>รวมเงิน <code>E46 = E42*E45</code>, <code>P46 = E46+…+M46</code></li>
- <li>ปัดเศษ <code>T47 = IF(MOD(P46,1)&gt;0.5, ปัดขึ้น, ปัดลง)</code> → <code>P47</code>, ตัวอักษร <code>H47 = BAHTTEXT(P47)</code></li></ul></div>
- <div class="box"><b>② ใบสำคัญจ่าย</b>
- <ul><li>จำนวนเงิน <code>L12 = Σ E46</code> ของทั้ง 6 ชีต (ยอด<u>ก่อน</u>ปัดเศษ)</li>
- <li><code>L20 = L12</code>, <code>I28 = L12</code>, <code>F20</code> / <code>I29 = BAHTTEXT</code></li>
- <li>ผู้เบิก <code>D2:D3</code>, รหัสบัญชี <code>E12</code>, ศูนย์ต้นทุน <code>J12</code> = พิมพ์เอง</li>
- <li><code>O20</code> = ผลรวมจำนวนกะทุกคน (นอกพื้นที่พิมพ์ ใช้ตรวจสอบ)</li></ul></div>
- <div class="box"><b>③ ขออนุมัติ</b> (บันทึกข้อความ)
- <ul><li>ยอดเงิน <code>G25 = ใบสำคัญจ่าย!I28</code>, ตัวอักษร <code>B26 = BAHTTEXT(G25)</code></li>
- <li>เดือน <code>C17 = B10</code> (พิมพ์เอง ไม่ได้ลิงก์ชีตรายคน)</li>
- <li>รายชื่อ <code>A19:A24</code> = ข้อความพิมพ์เอง (ไม่ได้ลิงก์ชีตรายคน)</li>
- <li><code>M13</code> = ผลรวมจำนวนกะ (นอกพื้นที่พิมพ์)</li></ul></div>
-</div>
-<h3>ข้อสังเกต / จุดเสี่ยงในไฟล์เดิม (แอปนี้แก้แล้ว)</h3>
-<ol style="font-size:15px">
-<li><b>ยอดรวมไม่ตรงกับยอดรายคน:</b> ใบสำคัญจ่ายรวม <code>E46</code> (ยอดก่อนปัด มีสตางค์) แต่ยอดที่แต่ละคนเซ็นรับคือ <code>P47</code> (ปัดเป็นบาทแล้ว) ผลรวมจึงต่างกันไม่ถึงบาทต่อคน → แอปให้เลือกโหมดยอดรวมได้ (ค่าเริ่มต้น = รวมยอดปัดแล้ว)</li>
-<li><b>M13 ในชีตขออนุมัติรวมจำนวนกะได้ 31</b> เพราะไม่ได้บวกชีตคนที่ 6 (ที่ถูกคือ 39 ตรงกับ <code>ใบสำคัญจ่าย!O20</code>) และอ้างเซลล์ต่างกัน (<code>T42</code>/<code>S42</code>/<code>S43</code>) ในแต่ละชีต</li>
-<li><b>มีวันที่ใส่ X ที่กะ ๓</b> แต่ไม่มีเวลา จาก-ถึง/ชั่วโมง → นับเงินแล้ว แต่ในฟอร์มไม่มีเวลาแสดง (แอปสร้างเวลาจากกะให้อัตโนมัติ)</li>
-<li>การปัดเศษใช้ <code>&gt;0.5</code> — เศษ .50 พอดีจะถูกปัดลง (แอปใช้กฎเดียวกัน)</li>
-<li>ชื่อ/รหัส/ตำแหน่งในบันทึกขออนุมัติเป็นข้อความพิมพ์ซ้ำ ไม่ลิงก์กับชีตรายคน → แก้ชื่อที่เดียวไม่ตามกัน (แอปดึงจากรายการพนักงานชุดเดียว)</li>
-<li>ชื่อชีตหนึ่งมีช่องว่างท้ายชื่อ; ชีตอื่นอ้างเดือนจากชีตแรกด้วย <code>N2:O2</code> (อ้างช่วงแทนเซลล์)</li>
-<li>เซลล์ช่วยคำนวณที่ไม่ได้ใช้: <code>T5:W5</code> และ <code>V4:Y5</code> ในบางชีต — คาดว่าเป็นการคำนวณขึ้นเงินเดือน</li>
-<li>ช่วง "ในวันที่ 1 - 30" (<code>A17</code>) พิมพ์ตายตัว → แอปคำนวณจำนวนวันของเดือนให้</li>
-<li>คอลัมน์ล่วงเวลา (<code>H:M</code>, 1/1.5/3 เท่า) และกะ ๑ (<code>E</code>) ไม่ได้ใช้ในเดือนนี้ — <code>COUNTIF(F11:G41)</code> ไม่นับกะ ๑</li>
-</ol>
-</div></section>
+
 
 <div class="toast" id="toast"></div>
 <div id="dlg" class="dlg hidden" role="dialog" aria-modal="true"><div class="dlg-box"><p id="dlgMsg"></p><div class="tools" style="justify-content:flex-end"><button id="dlgNo">ยกเลิก</button><button class="primary" id="dlgOk">ตกลง</button></div></div></div>
@@ -278,10 +233,8 @@ const fixS=()=>{for(const k in SAMPLE)if(S[k]===undefined)S[k]=structuredClone(S
 /* ---------- Supabase (ตารางปิดด้วย RLS เรียกผ่านฟังก์ชัน standby_* + รหัสผ่านผู้ดูแลเท่านั้น) ---------- */
 let cfgP=null,ADMIN=null,DB={employees:[],shifts:[]},saveT=null,saving=null,loaded=false;
 const conf=()=>cfgP||(cfgP=fetch('../config.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('config');return r.json()}));
-/* รหัสเครื่องแบบสุ่ม ใช้ร่วมกับหน้า FCPR/แอปบันทึกเวร (localStorage peaDuty.dev) ส่งเป็น header x-device-id */
-const DEV=(()=>{const K='peaDuty.dev';let d='';try{d=JSON.parse(localStorage.getItem(K)||'""')}catch{}if(!/^[0-9a-f-]{16,40}$/.test(d)){d=crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(K,JSON.stringify(d))}catch{}}return d})();
 async function rpc(fn,args){const c=await conf();
- const r=await fetch(c.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.supabaseKey,'Content-Type':'application/json','x-device-id':DEV},body:JSON.stringify(args)});
+ const r=await fetch(c.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args)});
  if(!r.ok)throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้ ('+r.status+')');const d=await r.json();
  if(d&&d.ok===false){if(d.error==='bad_admin_password'){try{sessionStorage.removeItem('hub.admin')}catch(e){}showGate('รหัสผ่านหมดอายุหรือไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่')}throw new Error(d.error||'error')}return d}
 const call=(fn,a)=>rpc(fn,{p_admin:ADMIN.id,p_pw:ADMIN.pw,...a});
@@ -290,10 +243,23 @@ function readAdmin(){try{const j=JSON.parse(sessionStorage.getItem('hub.admin'))
 function keepAdmin(a){try{sessionStorage.setItem('hub.admin',JSON.stringify({...a,day:bkkDay(),exp:Date.now()+8*3600e3}))}catch(e){}}
 const monthKey=()=>`${S.yearBE-543}-${String(S.month).padStart(2,'0')}`;
 function setSync(t,cls){const e=$('#sync');if(e){e.textContent=t;e.className='sync '+(cls||'')}}
+let dirty=false;
 const save=()=>{if(!HOSTED){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}return}
- if(!ADMIN||!loaded)return;setSync('ยังไม่บันทึก…','wait');clearTimeout(saveT);saveT=setTimeout(pushSave,1200)};
-async function pushSave(){clearTimeout(saveT);if(!ADMIN||!loaded)return;const mk=monthKey(),doc=JSON.parse(JSON.stringify(S));delete doc._step;
- setSync('กำลังบันทึก…','wait');try{saving=call('standby_save',{p_month:mk,p_doc:doc});const r=await saving;setSync('บันทึกแล้ว '+r.saved.at.slice(11),'ok')}catch(e){setSync('บันทึกไม่สำเร็จ: '+e.message,'bad')}finally{saving=null}}
+ if(!ADMIN||!loaded)return;dirty=true;setSync('มีการแก้ไขที่ยังไม่บันทึก','wait');const b=$('#btnSave');if(b)b.classList.add('primary')};
+async function pushSave(){if(!ADMIN||!loaded)return false;if(HOSTED)applyFixed();const mk=monthKey(),doc=JSON.parse(JSON.stringify(S));delete doc._step;const T=totals();
+ setSync('กำลังบันทึก…','wait');const b=$('#btnSave');if(b)b.disabled=true;
+ try{saving=call('standby_save',{p_month:mk,p_doc:doc,p_total:T.grand,p_shifts:T.sh});const r=await saving;dirty=false;if(b)b.classList.remove('primary');
+  setSync(`บันทึกล่าสุด ${r.saved.at} · ${r.saved.by}`,'ok');if(!(DB.months||[]).includes(mk)){DB.months=[mk,...(DB.months||[])].sort().reverse();renderMonths()}
+  toast('บันทึกแล้ว');if(S._step==4)renderHistory();return true}
+ catch(e){setSync('บันทึกไม่สำเร็จ: '+e.message,'bad');return false}finally{saving=null;if(b)b.disabled=false}}
+async function renderHistory(){const el=$('#histList');if(!el||!HOSTED||!ADMIN)return;el.innerHTML='<span class="baht">กำลังโหลด…</span>';
+ try{const r=await call('standby_history',{p_month:monthKey()});const rows=r.rows||[];
+  el.innerHTML=rows.length?rows.map((h,i)=>`<div class="hrow"><div><b>${esc(h.at)}</b>${i===0?' <span class="tag">ล่าสุด</span>':''}<br><span class="baht">${esc(h.by)} · ${h.shifts??'-'} กะ · ${h.total==null?'-':fmt(h.total)} บาท</span></div>${i===0?'':`<button class="sm" data-hid="${h.id}">กู้คืน</button>`}</div>`).join(''):'<span class="baht">ยังไม่เคยบันทึกเดือนนี้</span>'}
+ catch(e){el.innerHTML='<span class="baht">โหลดประวัติไม่ได้</span>'}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-hid]');if(!b)return;
+ if(!await ask('กู้คืนเอกสารฉบับที่บันทึกเมื่อ '+b.closest('.hrow').querySelector('b').textContent+' ? (ต้องกดบันทึกอีกครั้งเพื่อให้เป็นฉบับล่าสุด)'))return;
+ try{const r=await call('standby_history_get',{p_id:+b.dataset.hid});if(r.month!==monthKey())throw new Error('month');const st=S._step;S=r.doc;fixS();S._step=st;applyFixed();applyLogs();save();go(S._step||4);toast('กู้คืนแล้ว — กดบันทึกเพื่อยืนยัน')}
+ catch(err){note('กู้คืนไม่ได้: '+err.message)}});
 const empName=e=>(e.name+' '+e.surname).replace(/\s+/g,' ').trim();
 const lvlOf=e=>(String(e.position||'').trim().split(/\s+/)[0]||'');
 function staffFromEmp(e,old){const lvl=lvlOf(e),rest=String(e.position||'').trim().split(/\s+/).slice(1).join(' ')||S.officeAbbr;
@@ -313,14 +279,18 @@ function logMissing(){const ids=new Set(S.staff.map(p=>p.id)),m=new Set();for(co
 let lastLogPull=0;
 async function refreshLogs(manual){if(!HOSTED||!ADMIN||!loaded)return;const mk=monthKey();try{setSync('กำลังดึงเวรจากระบบบันทึกเวร…','wait');
  const r=await call('standby_init',{p_month:mk});if(mk!==monthKey())return;DB.shifts=r.shifts||[];DB.logMonths=r.log_months||DB.logMonths;DB.employees=r.employees||DB.employees;lastLogPull=Date.now();
- const a=applyLogs();if(a.changed)save();else setSync('เวรตรงกับระบบบันทึกเวรแล้ว ('+DB.shifts.length+' รายการ)','ok');
+ const a=applyLogs();if(!a.changed&&!dirty)setSync('เวรตรงกับระบบบันทึกเวรแล้ว ('+DB.shifts.length+' รายการ)','ok');
  if(S._step==3)renderSched();updBar();if(manual)toast(a.changed?'อัปเดตตารางเวร '+a.changed+' ช่อง':'ตารางเวรตรงกับระบบบันทึกเวรแล้ว')}
  catch(e){setSync('ดึงเวรไม่สำเร็จ: '+e.message,'bad')}}
+const DOC_PREFIX_DEFAULT='ฉ.3 กฟส.จพ.';
+function applyFixed(){const c=DB.cfg||{};S.docPrefix=c.docNo||S.docPrefix||DOC_PREFIX_DEFAULT;
+ if(c.manager)S.sup=c.manager;if(c.managerTitle){S.supPosShort=c.managerTitle;S.supPos=c.managerTitle.replace(S.officeAbbr,S.office)}
+ S.docNum=String(S.docNum??'').replace(/[^0-9]/g,'');S.docNo=S.docPrefix+' '+(S.docNum||'            ')+'/'+S.yearBE}
 function newDoc(cfg,month,yearBE){const keep=S||SAMPLE;const n=structuredClone(SAMPLE);
  for(const k of ['office','officeAbbr','to','dear','region','tWork','tHoliday','wt','wtRef','sup','supPos','supPosShort','account','accountName','costCenter','budget','divisor','hrs','totalMode'])if(keep[k]!==undefined)n[k]=keep[k];
  n.month=month;n.yearBE=yearBE;
  if(cfg.manager)n.sup=cfg.manager;if(cfg.managerTitle)n.supPosShort=cfg.managerTitle;if(cfg.account)n.account=cfg.account;if(cfg.costCenter)n.costCenter=cfg.costCenter;
- n.docNo=(cfg.docNo||SAMPLE.docNo.split(' ').slice(0,2).join(' '))+'            /'+yearBE;
+ n.docNum='';
  const sch=schedFromLogs();n.staff=DB.employees.filter(isStandbyEmp).map(e=>{const p=staffFromEmp(e);p.sched=sch[e.id]||{};return p});
  n.claimant=(cfg.claimantId&&n.staff.some(p=>p.id===cfg.claimantId))?cfg.claimantId:((n.staff[0]||{}).id||'');n.holAdd=[];n.holRemove=[];return n}
 let loadedMonth={m:0,y:0};
@@ -328,11 +298,11 @@ async function loadMonth(month,yearBE){loaded=false;loadedMonth={m:month,y:yearB
  const mk=`${yearBE-543}-${String(month).padStart(2,'0')}`;const r=await call('standby_init',{p_month:mk});
  DB={employees:r.employees||[],shifts:r.shifts||[],cfg:r.cfg||{},months:r.months||[],logMonths:r.log_months||[]};
  const step=S._step;if(r.doc){S=r.doc;fixS()}else S=newDoc(DB.cfg,month,yearBE);S._step=step;S.month=month;S.yearBE=yearBE;
- loaded=true;setSync(r.saved?`บันทึกล่าสุด ${r.saved.at} · ${r.saved.by}`:'เดือนใหม่ (ยังไม่บันทึก)',r.saved?'ok':'wait');
+ loaded=true;setSync(r.saved?`บันทึกล่าสุด ${r.saved.at} · ${r.saved.by}`:'เอกสารใหม่ — ยังไม่เคยบันทึก',r.saved?'ok':'wait');
  lastLogPull=Date.now();const a=applyLogs();
- if(!r.doc||a.changed)pushSave();renderMonths();go(S._step||1)}
+ applyFixed();dirty=false;renderMonths();go(S._step||1)}
 let switching=false;
-async function switchMonth(month,yearBE){switching=true;try{if(saving)await saving.catch(()=>{});if(saveT)await pushSave();await loadMonth(month,yearBE)}catch(e){note('โหลดข้อมูลเดือนไม่ได้: '+e.message)}finally{switching=false}}
+async function switchMonth(month,yearBE){switching=true;try{if(saving)await saving.catch(()=>{});if(dirty&&await ask('เอกสารเดือน '+monthName()+' มีการแก้ไขที่ยังไม่บันทึก บันทึกก่อนเปลี่ยนเดือนไหม? (กดยกเลิก = ไม่บันทึก)'))await pushSave();await loadMonth(month,yearBE)}catch(e){note('โหลดข้อมูลเดือนไม่ได้: '+e.message)}finally{switching=false}}
 const thMonth=m=>{const [y,mo]=m.split('-').map(Number);return TH_MONTHS[mo-1]+' '+(y+543)};
 const monthBtn=(m,extra)=>{const [y,mo]=m.split('-').map(Number);return `<button class="sm ghost" data-gm="${mo}" data-gy="${y+543}">${thMonth(m)}${extra||''}</button>`};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gm]');if(b)switchMonth(+b.dataset.gm,+b.dataset.gy)});
@@ -381,13 +351,15 @@ const monthName=()=>TH_MONTHS[S.month-1]+' '+S.yearBE;
 function thDate(iso){if(!iso)return '';const [y,m,d]=iso.split('-').map(Number);return d+' '+TH_MONTHS[m-1]+' '+(y<2400?y+543:y)}
 
 /* ---------- STEP nav ---------- */
-function go(s){$$('[data-p]').forEach(e=>e.classList.toggle('hidden',e.dataset.p!=s));$$('#steps button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));S._step=s;if(!HOSTED)save();render(s);if(s==3&&HOSTED&&Date.now()-lastLogPull>20000)refreshLogs()}
+function go(s){$$('[data-p]').forEach(e=>e.classList.toggle('hidden',e.dataset.p!=s));$$('#steps button').forEach(b=>b.classList.toggle('on',b.dataset.s==s));S._step=s;if(!HOSTED)save();render(s);if(s==3&&HOSTED&&Date.now()-lastLogPull>20000)refreshLogs();if(s==4&&HOSTED)renderHistory()}
 $('#steps').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.s)};
 
 /* ---------- STEP 1 bind ---------- */
 const selM=document.querySelector('[data-k=month]');TH_MONTHS.forEach((m,i)=>selM.add(new Option(m,i+1)));
 function fillClaimant(){const s=$('#selClaimant');s.innerHTML='';S.staff.forEach(p=>s.add(new Option(p.name+' ('+p.id+')',p.id)));if(!S.staff.some(p=>p.id===S.claimant))S.claimant=(S.staff[0]||{}).id||'';s.value=S.claimant}
-function bindForm(){fillClaimant();$$('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';
+function bindForm(){fillClaimant();if(HOSTED){applyFixed();$('#docPrefix').textContent=S.docPrefix;$('#docYear').textContent='/'+S.yearBE;$('#docNum').value=S.docNum||'';
+  $('#docNum').oninput=()=>{S.docNum=$('#docNum').value.replace(/[^0-9]/g,'');if($('#docNum').value!==S.docNum)$('#docNum').value=S.docNum;applyFixed();save()};
+  $('#supView').textContent=S.sup?`${S.sup} · ${S.supPos}`:'ยังไม่ได้ตั้งค่าผู้จัดการในฐานข้อมูล (duty_config → standby.manager)'}$$('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';
   el.oninput=el.onchange=ev=>{if(el.dataset.k==='yearBE'&&(ev.type==='input'||!(+el.value>=2500&&+el.value<=2700)))return;S[el.dataset.k]=el.dataset.num?Number(el.value):el.value;
    if(el.dataset.k==='month'||el.dataset.k==='yearBE'){S.holAdd=[];S.holRemove=[];
     if(HOSTED&&ADMIN){const m=S.month,y=S.yearBE;S.month=+loadedMonth.m;S.yearBE=+loadedMonth.y;if((m!==loadedMonth.m||y!==loadedMonth.y)&&!switching)switchMonth(m,y);return}}
@@ -438,7 +410,7 @@ $('#btnAutoSched').onclick=async()=>{if(!S.staff.length)return;if(!await ask('�
  S.staff.forEach(p=>p.sched={});let k=0;for(let d=1;d<=daysIn();d++){S.staff[k%S.staff.length].sched[d]=isHoliday(d)?'23':'3';k++}save();renderSched();updBar()};
 
 /* ---------- STEP 4 ---------- */
-function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ<br><span class="src">E42</span></th><th class="num">อัตรา/ชม.<br><span class="src">K45</span></th><th class="num">อัตรา/กะ<br><span class="src">E45</span></th><th class="num">รวมเงิน<br><span class="src">E46</span></th><th class="num">ปัดเศษแล้ว<br><span class="src">P47</span></th></tr></thead><tbody>';
+function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th><th class="num">ปัดเศษแล้ว</th></tr></thead><tbody>';
  S.staff.forEach((p,i)=>{const c=T.per[i];h+=`<tr><td>${esc(p.name)}</td><td class="num">${c.shifts}</td><td class="num">${fmt(c.hr)}</td><td class="num">${fmt(c.rate)}</td><td class="num">${fmt(c.raw)}</td><td class="num">${fmt(c.rounded,0)}</td></tr>`});
  h+=`</tbody><tfoot><tr><td>รวม</td><td class="num">${T.sh}</td><td></td><td></td><td class="num">${fmt(T.raw)}</td><td class="num">${fmt(T.rnd,0)}</td></tr></tfoot>`;$('#tblCalc').innerHTML=h;
  let ck='';const diff=T.rnd-T.raw;if(Math.abs(diff)>0.004)ck+=`<div class="note info">ยอดรวมก่อนปัด ${fmt(T.raw)} ≠ ยอดรวมปัดแล้ว ${fmt(T.rnd,0)} (ต่าง ${fmt(diff)}) · โหมดที่ใช้อยู่: <b>${S.totalMode==='excel'?'แบบไฟล์เดิม (ก่อนปัด)':'รวมยอดปัดแล้ว'}</b> เปลี่ยนได้ที่ขั้นตอน 1</div>`;
@@ -608,7 +580,7 @@ async function exportDocx(){if(!S.staff.length){note('ยังไม่มี�
  z.file('word/media/logo1.png',LOGO_MEMO,{base64:true});z.file('word/media/logo2.jpeg',LOGO_VOUCHER,{base64:true});
  const blob=await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
  if(await dl(blob,`Standby_${S.yearBE}-${String(S.month).padStart(2,'0')}.docx`))toast('ส่งออกไฟล์ Word แล้ว')}
-$('#btnDocx').onclick=exportDocx;$('#btnDocx2').onclick=exportDocx;
+$('#btnDocx').onclick=exportDocx;$('#btnSave').onclick=()=>pushSave();$('#btnDocx2').onclick=exportDocx;
 window.__app={S:()=>S,totals,bahtText,exportDocx,buildDoc:()=>{}};
 if(HOSTED){document.body.classList.add('is-hosted','locked');
  $('#btnOut').onclick=()=>{try{sessionStorage.removeItem('hub.admin')}catch(e){}location.reload()};
@@ -623,6 +595,6 @@ if(HOSTED){document.body.classList.add('is-hosted','locked');
    if(!has(monthKey())&&!S.staff.some(p=>Object.keys(p.sched||{}).length)&&lm.length){const [ly,lmo]=lm[0].month.split('-').map(Number);await switchMonth(lmo,ly+543)}}
   catch(e){if(e.message!=='bad_admin_password')note('โหลดข้อมูลไม่ได้: '+e.message)}}
  ADMIN=readAdmin();if(ADMIN)start();else showGate();
- addEventListener('beforeunload',e=>{if(saveT){pushSave();e.preventDefault()}});
+ addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 }else go(S._step||1);
 </script></body></html>
