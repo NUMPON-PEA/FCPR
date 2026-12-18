@@ -210,7 +210,7 @@ dialog::backdrop{background:#0007}
     <div class="card">
       <h2>รหัสพนักงาน</h2>
       <p class="who2">👷 พนักงาน</p>
-      <div id="empWrap" hidden>
+      <div id="empWrap">
       <input id="empId" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="รหัสพนักงาน หรือพิมพ์ชื่อ" aria-label="รหัสพนักงานหรือชื่อ" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
         <ul class="sugg" id="sugg" role="listbox" hidden></ul>
       </div>
@@ -715,7 +715,7 @@ $('#pinSet').onclick=async()=>{const a=$('#pinNew').value.trim(),b=$('#pinNew2')
   $('#pinDlg').close();await saveProfile(a)};
 $('#pinSkip').onclick=async()=>{$('#pinDlg').close();await saveProfile(null)};
 $('#pinCancel').onclick=()=>$('#pinDlg').close();
-$('#btnLogout').onclick=()=>{emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';$('#empWrap').hidden=true;$('#loginMsg').textContent='';show('app')};
+$('#btnLogout').onclick=()=>{emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';$('#loginMsg').textContent='';show('app')};
 /* เข้า/ออกโหมด Admin จากหน้าบัญชี (เฉพาะผู้มีสิทธิ์ผู้ดูแล) */
 async function relogin(p,okMsg){busy('กำลังตรวจสอบ…');const old=pw;pw=p;
   try{const d=await api('apiInit');me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
@@ -753,7 +753,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#v-login'))hideSugg(
 /* นับจำนวนครั้งที่กดปุ่ม บันทึกเวลาปฏิบัติงาน ETE (แสดงในแดชบอร์ด Admin) ใช้ keepalive ให้ส่งได้แม้เปลี่ยนหน้า ไม่แจ้ง error */
 $('#btnEte').addEventListener('click',()=>{conf().then(c=>fetch(c.supabaseUrl+'/rest/v1/rpc/duty_app_hit',{method:'POST',keepalive:true,headers:{apikey:c.supabaseKey,'Content-Type':'application/json','x-device-id':DEV},body:JSON.stringify({p_emp:emp||null,p_app:'ete',p_dev:DEV})})).catch(()=>{})});
 function showEmp(){const w=$('#empWrap');if(w.hidden){w.hidden=false;$('#empId').focus()}}
-$('#btnLogin').onclick=()=>{ if($('#empWrap').hidden){showEmp();return} // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
+$('#btnLogin').onclick=()=>{ // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
   const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}
   hideSugg();emp=v;pw='';lsSet('loginAt',Date.now());$('#loginMsg').textContent='';boot();
 };
@@ -897,7 +897,7 @@ function sessExpired(){const t=lsGet('loginAt',0);if(!t)return true;const d=new 
   const exp=new Date(d.getFullYear(),d.getMonth(),d.getDate(),RESET_HOUR,0,0);if(d>=exp)exp.setDate(exp.getDate()+1);return Date.now()>=exp.getTime()}
 function expireSession(){const last=emp;emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');lsSet('loginAt',0);renderSet.dirty=false;setSync('');
   for(const d of document.querySelectorAll('dialog[open]'))try{d.close()}catch{}
-  $('#empId').value=last||'';if(last)$('#empWrap').hidden=false;show('app');$('#loginMsg').textContent='🔒 กรุณาเข้าสู่ระบบใหม่ (เข้าสู่ระบบวันละครั้ง)'}
+  $('#empId').value=last||'';show('app');$('#loginMsg').textContent='🔒 กรุณาเข้าสู่ระบบใหม่ (เข้าสู่ระบบวันละครั้ง)'}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&emp&&sessExpired())expireSession()});
 setInterval(()=>{if(emp&&sessExpired())expireSession()},5*60*1000);
 if(emp&&sessExpired()){expireSession()}
@@ -907,7 +907,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.33';
+const APP_VERSION='1.34';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
