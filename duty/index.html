@@ -60,8 +60,8 @@ button:disabled{opacity:.5}
 #items .tg{border-radius:9px}#items .tg button{min-height:36px;min-width:54px;padding:6px 8px;font-size:1em}#items .it input{min-height:38px;padding:6px 10px;font-size:16px}
 /* ผู้ช่วยช่าง 2 คอลัมน์ */
 #segAsst,#segWeather{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#segAsst button,#segWeather button{padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-align:center}
-/* ผู้ช่วยช่าง: ตัวอักษรเล็กลง แสดงชื่อ-นามสกุลเต็ม (ยาวมากให้ขึ้นบรรทัดใหม่ ไม่ตัดทิ้ง) */
-#segAsst button{font-size:14px;padding:6px 6px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;letter-spacing:-.1px}
+/* ผู้ช่วยช่าง: ตัวอักษรเล็กลง บรรทัดเดียว แสดงชื่อ-นามสกุลเต็ม (ชื่อยาวย่อตัวอักษรอัตโนมัติ) */
+#segAsst button{font-size:14px;padding:6px 4px;white-space:nowrap;overflow:hidden;text-overflow:clip;letter-spacing:-.1px}
 pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:12px;padding:12px;margin:0;font:15px/1.6 inherit;font-family:inherit}
 .full{width:100%}
 .primary{background:var(--pea);border-color:var(--pea);color:#fff}
@@ -539,6 +539,9 @@ const headName=()=>{const h=headRec();return h?h.name:me.name};
 const headPhone=()=>{const h=headRec();return h?h.phone:me.phone};
 const cur=()=>{const r={...F,head:headName(),headPhone:headPhone()||'',reporter:me.name};r.id=recId(r);r.text=msgText(r);return r};
 
+function fitAsst(){for(const b of $('#segAsst').children){b.style.fontSize='';let f=14;while(b.scrollWidth>b.clientWidth&&f>9){f-=.5;b.style.fontSize=f+'px'}}}
+addEventListener('resize',()=>{if(view==='app'&&me)fitAsst()});
+try{document.fonts.ready.then(()=>{if(view==='app'&&me)fitAsst()})}catch{}
 function seg(el,opts,on,click,label=o=>o){
   el.innerHTML=opts.map(o=>`<button aria-pressed="${on(o)}" data-v="${esc(o)}">${esc(label(o))}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('button');if(b){click(b.dataset.v);renderForm()}};
@@ -549,6 +552,7 @@ function renderForm(){
   if(!SHIFTS[F.dayType].includes(F.shift))F.shift=SHIFTS[F.dayType].at(-1);
   seg($('#segShift'),SHIFTS[F.dayType],o=>o===F.shift,v=>F.shift=v,o=>o+' น.');
   seg($('#segAsst'),[...new Set([...people.assts,...F.assistants])],o=>F.assistants.includes(o),v=>F.assistants=F.assistants.includes(v)?F.assistants.filter(x=>x!==v):[...F.assistants,v]);
+  fitAsst();
   seg($('#segWeather'),[...new Set([...people.weather,F.weather])],o=>o===F.weather,v=>F.weather=v);
   $('#headBox').hidden=!me.admin;
   if(me.admin){const mine=roster.some(x=>x.id===me.id);const list=mine?roster:[{id:me.id,name:me.name},...roster];
@@ -925,7 +929,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.41';
+const APP_VERSION='1.42';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
