@@ -32,13 +32,18 @@ const Hub = (() => {
     const key = ICONS[k] ? k : (!k ? ICON_KEYS[i % 5] : null);
     return key ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[key]}</svg>` : `<span class="emo">${esc(String(k).slice(0, 4))}</span>`;
   };
+  /* รหัสเครื่องแบบสุ่ม (ไม่ใช่รหัสเครื่องจริง) ใช้ร่วมกับแอปบันทึกเวร/Standby ผ่าน localStorage key peaDuty.dev
+     ส่งเป็น header x-device-id ทุกคำขอ ฐานข้อมูลเติมลงประวัติเอง (trigger set_device) */
+  const device = (() => { const K = "peaDuty.dev"; let d = ""; try { d = JSON.parse(localStorage.getItem(K) || '""'); } catch {}
+    if (!/^[0-9a-f-]{16,40}$/.test(d)) { d = crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); try { localStorage.setItem(K, JSON.stringify(d)); } catch {} }
+    return d; })();
   /* Supabase: เรียกฟังก์ชัน fcpr_* ผ่าน REST (ใช้ publishable key ซึ่งเปิดเผยได้ ตารางถูกปิดด้วย RLS) */
   let cfgP = null;
   const cfg = () => (cfgP = cfgP || getJSON("config.json").catch(() => ({})));
   async function rpc(fn, args, opts) {
     const c = await cfg();
     if (!c.supabaseUrl || !c.supabaseKey) throw new Error("no_db");
-    const r = await fetch(c.supabaseUrl + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: c.supabaseKey, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), keepalive: !!(opts && opts.keepalive) });
+    const r = await fetch(c.supabaseUrl + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: c.supabaseKey, "Content-Type": "application/json", "x-device-id": device }, body: JSON.stringify(args || {}), keepalive: !!(opts && opts.keepalive) });
     if (!r.ok) throw new Error("http " + r.status);
     return r.json();
   }
@@ -78,5 +83,5 @@ const Hub = (() => {
     if (!user) { o.onLogin(); user = await signIn(id, o.mount, o.onError); }
     return { mode: "user", user, role: await roleOf(user, users), config, users };
   }
-  return { cfg, rpc, today, api, ICONS, ICON_KEYS, icon, $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
+  return { device, cfg, rpc, today, api, ICONS, ICON_KEYS, icon, $, esc, okUrl, say, sha256, getJSON, load, session: readSession, signIn, roleOf, gate, signOut };
 })();

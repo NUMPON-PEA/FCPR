@@ -278,8 +278,10 @@ const fixS=()=>{for(const k in SAMPLE)if(S[k]===undefined)S[k]=structuredClone(S
 /* ---------- Supabase (ตารางปิดด้วย RLS เรียกผ่านฟังก์ชัน standby_* + รหัสผ่านผู้ดูแลเท่านั้น) ---------- */
 let cfgP=null,ADMIN=null,DB={employees:[],shifts:[]},saveT=null,saving=null,loaded=false;
 const conf=()=>cfgP||(cfgP=fetch('../config.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('config');return r.json()}));
+/* รหัสเครื่องแบบสุ่ม ใช้ร่วมกับหน้า FCPR/แอปบันทึกเวร (localStorage peaDuty.dev) ส่งเป็น header x-device-id */
+const DEV=(()=>{const K='peaDuty.dev';let d='';try{d=JSON.parse(localStorage.getItem(K)||'""')}catch{}if(!/^[0-9a-f-]{16,40}$/.test(d)){d=crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(K,JSON.stringify(d))}catch{}}return d})();
 async function rpc(fn,args){const c=await conf();
- const r=await fetch(c.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args)});
+ const r=await fetch(c.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:c.supabaseKey,'Content-Type':'application/json','x-device-id':DEV},body:JSON.stringify(args)});
  if(!r.ok)throw new Error('เชื่อมต่อฐานข้อมูลไม่ได้ ('+r.status+')');const d=await r.json();
  if(d&&d.ok===false){if(d.error==='bad_admin_password'){try{sessionStorage.removeItem('hub.admin')}catch(e){}showGate('รหัสผ่านหมดอายุหรือไม่ถูกต้อง กรุณาเข้าสู่ระบบใหม่')}throw new Error(d.error||'error')}return d}
 const call=(fn,a)=>rpc(fn,{p_admin:ADMIN.id,p_pw:ADMIN.pw,...a});
