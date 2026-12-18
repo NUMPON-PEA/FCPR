@@ -749,7 +749,7 @@ sugg.addEventListener('keydown',e=>{const li=e.target.closest('li');if(!li)retur
 $('#empId').addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!sugg.hidden){e.preventDefault();const f=sugg.querySelector('li[data-n]');f&&f.focus()}if(e.key==='Escape')hideSugg()});
 document.addEventListener('click',e=>{if(!e.target.closest('#v-login'))hideSugg()});
 /* นับจำนวนครั้งที่กดปุ่ม บันทึกเวลาปฏิบัติงาน ETE (แสดงในแดชบอร์ด Admin) ใช้ keepalive ให้ส่งได้แม้เปลี่ยนหน้า ไม่แจ้ง error */
-$('#btnEte').addEventListener('click',()=>{conf().then(c=>fetch(c.supabaseUrl+'/rest/v1/rpc/duty_app_hit',{method:'POST',keepalive:true,headers:{apikey:c.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify({p_emp:emp||null,p_app:'ete'})})).catch(()=>{})});
+$('#btnEte').addEventListener('click',()=>{conf().then(c=>fetch(c.supabaseUrl+'/rest/v1/rpc/duty_app_hit',{method:'POST',keepalive:true,headers:{apikey:c.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify({p_emp:emp||null,p_app:'ete',p_dev:DEV})})).catch(()=>{})});
 function showEmp(){const w=$('#empWrap');if(w.hidden){w.hidden=false;$('#empId').focus()}}
 $('#btnLogin').onclick=()=>{ if($('#empWrap').hidden){showEmp();return} // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
   const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}
@@ -810,7 +810,9 @@ function fShow(q,locs,at){
       </div></div>`}).join('');
 }
 /* นับปริมาณการค้นหา (แสดงในแดชบอร์ด Admin ของ FCPR) ไม่รอผล ไม่แจ้ง error */
-function fHit(q,found,cached){rpc('duty_meter_hit',{p_emp:emp||null,p_q:q,p_found:found,p_cached:cached}).catch(()=>{})}
+/* รหัสเครื่องแบบสุ่ม (ไม่ใช่รหัสเครื่องจริง) เก็บใน localStorage ใช้นับจำนวนเครื่องในแดชบอร์ด Admin */
+const DEV=(()=>{let d=lsGet('dev','');if(!/^[0-9a-f-]{16,40}$/.test(d)){d=(crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''));lsSet('dev',d)}return d})();
+function fHit(q,found,cached){rpc('duty_meter_hit',{p_emp:emp||null,p_q:q,p_found:found,p_cached:cached,p_dev:DEV}).catch(()=>{})}
 async function findGo(force){
   const q=$('#fQ').value.replace(/\D/g,'');
   if(!q){$('#fQ').focus();return}
@@ -905,7 +907,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.31';
+const APP_VERSION='1.32';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
