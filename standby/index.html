@@ -343,10 +343,10 @@ function shiftInfo(code){ // คืน {from,to,hrs,f,g}
 function excelRound(v){const fr=v-Math.floor(v);return fr>0.5?Math.floor(v)+1:Math.floor(v)}
 function calc(p){const nd=daysIn();let shifts=0;
  for(const d in p.sched){if(+d>nd)continue;const c=p.sched[d];shifts+=(c.includes('2')?1:0)+(c.includes('3')?1:0)}
- const hr=(+p.salary||0)/(+S.divisor||210),rate=hr*(+S.hrs||8),raw=shifts*rate,rounded=excelRound(raw+1e-9);
+ const hr=(+p.salary||0)/(+S.divisor||210),rate=hr*(+S.hrs||8),raw=shifts*rate,rounded=Math.round(raw*100+1e-7)/100;
  return{shifts,hr,rate,raw,rounded}}
 function totals(){let raw=0,rnd=0,sh=0;const per=S.staff.map(p=>{const c=calc(p);raw+=c.raw;rnd+=c.rounded;sh+=c.shifts;return c});
- const grand=S.totalMode==='excel'?Math.round(raw*100)/100:rnd;return{per,raw,rnd,sh,grand}}
+ rnd=Math.round(rnd*100)/100;const grand=rnd;return{per,raw,rnd,sh,grand}}
 const monthName=()=>TH_MONTHS[S.month-1]+' '+S.yearBE;
 function thDate(iso){if(!iso)return '';const [y,m,d]=iso.split('-').map(Number);return d+' '+TH_MONTHS[m-1]+' '+(y<2400?y+543:y)}
 
@@ -385,14 +385,14 @@ function renderSched(){const nd=daysIn(),t=$('#tblSched'),SL=logSlots();$('#sche
  h+='<th class="tot">กะ</th><th class="tot">บาท</th></tr></thead><tbody>';
  S.staff.forEach((p,i)=>{const c=calc(p);h+=`<tr><td class="nm">${esc(p.name)||'(ไม่มีชื่อ)'}</td>`;
   for(let d=1;d<=nd;d++){const v=p.sched[d]||'';const own=SL[d]&&Object.values(SL[d]).includes(p.id);h+=`<td class="c ${v?'s'+v:''} ${!v&&isHoliday(d)?'hol':''} ${own?'db':''}" data-i="${i}" data-d="${d}" ${own?'title="จากระบบบันทึกเวร"':''}>${v==='3'?'๓':v==='2'?'๒':v==='23'?'๒๓':''}</td>`}
-  h+=`<td class="tot">${c.shifts}</td><td class="tot">${fmt(c.rounded,0)}</td></tr>`});
+  h+=`<td class="tot">${c.shifts}</td><td class="tot">${fmt(c.rounded)}</td></tr>`});
  // coverage
  let miss=[],dup=[];h+='<tr class="cov"><td class="nm" style="font-size:12px;color:var(--muted)">ตรวจความครอบคลุม</td>';
  for(let d=1;d<=nd;d++){let n2=0,n3=0;S.staff.forEach(p=>{const v=p.sched[d]||'';if(v.includes('2'))n2++;if(v.includes('3'))n3++});
   const need2=isHoliday(d);let cls='cov-ok',txt='✓';
   if(n3===0||(need2&&n2===0)){cls='cov-miss';txt='!';miss.push(d)}else if(n3>1||n2>1){cls='cov-dup';txt='×2';dup.push(d)}
   h+=`<td class="${cls}" title="กะ๒: ${n2} คน, กะ๓: ${n3} คน">${txt}</td>`}
- const T=totals();h+=`<td class="tot"><b>${T.sh}</b></td><td class="tot"><b>${fmt(T.rnd,0)}</b></td></tr></tbody>`;t.innerHTML=h;
+ const T=totals();h+=`<td class="tot"><b>${T.sh}</b></td><td class="tot"><b>${fmt(T.rnd)}</b></td></tr></tbody>`;t.innerHTML=h;
  let n='';if(miss.length)n+=`<div class="note bad">ยังไม่มีผู้อยู่เวรครบในวันที่: ${miss.join(', ')} (วันทำงานต้องมีกะ ๓ · วันหยุดต้องมีทั้งกะ ๒ และ ๓)</div>`;
  if(dup.length)n+=`<div class="note warn">มีผู้อยู่เวรซ้ำกะเดียวกันในวันที่: ${dup.join(', ')}</div>`;
  if(!miss.length&&!dup.length)n='<div class="note ok">ครอบคลุมครบทุกวัน ไม่มีเวรซ้ำ</div>';if(HOSTED){const a={miss:logMissing()},lm=(DB.logMonths||[]).filter(x=>x.month!==monthKey());
@@ -410,13 +410,13 @@ $('#btnAutoSched').onclick=async()=>{if(!S.staff.length)return;if(!await ask('�
  S.staff.forEach(p=>p.sched={});let k=0;for(let d=1;d<=daysIn();d++){S.staff[k%S.staff.length].sched[d]=isHoliday(d)?'23':'3';k++}save();renderSched();updBar()};
 
 /* ---------- STEP 4 ---------- */
-function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th><th class="num">ปัดเศษแล้ว</th></tr></thead><tbody>';
- S.staff.forEach((p,i)=>{const c=T.per[i];h+=`<tr><td>${esc(p.name)}</td><td class="num">${c.shifts}</td><td class="num">${fmt(c.hr)}</td><td class="num">${fmt(c.rate)}</td><td class="num">${fmt(c.raw)}</td><td class="num">${fmt(c.rounded,0)}</td></tr>`});
- h+=`</tbody><tfoot><tr><td>รวม</td><td class="num">${T.sh}</td><td></td><td></td><td class="num">${fmt(T.raw)}</td><td class="num">${fmt(T.rnd,0)}</td></tr></tfoot>`;$('#tblCalc').innerHTML=h;
- let ck='';const diff=T.rnd-T.raw;if(Math.abs(diff)>0.004)ck+=`<div class="note info">ยอดรวมก่อนปัด ${fmt(T.raw)} ≠ ยอดรวมปัดแล้ว ${fmt(T.rnd,0)} (ต่าง ${fmt(diff)}) · โหมดที่ใช้อยู่: <b>${S.totalMode==='excel'?'แบบไฟล์เดิม (ก่อนปัด)':'รวมยอดปัดแล้ว'}</b> เปลี่ยนได้ที่ขั้นตอน 1</div>`;
+function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th></tr></thead><tbody>';
+ S.staff.forEach((p,i)=>{const c=T.per[i];h+=`<tr><td>${esc(p.name)}</td><td class="num">${c.shifts}</td><td class="num">${fmt(c.hr)}</td><td class="num">${fmt(c.rate)}</td><td class="num">${fmt(c.rounded)}</td></tr>`});
+ h+=`</tbody><tfoot><tr><td>รวม</td><td class="num">${T.sh}</td><td></td><td></td><td class="num">${fmt(T.rnd)}</td></tr></tfoot>`;$('#tblCalc').innerHTML=h;
+ let ck='';
  S.staff.forEach(p=>{if(!p.name||!p.id)ck+=`<div class="note warn">มีพนักงานที่ยังไม่ได้กรอกชื่อ/รหัส</div>`;if(!(+p.salary>0))ck+=`<div class="note warn">${esc(p.name)}: ยังไม่ได้กรอกเงินเดือน</div>`});
  $('#checks').innerHTML=ck;
- $('#sumDl').innerHTML=`<dt>ประจำเดือน</dt><dd>${monthName()}</dd><dt>ผู้อยู่เวร</dt><dd>${S.staff.length} คน</dd><dt>จำนวนกะรวม</dt><dd>${T.sh} กะ</dd><dt>รวมก่อนปัด</dt><dd>${fmt(T.raw)}</dd><dt>รวมปัดรายคน</dt><dd>${fmt(T.rnd,0)}</dd>`;
+ $('#sumDl').innerHTML=`<dt>ประจำเดือน</dt><dd>${monthName()}</dd><dt>ผู้อยู่เวร</dt><dd>${S.staff.length} คน</dd><dt>จำนวนกะรวม</dt><dd>${T.sh} กะ</dd>`;
  $('#sumBig').textContent=fmt(T.grand)+' บาท';$('#sumText').textContent='('+bahtText(T.grand)+')';
  $('#preview').innerHTML=memoPreview(T)}
 function staffLine(p,i){return `${i+1}.${p.name}  เลขประจำตัว  ${p.id}  ตำแหน่ง  ${p.lvl}  แผนก  ${S.office}`}
@@ -551,7 +551,7 @@ function docPerson(p,c,first){const o=[];const nd=daysIn();const tw=TW;
   {c:[S2('รวมจำนวนกะที่ทำงานเต็ม ๘ ชั่วโมง',0,{al:'left'}),S2(String(c.shifts),1,{b:true}),S2('รวมชั่วโมงทำงาน (หลังปัดเศษ)',2,{al:'left'}),S2('0',3),S2('0',4),S2('0',5)]},
   {c:[S2('อัตรา/กะ (บาท)',0,{al:'left'}),S2(fmt(c.rate),1),S2('อัตรา/ชั่วโมง (บาท)',2,{al:'left'}),S2(fmt(c.hr),3),S2(fmt(c.hr*1.5),4),S2(fmt(c.hr*3),5)]},
   {c:[S2('รวมเงิน',0,{al:'left'}),S2(fmt(c.raw),1),S2('รวมเงิน',2,{al:'left'}),S2('0.00',3),S2('0.00',4),S2('0.00',5)]},
-  {c:[S2('รวมเงินทั้งสิ้น (ปัดเศษแล้ว)',0,{al:'left',b:true}),S2(fmt(c.rounded)+' บาท',1,{b:true}),S2('( '+bahtText(c.rounded)+' )',2,{span:4,w:g3[2]+g3[3]+g3[4]+g3[5],b:true})]}];
+  {c:[S2('รวมเงินทั้งสิ้น',0,{al:'left',b:true}),S2(fmt(c.rounded)+' บาท',1,{b:true}),S2('( '+bahtText(c.rounded)+' )',2,{span:4,w:g3[2]+g3[3]+g3[4]+g3[5],b:true})]}];
  o.push(para('',{after:60}));o.push(table(g3,rr));
  o.push(para('',{after:420}));
  const sg=Math.floor(tw/3);
