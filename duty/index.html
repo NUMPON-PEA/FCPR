@@ -132,6 +132,10 @@ dialog::backdrop{background:#0007}
 .ver{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:2px;z-index:7;font-size:10px;line-height:1.2;color:var(--mute);opacity:.85;pointer-events:none;font-variant-numeric:tabular-nums}
 .thm{width:38px;height:38px;min-height:38px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:18px;padding:0;display:grid;place-items:center;flex:none}
 /* คู่มือติดตั้ง iPhone */
+#vGuide{width:min(440px,96vw);padding:0;overflow:hidden}
+.vgHead{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
+.vgHead button{border:0;background:none;font-size:20px;cursor:pointer;color:inherit}
+#vgVideo{display:block;width:100%;max-height:78vh;background:#000}
 #iosGuide{width:min(560px,96vw);max-height:92vh;padding:0;overflow:hidden}
 #iosGuide[open]{display:flex;flex-direction:column}
 .gHead{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--pea);color:#fff}
@@ -219,6 +223,7 @@ dialog::backdrop{background:#0007}
       <a class="btn full etebtn" id="btnEte" href="https://script.google.com/macros/s/AKfycbx-BR5mE7mZWiaHxN6cxEPcyR1s4_0UhtR3Doyxs1eqRA9NqGZayCikv56qtV-TJf2_uQ/exec" target="_blank" rel="noopener">บันทึกเวลาปฏิบัติงาน ETE</a>
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
       <button class="full findbtn" id="btnFind" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="7" fill="#74045f"/><rect x="12" y="9" width="24" height="10" rx="2.5" fill="#fff"/><path d="M15 14h2m3 0h2m3 0h2m3 0h2" stroke="#74045f" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="31" r="9" fill="#fff"/><path d="M26 23.5 20 32h4.5l-2 7.5L29 30h-4.6z" fill="#f2b705" stroke="#c48f00" stroke-width=".8" stroke-linejoin="round"/></svg><span>ค้นหาอุปกรณ์<small>และแจ้งกระแสไฟฟ้าขัดข้อง</small></span></button>
+      <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ Android (ติดตั้ง + บันทึกข้อมูลครั้งแรก)</button>
     </div>
     <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
   </section>
@@ -366,6 +371,7 @@ dialog::backdrop{background:#0007}
       <button class="full" id="btnLogout">ออกจากระบบ</button>
       <a class="btn full" href="https://numpon-pea.github.io/FCPR/" style="margin-top:8px">← กลับหน้าหลัก FCPR</a>
       <button class="full" data-install-go style="margin-top:8px" id="btnInstallSet">📲 ติดตั้งเป็นแอปบนมือถือ</button>
+      <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ Android (ติดตั้ง + บันทึกข้อมูลครั้งแรก)</button>
       <button class="full" data-ios-guide style="margin-top:8px" id="btnIosGuide">🍎 วิธีเพิ่มแอปไปหน้าจอโฮม iPhone (ละเอียด)</button>
       <p class="muted" id="installHelp">Android (Chrome): กดเมนู ⋮ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก" · iPhone (Safari): กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
     </div>
@@ -380,6 +386,7 @@ dialog::backdrop{background:#0007}
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
 </nav>
 
+<dialog id="vGuide" aria-label="วิดีโอคู่มือ Android"><div class="vgHead"><b>🎬 วิดีโอคู่มือ Android</b><button type="button" id="vgClose" aria-label="ปิด">✕</button></div><video id="vgVideo" controls playsinline preload="none" poster="guide/poster.jpg"><source src="guide/android-guide.mp4" type="video/mp4"></video><p class="muted" style="margin:8px 12px 12px">ตอนที่ 1 ติดตั้งแอปบน Android · ตอนที่ 2 บันทึกข้อมูลส่วนตัวครั้งแรก (ตั้ง PIN หรือไม่ก็ได้) · ข้อมูลในวิดีโอเป็นข้อมูลตัวอย่าง</p></dialog>
 <dialog id="iosGuide" aria-labelledby="gTitle">
   <div class="gHead"><img src="icons/icon-192.png" alt=""><div><b id="gTitle">เพิ่มแอป Standby ไปหน้าจอโฮม</b><span>สำหรับ iPhone / iPad (Safari)</span></div><button type="button" id="gClose" aria-label="ปิด">✕</button></div>
   <div class="gBody">
@@ -907,7 +914,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.34';
+const APP_VERSION='1.35';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
@@ -933,6 +940,12 @@ async function doInstall(){
   if(isIOS){openGuide();return}
   toast('กดเมนู ⋮ ของเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"',6000);
 }
+function openVGuide(){const d=$('#vGuide');if(!d.open)d.showModal();const v=$('#vgVideo');v.currentTime=0;v.play().catch(()=>{})}
+function closeVGuide(){const v=$('#vgVideo');v.pause();$('#vGuide').close()}
+document.querySelectorAll('[data-vguide]').forEach(b=>b.onclick=openVGuide);
+$('#vgClose').onclick=closeVGuide;
+$('#vGuide').addEventListener('click',e=>{if(e.target===e.currentTarget)closeVGuide()});
+$('#vGuide').addEventListener('close',()=>$('#vgVideo').pause());
 function openGuide(){const d=$('#iosGuide');if(!d.open)d.showModal();d.querySelector('.gBody').scrollTop=0}
 $('#gClose').onclick=$('#gDone').onclick=()=>$('#iosGuide').close();
 $('#iosGuide').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
