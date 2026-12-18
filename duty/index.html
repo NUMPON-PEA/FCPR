@@ -125,6 +125,9 @@ nav.tabs button.on{color:var(--pea);font-weight:700}
 .quota i{display:block;height:100%;background:var(--pea)}
 dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:16px}
 dialog::backdrop{background:#0007}
+.who2{margin:12px 0 6px;font-size:14px;font-weight:600;color:var(--mute)}.who2:first-of-type{margin-top:4px}
+#empWrap{margin:0 0 10px}
+.etebtn{background:var(--gold);border-color:var(--gold);color:#1d1320;font-weight:700;text-decoration:none}
 .credit{text-align:center;font-size:12px;line-height:1.5;color:var(--mute);margin:16px 0 8px}.credit b{font-weight:600;color:var(--ink)}
 .ver{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:2px;z-index:7;font-size:10px;line-height:1.2;color:var(--mute);opacity:.85;pointer-events:none;font-variant-numeric:tabular-nums}
 .thm{width:38px;height:38px;min-height:38px;border-radius:50%;border:0;background:#ffffff26;color:#fff;font-size:18px;padding:0;display:grid;place-items:center;flex:none}
@@ -206,9 +209,14 @@ dialog::backdrop{background:#0007}
     <div class="install" data-install hidden><img src="icons/icon-192.png" alt=""><p><b>ติดตั้งเป็นแอป</b><span data-install-tip>เปิดจากหน้าจอโฮมได้เหมือนแอป</span></p><button class="primary" data-install-go>ติดตั้ง</button><button class="x" data-install-x aria-label="ปิด">✕</button></div>
     <div class="card">
       <h2>รหัสพนักงาน</h2>
+      <p class="who2">👷 พนักงาน</p>
+      <div id="empWrap" hidden>
       <input id="empId" autocomplete="off" autocapitalize="off" maxlength="80" placeholder="รหัสพนักงาน หรือพิมพ์ชื่อ" aria-label="รหัสพนักงานหรือชื่อ" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
         <ul class="sugg" id="sugg" role="listbox" hidden></ul>
-      <button class="primary full" id="btnLogin" style="margin-top:12px">บันทึกเข้าเวร</button>
+      </div>
+      <button class="primary full" id="btnLogin">บันทึกเข้าเวร</button>
+      <p class="who2">🧰 ผู้ช่วยช่าง</p>
+      <a class="btn full etebtn" id="btnEte" href="https://script.google.com/macros/s/AKfycbx-BR5mE7mZWiaHxN6cxEPcyR1s4_0UhtR3Doyxs1eqRA9NqGZayCikv56qtV-TJf2_uQ/exec" target="_blank" rel="noopener">บันทึกเวลาปฏิบัติงาน ETE</a>
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
       <button class="full findbtn" id="btnFind" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="7" fill="#74045f"/><rect x="12" y="9" width="24" height="10" rx="2.5" fill="#fff"/><path d="M15 14h2m3 0h2m3 0h2m3 0h2" stroke="#74045f" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="31" r="9" fill="#fff"/><path d="M26 23.5 20 32h4.5l-2 7.5L29 30h-4.6z" fill="#f2b705" stroke="#c48f00" stroke-width=".8" stroke-linejoin="round"/></svg><span>ค้นหาอุปกรณ์<small>และแจ้งกระแสไฟฟ้าขัดข้อง</small></span></button>
     </div>
@@ -705,7 +713,7 @@ $('#pinSet').onclick=async()=>{const a=$('#pinNew').value.trim(),b=$('#pinNew2')
   $('#pinDlg').close();await saveProfile(a)};
 $('#pinSkip').onclick=async()=>{$('#pinDlg').close();await saveProfile(null)};
 $('#pinCancel').onclick=()=>$('#pinDlg').close();
-$('#btnLogout').onclick=()=>{emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';show('app')};
+$('#btnLogout').onclick=()=>{emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');renderSet.dirty=false;setSync('');$('#empId').value='';$('#empWrap').hidden=true;$('#loginMsg').textContent='';show('app')};
 /* เข้า/ออกโหมด Admin จากหน้าบัญชี (เฉพาะผู้มีสิทธิ์ผู้ดูแล) */
 async function relogin(p,okMsg){busy('กำลังตรวจสอบ…');const old=pw;pw=p;
   try{const d=await api('apiInit');me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
@@ -740,7 +748,8 @@ sugg.addEventListener('keydown',e=>{const li=e.target.closest('li');if(!li)retur
   if(e.key==='ArrowUp'){e.preventDefault();(li.previousElementSibling||$('#empId')).focus()}});
 $('#empId').addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!sugg.hidden){e.preventDefault();const f=sugg.querySelector('li[data-n]');f&&f.focus()}if(e.key==='Escape')hideSugg()});
 document.addEventListener('click',e=>{if(!e.target.closest('#v-login'))hideSugg()});
-$('#btnLogin').onclick=()=>{ // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
+function showEmp(){const w=$('#empWrap');if(w.hidden){w.hidden=false;$('#empId').focus()}}
+$('#btnLogin').onclick=()=>{ if($('#empWrap').hidden){showEmp();return} // บันทึกเข้าเวร: ใช้รหัสพนักงานอย่างเดียว (แม้เป็นผู้ดูแลก็เข้าเป็นผู้ใช้ทั่วไป)
   const v=idVal();if(!v){$('#loginMsg').textContent='กรอกรหัสพนักงาน';return}
   hideSugg();emp=v;pw='';lsSet('loginAt',Date.now());$('#loginMsg').textContent='';boot();
 };
@@ -884,7 +893,7 @@ function sessExpired(){const t=lsGet('loginAt',0);if(!t)return true;const d=new 
   const exp=new Date(d.getFullYear(),d.getMonth(),d.getDate(),RESET_HOUR,0,0);if(d>=exp)exp.setDate(exp.getDate()+1);return Date.now()>=exp.getTime()}
 function expireSession(){const last=emp;emp='';pw='';me=null;pinOk=null;prof=null;lsSet('emp','');lsSet('loginAt',0);renderSet.dirty=false;setSync('');
   for(const d of document.querySelectorAll('dialog[open]'))try{d.close()}catch{}
-  $('#empId').value=last||'';show('app');$('#loginMsg').textContent='🔒 กรุณาเข้าสู่ระบบใหม่ (เข้าสู่ระบบวันละครั้ง)'}
+  $('#empId').value=last||'';if(last)$('#empWrap').hidden=false;show('app');$('#loginMsg').textContent='🔒 กรุณาเข้าสู่ระบบใหม่ (เข้าสู่ระบบวันละครั้ง)'}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&emp&&sessExpired())expireSession()});
 setInterval(()=>{if(emp&&sessExpired())expireSession()},5*60*1000);
 if(emp&&sessExpired()){expireSession()}
@@ -894,7 +903,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.29';
+const APP_VERSION='1.30';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
