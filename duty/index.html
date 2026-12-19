@@ -144,7 +144,8 @@ dialog::backdrop{background:#0007}
 .vgHead{display:flex;justify-content:space-between;align-items:center;padding:10px 12px}
 .vgHead button{border:0;background:none;font-size:20px;cursor:pointer;color:inherit}
 #vgVideo{display:block;width:100%;max-height:70vh;background:#000}
-.vgTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 12px 10px}.vgTabs button{padding:6px 4px;min-height:40px;font-size:14px}
+.linkbtn{display:block;margin:6px auto 0;min-height:36px;padding:4px 10px;border:0;background:none;color:var(--pea);font-size:14px;text-decoration:underline;text-underline-offset:3px}:root[data-theme=dark] .linkbtn{color:#d58ac6}
+.vgTabs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:0 12px 10px}.vgTabs button{padding:6px 4px;min-height:40px;font-size:14px}
 #iosGuide{width:min(560px,96vw);max-height:92vh;padding:0;overflow:hidden}
 #iosGuide[open]{display:flex;flex-direction:column}
 .gHead{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--pea);color:#fff}
@@ -230,9 +231,10 @@ dialog::backdrop{background:#0007}
       <button class="primary full" id="btnLogin">บันทึกเข้าเวร</button>
       <p class="who2">🧰 ผู้ช่วยช่าง</p>
       <a class="btn full etebtn" id="btnEte" href="https://script.google.com/macros/s/AKfycbx-BR5mE7mZWiaHxN6cxEPcyR1s4_0UhtR3Doyxs1eqRA9NqGZayCikv56qtV-TJf2_uQ/exec" target="_blank" rel="noopener">บันทึกเวลาปฏิบัติงาน ETE</a>
+      <button class="linkbtn" data-vguide="ete" type="button">🎬 ดูวิธีลงเวลา ETE (วิดีโอ)</button>
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
       <button class="full findbtn" id="btnFind" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="7" fill="#74045f"/><rect x="12" y="9" width="24" height="10" rx="2.5" fill="#fff"/><path d="M15 14h2m3 0h2m3 0h2m3 0h2" stroke="#74045f" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="31" r="9" fill="#fff"/><path d="M26 23.5 20 32h4.5l-2 7.5L29 30h-4.6z" fill="#f2b705" stroke="#c48f00" stroke-width=".8" stroke-linejoin="round"/></svg><span>ค้นหาอุปกรณ์<small>และแจ้งกระแสไฟฟ้าขัดข้อง</small></span></button>
-      <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ (Android · iPhone · วิธีใช้งาน)</button>
+      <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ (Android · iPhone · วิธีใช้งาน · ETE)</button>
     </div>
     <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
   </section>
@@ -382,7 +384,7 @@ dialog::backdrop{background:#0007}
       <button class="full" id="btnLogout">ออกจากระบบ</button>
       <a class="btn full" href="https://numpon-pea.github.io/FCPR/" style="margin-top:8px">← กลับหน้าหลัก FCPR</a>
       <button class="full" data-install-go style="margin-top:8px" id="btnInstallSet">📲 ติดตั้งเป็นแอปบนมือถือ</button>
-      <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ (Android · iPhone · วิธีใช้งาน)</button>
+      <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ (Android · iPhone · วิธีใช้งาน · ETE)</button>
       <button class="full" data-ios-guide style="margin-top:8px" id="btnIosGuide">🍎 วิธีเพิ่มแอปไปหน้าจอโฮม iPhone (ละเอียด)</button>
       <p class="muted" id="installHelp">Android (Chrome): กดเมนู ⋮ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก" · iPhone (Safari): กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
     </div>
@@ -398,7 +400,7 @@ dialog::backdrop{background:#0007}
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
 </nav>
 
-<dialog id="vGuide" aria-label="วิดีโอคู่มือ"><div class="vgHead"><b>🎬 วิดีโอคู่มือ <span class="muted" style="font-weight:400;font-size:13px">มีเสียงบรรยาย</span></b><button type="button" id="vgClose" aria-label="ปิด">✕</button></div><div class="seg vgTabs" id="vgTabs" role="tablist"><button type="button" data-g="android">🤖 Android</button><button type="button" data-g="ios">🍎 iPhone</button><button type="button" data-g="usage">📘 วิธีใช้งาน</button></div><video id="vgVideo" controls playsinline preload="none"></video><p class="muted" id="vgNote" style="margin:8px 12px 12px"></p></dialog>
+<dialog id="vGuide" aria-label="วิดีโอคู่มือ"><div class="vgHead"><b>🎬 วิดีโอคู่มือ <span class="muted" style="font-weight:400;font-size:13px">มีเสียงบรรยาย</span></b><button type="button" id="vgClose" aria-label="ปิด">✕</button></div><div class="seg vgTabs" id="vgTabs" role="tablist"><button type="button" data-g="android">🤖 Android</button><button type="button" data-g="ios">🍎 iPhone</button><button type="button" data-g="usage">📘 วิธีใช้งาน</button><button type="button" data-g="ete">⏱️ ลงเวลา ETE</button></div><video id="vgVideo" controls playsinline preload="none"></video><p class="muted" id="vgNote" style="margin:8px 12px 12px"></p></dialog>
 <dialog id="iosGuide" aria-labelledby="gTitle">
   <div class="gHead"><img src="icons/icon-192.png" alt=""><div><b id="gTitle">เพิ่มแอป Standby ไปหน้าจอโฮม</b><span>สำหรับ iPhone / iPad (Safari)</span></div><button type="button" id="gClose" aria-label="ปิด">✕</button></div>
   <div class="gBody">
@@ -930,7 +932,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.43';
+const APP_VERSION='1.44';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
@@ -956,12 +958,12 @@ async function doInstall(){
   if(isIOS){openGuide();return}
   toast('กดเมนู ⋮ ของเบราว์เซอร์ แล้วเลือก "ติดตั้งแอป" หรือ "เพิ่มลงในหน้าจอหลัก"',6000);
 }
-const VG={android:['ติดตั้งแอปบน Android (Chrome) + บันทึกข้อมูลส่วนตัวครั้งแรก ตั้ง PIN หรือไม่ก็ได้'],ios:['เพิ่มแอปไปยังหน้าจอโฮม iPhone (Safari) + บันทึกข้อมูลส่วนตัวครั้งแรก ตั้ง PIN หรือไม่ก็ได้'],usage:['วิธีใช้งานเบื้องต้น: บันทึกเวร · ส่ง LINE · รายงาน · ค้นหา · บัญชี']};
+const VG={android:['ติดตั้งแอปบน Android (Chrome) + บันทึกข้อมูลส่วนตัวครั้งแรก ตั้ง PIN หรือไม่ก็ได้'],ios:['เพิ่มแอปไปยังหน้าจอโฮม iPhone (Safari) + บันทึกข้อมูลส่วนตัวครั้งแรก ตั้ง PIN หรือไม่ก็ได้'],usage:['วิธีใช้งานเบื้องต้น: บันทึกเวร · ส่ง LINE · รายงาน · ค้นหา · บัญชี'],ete:['ลงเวลาปฏิบัติงาน ETE ผ่านแอป (ผู้ช่วยช่าง): GPS · เลือกชื่อ/กะ/สถานะ · ลาเวร/แทนเวร']};
 function vgPick(g,play){const v=$('#vgVideo');v.pause();v.poster='guide/'+g+'-poster.jpg';v.src='guide/'+g+'-guide.mp4';
   for(const b of $('#vgTabs').children)b.setAttribute('aria-pressed',b.dataset.g===g);$('#vgNote').textContent=VG[g][0]+' · ข้อมูลในวิดีโอเป็นข้อมูลตัวอย่าง';
   if(play)v.play().catch(()=>{})}
 $('#vgTabs').onclick=e=>{const b=e.target.closest('button');if(b)vgPick(b.dataset.g,true)};
-function openVGuide(){const d=$('#vGuide');if(!d.open)d.showModal();
+function openVGuide(e){const d=$('#vGuide');if(!d.open)d.showModal();const want=e&&e.currentTarget&&e.currentTarget.dataset.vguide;if(want&&VG[want])return vgPick(want,true);
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   vgPick(me?'usage':(ios?'ios':'android'),true)}
 function closeVGuide(){const v=$('#vgVideo');v.pause();$('#vGuide').close()}
