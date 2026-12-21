@@ -348,6 +348,11 @@ dialog::backdrop{background:#0007}
       <a class="btn full" href="https://numpon-pea.github.io/FCPR/admin.html" target="_blank" rel="noopener">เปิดหน้า Admin FCPR</a>
     </div>
     <div class="card adm" hidden>
+      <h2>☎️ โทรศัพท์สำนักงาน</h2>
+      <p class="muted" style="margin-top:0">แสดงในรายงานเวรทุกฉบับ (คงที่ · เฉพาะผู้ดูแลระบบแก้ไขได้)</p>
+      <div class="row"><input id="offPhone" inputmode="tel" maxlength="30" placeholder="เช่น 044-581-296" aria-label="โทรศัพท์สำนักงาน"><button id="offPhoneSave" type="button">บันทึก</button></div>
+    </div>
+    <div class="card adm" hidden>
       <h2>ตัวเลือกสภาพอากาศ</h2>
       <div class="list" id="lstWeather"></div>
       <div class="row"><input id="addWeather" placeholder="เช่น ฝนตกหนัก"><button data-add="weather">เพิ่ม</button></div>
@@ -489,7 +494,7 @@ async function sendLine(logId){
     return d.ok?{ok:true}:{ok:false,error:PUSH_ERR[d.error]||('LINE: '+(d.error||r.status))};
   }catch(e){return {ok:false,error:'ติดต่อ BOT ไม่ได้'}}
 }
-const initOf=d=>({me:d.me,roster:d.me.admin?d.staff.filter(x=>x.id):[],people:{assts:(d.assistants||d.staff.map(x=>x.name)).filter(n=>n!==d.me.name),weather:d.weather},logs:d.logs,lineReady:d.lineReady});
+const initOf=d=>({officePhone:d.officePhone,me:d.me,roster:d.me.admin?d.staff.filter(x=>x.id):[],people:{assts:(d.assistants||d.staff.map(x=>x.name)).filter(n=>n!==d.me.name),weather:d.weather},logs:d.logs,lineReady:d.lineReady});
 async function api(fn,...a){
   if(fn==='apiInit')return initOf(await rpc('duty_init',{p_id:emp,p_pw:pw||null}));
   if(fn==='apiLogs')return (await rpc('duty_init',{p_id:emp,p_pw:pw||null})).logs;
@@ -499,6 +504,7 @@ async function api(fn,...a){
   if(fn==='apiDelete')return rpc('duty_delete',{p_id:emp,p_pw:pw||'',p_log:a[0]});
   if(fn==='apiProfile')return rpc('duty_profile_save',{p_id:emp,...a[0]});
   if(fn==='apiProfileGet')return rpc('duty_profile_get',{p_id:emp,p_pin:a[0]});
+  if(fn==='apiOfficePhone')return (await rpc('duty_set_office_phone',{p_id:emp,p_pw:pw||'',p_phone:a[0]})).officePhone;
   if(fn==='apiWeather')return (await rpc('duty_set_weather',{p_id:emp,p_pw:pw||'',p_list:a[0]})).weather;
 }
 
@@ -532,10 +538,11 @@ function defaultState(){
 }
 let F=defaultState();
 const recId=r=>r.date+'_'+r.shift.replace(/:/g,'').replace('-','_');
+let officePhone='044-581-296';
 function msgText(r){
   return ['📝 รายงานเหตุการณ์ประจำวัน',`📆 วันที่ : ${thDate(r.date)}`,`⏰ เวลา : ${r.shift} น.`,
     ...ITEMS.map(([k,l])=>{const v=r.items[k]||{ok:true};return `${l} : ${v.ok?'ปกติ':'ผิดปกติ'+(v.note?' ('+v.note+')':'')}`}),
-    `👷 พชง.เวร : ${r.head||'-'}`,`📱 เบอร์โทร : ${(r.headPhone||'').trim()||'-'}`,`👷‍♀️ ผู้ช่วยช่าง : ${r.assistants.join(' , ')||'-'}`,`🌏 สภาพอากาศ : ${r.weather||'ปกติ'}`].join('\n');
+    `👷 พชง.เวร : ${r.head||'-'}`,`📱 เบอร์โทร : ${(r.headPhone||'').trim()||'-'}`,`👷‍♀️ ผู้ช่วยช่าง : ${r.assistants.join(' , ')||'-'}`,`☎️โทรศัพท์สำนักงาน :${officePhone}`,`🌏 สภาพอากาศ : ${r.weather||'ปกติ'}`].join('\n');
 }
 const headRec=()=>me.admin&&F.headId?roster.find(x=>x.id===F.headId):null;
 const headName=()=>{const h=headRec();return h?h.name:me.name};
@@ -696,9 +703,15 @@ function renderSet(){
     $('#pfSal').value=pinOk&&prof.salary!=null?prof.salary:'';$('#pfNewPin').value='';}
   $('#pfSal').placeholder=pinOk?'ยังไม่ได้บันทึก':me.hasSalary?'บันทึกไว้แล้ว — กรอกเฉพาะเมื่อต้องการเปลี่ยน':'ยังไม่ได้บันทึก';
   $('#pfSalNote').textContent=pinOk?(isAdm()?'🔓 ปลดล็อกด้วยรหัสผ่าน Admin แล้ว':'🔓 ปลดล็อกด้วย PIN แล้ว')+' — จะล็อกอีกครั้งเมื่อบันทึกหรือออกจากหน้านี้':me.hasSalary?'ระบบไม่แสดงตัวเลขเงินเดือนที่บันทึกไว้ ตั้ง PIN เพื่อดูได้':'';
+  if(document.activeElement!==$('#offPhone'))$('#offPhone').value=officePhone;
   $('#lstWeather').innerHTML=people.weather.map((n,i)=>`<span>${esc(n)}<button data-i="${i}" aria-label="ลบ ${esc(n)}">✕</button></span>`).join('');
   $('#botState').textContent=lineReady?'✅ BOT พร้อมส่งเข้ากลุ่ม':'⚠️ BOT ยังไม่พร้อม — ต้องตั้ง Secrets LINE_CHANNEL_TOKEN / LINE_CHANNEL_SECRET และเชิญ BOT เข้ากลุ่ม (พิมพ์ "ตั้งกลุ่มรายงาน" ในกลุ่ม)';
 }
+async function saveOfficePhone(){const v=$('#offPhone').value.trim();
+  if(!/^[0-9 ,\/()+-]+$/.test(v)){toast('เบอร์โทรไม่ถูกต้อง (ตัวเลข เว้นวรรค - , / ( ) +)',4000);return}
+  busy('กำลังบันทึก…');try{officePhone=await api('apiOfficePhone',v);renderSet();renderPreview();toast('บันทึกเบอร์สำนักงานแล้ว')}catch(e){err(e)}finally{busy()}}
+$('#offPhoneSave').onclick=saveOfficePhone;
+$('#offPhone').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveOfficePhone()}});
 async function saveWeather(list){busy('กำลังบันทึก…');try{people.weather=await api('apiWeather',list);renderSet();toast('บันทึกแล้ว')}catch(e){err(e)}finally{busy()}}
 $('#v-set').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.i!=null)saveWeather(people.weather.filter((_,i)=>i!=b.dataset.i));
@@ -914,7 +927,7 @@ async function boot(){
   busy('กำลังตรวจสอบรหัส…');
   try{
     const d=await api('apiInit');
-    emp=d.me.id;lsSet('emp',emp);me=d.me;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
+    emp=d.me.id;lsSet('emp',emp);me=d.me;if(d.officePhone)officePhone=d.officePhone;roster=d.roster;people=d.people;lineReady=d.lineReady;logs=new Map(d.logs.map(r=>[r.id,r]));
     F=defaultState();fillSelects();range(0);show('app');
     const pj=lsGet('pending',null);if(pj&&pj.emp===emp)setSync('fail','⚠️ มีข้อมูลที่ยังส่งขึ้นเซิร์ฟเวอร์ไม่สำเร็จ ('+pj.rec.date+' '+pj.rec.shift+')',true);else setSync('');
   }catch(e){err(e)}finally{busy()}
@@ -932,7 +945,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.44';
+const APP_VERSION='1.45';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
