@@ -297,6 +297,11 @@ const T={
     if(await shown('#f_depDate')!=='31/12/2567'||await p.$eval('#f_depDate',e=>e.value)!=='2024-12-31') bad.push('เลือกจากปฏิทินแล้วแสดง '+await shown('#f_depDate'));
     if(bad.length) throw new Error(bad.join(' · ')); if(p.errors.length) throw new Error(p.errors[0]); return 'ok';
   },
+  async formFont(b){
+    const p=await open(b); await p.waitForTimeout(800);
+    const r=await p.evaluate(()=>({faces:[...document.fonts].filter(f=>f.family.replace(/"/g,'')==='TH Sarabun New').map(f=>f.weight+':'+f.status).sort().join(','),html:document.documentElement.innerHTML.includes("FORM_FONT=\"'TH Sarabun New'")&&/FORM_PT=14\b/.test(document.documentElement.innerHTML)}));
+    if(r.faces!=='400:loaded,700:loaded'||!r.html) throw new Error(JSON.stringify(r)); return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{
