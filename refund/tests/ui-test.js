@@ -206,6 +206,23 @@ const T={
     const p=await open(b); await p.setInputFiles('#photoFile',{name:'a.txt',mimeType:'text/plain',buffer:Buffer.from('hello')});
     await p.waitForTimeout(300); if(!(await p.textContent('#cardResult')).includes('เลือกไฟล์รูปภาพ')) throw new Error('ไม่แจ้งเตือนไฟล์ไม่ใช่รูป'); return 'ok';
   },
+  async caWithIdType(b){
+    const p=await open(b);
+    await pasteImport(p,'หมายเลข CA : 020027391654\nประเภทบัตร: บัตรประจำตัวประชาชน\nเลขประจำตัวประชาชน 3320100123456\nเลขที่ใบเสร็จเงินประกัน\n1234567890 01/02/2560 500.00');
+    await expectFields(p,{cust:'020027391654',depRcpt:'1234567890'}); return 'ok';
+  },
+  async caAddrHeader(b){
+    const p=await open(b);
+    await pasteImport(p,'ชื่อผู้ใช้ไฟ : นายก ข\tที่อยู่\tสถานะ\nxx\n12 หมู่ 3 ตำบลจอมพระ อำเภอจอมพระ จังหวัดสุรินทร์');
+    await expectFields(p,{agMoo:'3',agTambon:'จอมพระ',agProv:'สุรินทร์'}); return 'ok';
+  },
+  async pasteTextWithImage(b){
+    const p=await open(b);
+    const prevented=await p.evaluate(()=>{const dt=new DataTransfer(); dt.setData('text/plain','a\tb'); dt.items.add(new File([new Uint8Array([137,80,78,71])],'x.png',{type:'image/png'}));
+      const ev=new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}); document.getElementById('cardText').dispatchEvent(ev); return ev.defaultPrevented});
+    await p.waitForTimeout(200);
+    if(prevented||!(await p.$eval('#ocrStatus',e=>e.hidden))) throw new Error('วางข้อความ (มีรูปติดมาด้วย) ถูกเปลี่ยนเป็นอ่านรูป'); return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{
