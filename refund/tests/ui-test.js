@@ -7,8 +7,8 @@ const server=require('http').createServer((q,r)=>{const f=path.join(ROOT,decodeU
   if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
   r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(r);});
 const args=process.argv.slice(2), MAKE_BASE=args.includes('--baseline'), only=args.filter(a=>!a.startsWith('--'));
-async function open(b,vp){
-  const store={}, p=await b.newPage({viewport:vp||{width:1366,height:768}}); p.errors=[];
+async function open(b,vp,ctxOpt){
+  const store={}, p=ctxOpt?await (await b.newContext(Object.assign({viewport:vp||{width:1366,height:768}},ctxOpt))).newPage():await b.newPage({viewport:vp||{width:1366,height:768}}); p.errors=[];
   p.on('pageerror',e=>p.errors.push(e.message));
   await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({status:200,contentType:'text/css',body:''}));
   await p.route('**/rest/v1/**',async r=>{
@@ -301,6 +301,16 @@ const T={
     const p=await open(b); await p.waitForTimeout(800);
     const r=await p.evaluate(()=>({faces:[...document.fonts].filter(f=>f.family.replace(/"/g,'')==='TH Sarabun New').map(f=>f.weight+':'+f.status).sort().join(','),html:document.documentElement.innerHTML.includes("FORM_FONT=\"'TH Sarabun New'")&&/FORM_PT=14\b/.test(document.documentElement.innerHTML)}));
     if(r.faces!=='400:loaded,700:loaded'||!r.html) throw new Error(JSON.stringify(r)); return 'ok';
+  },
+  async beDateBangkok(b){
+    // เครื่องในไทย (UTC+7): วันที่ที่ถูกต้องต้องไม่ขึ้นกรอบแดง และต้องลงแบบฟอร์ม
+    const p=await open(b,null,{timezoneId:'Asia/Bangkok'}), bad=[]; await p.click('#doc2'); await p.waitForTimeout(300);
+    for(const [sel,txt,iso] of [['#g_agIssue','24/11/2563','2020-11-24'],['#g_agExp','13/03/2572','2029-03-13'],['#g_depDate','1/1/2560','2017-01-01']]){
+      await p.fill(sel,txt); await p.press(sel,'Tab');
+      const r=await p.$eval(sel,e=>[e.value,e.getAttribute('aria-invalid')]);
+      if(r[0]!==iso||r[1]==='true') bad.push(sel+' '+txt+' → '+JSON.stringify(r));
+    }
+    if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
   },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };

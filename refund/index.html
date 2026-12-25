@@ -423,7 +423,7 @@ function beToIso(t){ t=String(t||"").trim(); if(!t||t==="-") return t;
   var m=/^(\d{1,2})\s*[\/\-.\s]\s*(\d{1,2})\s*[\/\-.\s]\s*(\d{2}|\d{4})$/.exec(t);
   if(m&&m[3].length===2) t=m[1]+"/"+m[2]+"/25"+m[3]; // ปี 2 หลัก = พ.ศ. 25xx
   var iso=parseDateStr(t); if(!iso) return null;
-  var d=new Date(iso+"T00:00:00"); return isNaN(d)||d.toISOString().slice(0,10)!==iso?null:iso }
+  var d=new Date(iso+"T00:00:00Z"); return isNaN(d)||d.toISOString().slice(0,10)!==iso?null:iso } // เทียบแบบ UTC (เครื่องในไทย UTC+7 จะเลื่อนวันถ้าใช้เวลาท้องถิ่น)
 function thDateUp(root){
   (root||document).querySelectorAll("input.thdate:not([data-up])").forEach(function(el){
     el.setAttribute("data-up","");
