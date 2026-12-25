@@ -360,6 +360,15 @@ const T={
     if(!/(บันทึก|อัปเดต)ข้อมูลหมายเลข 020013026320/.test(await p.textContent('#toast'))) throw new Error('ไม่แจ้งว่าบันทึกแล้ว: '+await p.textContent('#toast'));
     return 'ok';
   },
+  async histOneVersion(b){
+    // ไม่แยกเวอร์ชัน: สมุดประวัติเก็บหมายเลขละ 1 รายการ (ฉบับล่าสุด) ส่งออกซ้ำก็ทับ
+    const p=await open(b); await fillCust(p,'020013026320');
+    for(const n of ['นายหนึ่ง','นายสอง']){ await p.fill('#f_name',n); const d=p.waitForEvent('download',{timeout:20000}); await p.click('#pdfBtn'); await d; await p.waitForTimeout(1000) }
+    const h=Object.keys(p.store).filter(k=>k.startsWith('history|')).map(k=>p.store[k].data||p.store[k]).filter(x=>x.cust==='020013026320');
+    if(h.length!==1) throw new Error('ประวัติมี '+h.length+' รายการ');
+    if(h[0].state.name!=='นายสอง') throw new Error('ไม่ใช่ฉบับล่าสุด: '+h[0].state.name);
+    return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

@@ -749,8 +749,9 @@ function logHist(action){
   var c=(state.cust||"").trim(); if(!c) return;
   var e={cust:c,name:state.name||"",action:action,at:Date.now(),state:JSON.parse(JSON.stringify(state))};
   if(!/^(บันทึกใหม่|อัปเดตข้อมูล)$/.test(action)&&!sample&&!readOnly) keepRec(c); // ส่งออกแล้ว เก็บข้อมูลล่าสุดของหมายเลขนี้ด้วย
-  if(db){db.collection("history").doc().set(e).catch(function(){})}
-  else{e.id="l"+e.at+Math.random().toString(36).slice(2,6); hist.unshift(e); hist=hist.slice(0,200); lsSet("pea_hist",hist); renderHist()}
+  // ไม่แยกเวอร์ชัน: ประวัติหนึ่งรายการต่อหมายเลข เขียนทับด้วยฉบับล่าสุด
+  if(db){db.doc("history/"+rid(c)).set(e).catch(function(){})}
+  else{e.id=rid(c); hist=[e].concat(hist.filter(function(h){return h.cust!==c})).slice(0,200); lsSet("pea_hist",hist); renderHist()}
 }
 $("histAll").onclick=function(){histAll=!histAll;renderHist()};
 $("hist").addEventListener("click",function(e){
