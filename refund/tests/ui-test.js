@@ -321,6 +321,17 @@ const T={
     const r=[await shown('#f_woDate'),await p.$eval('#f_woDate',e=>e.value),await shown('#f_depDate'),await shown('#g_agIssue')];
     if(r.join('|')!=='25/12/2569|2026-12-25|4/11/2554|24/11/2563') throw new Error(r.join(' | ')); return 'ok';
   },
+  async bankList(b){
+    const p=await open(b); await p.click('#doc3'); await p.waitForTimeout(300);
+    const r=await p.$eval('#h_bank',e=>({list:e.list?[...e.list.options].map(o=>o.value):[]}));
+    for(const n of ['กรุงไทย','กรุงเทพ','กสิกรไทย','ไทยพาณิชย์','กรุงศรีอยุธยา','ออมสิน','เพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)'])
+      if(!r.list.includes(n)) throw new Error('ไม่มี '+n+' ในรายการ: '+r.list.join(','));
+    if(r.list.some(n=>/^ธนาคาร/.test(n))) throw new Error('ชื่อซ้ำคำว่า ธนาคาร');
+    await p.fill('#h_bank','กรุงไทย'); await p.waitForTimeout(200);
+    if(await p.evaluate(()=>JSON.parse(localStorage.getItem('pea_refund_draft')).state.bank)!=='กรุงไทย') throw new Error('ไม่บันทึกค่าที่เลือก');
+    await p.fill('#h_bank','ธนาคารพิมพ์เอง'); if(await p.$eval('#h_bank',e=>e.value)!=='ธนาคารพิมพ์เอง') throw new Error('พิมพ์เองไม่ได้');
+    return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

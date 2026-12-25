@@ -324,6 +324,8 @@ var SECTIONS=[
   {k:"mgr",full:1,l:"ผจก.",ty:"mgr",d:{x:4725425,y:3755625,w:1513200,al:"c"}}
  ]}
 ];
+// รายชื่อธนาคาร (ไม่ใส่คำว่า "ธนาคาร" เพราะแบบฟอร์มพิมพ์ไว้แล้ว)
+var BANKS=["กรุงไทย","กรุงเทพ","กสิกรไทย","ไทยพาณิชย์","กรุงศรีอยุธยา","ทหารไทยธนชาต (ttb)","ออมสิน","เพื่อการเกษตรและสหกรณ์การเกษตร (ธ.ก.ส.)","อาคารสงเคราะห์ (ธอส.)","ยูโอบี","ซีไอเอ็มบี ไทย","เกียรตินาคินภัทร","แลนด์ แอนด์ เฮ้าส์","ทิสโก้","อิสลามแห่งประเทศไทย","ไอซีบีซี (ไทย)","ไทยเครดิต"];
 var DEFAULT_PEOPLE={mgr:["นายอำนาจ เกษรบัว"],emp:["นายนำพล บุญมีมาก"]};
 var people=JSON.parse(JSON.stringify(DEFAULT_PEOPLE));
 var MSTAT=["ชำระแล้ว","ยังไม่ชำระ","ไม่มียอดค้าง"];
@@ -373,7 +375,7 @@ var SECTIONS3=[
   {k:"agTel",l:"หมายเลขโทรศัพท์",ty:"text",full:1}
  ]},
  {t:"บัญชีธนาคารที่ขอโอนเงินเข้า",f:[
-  {k:"bank",l:"ธนาคาร",ty:"text"},{k:"branch",l:"สาขา",ty:"text"},
+  {k:"bank",l:"ธนาคาร (เลือกหรือพิมพ์เอง)",ty:"bank"},{k:"branch",l:"สาขา",ty:"text"},
   {k:"acctName",l:"ชื่อบัญชี",ty:"text"},{k:"acctNo",l:"เลขที่บัญชี",ty:"text"}
  ]}
 ];
@@ -410,6 +412,7 @@ function fieldHTML(f,pre){
   else if(f.ty==="idtype") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(IDTYPES,v||IDTYPES[0],false)+'</select>';
   else if(f.ty==="mstat") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(MSTAT,v||MSTAT[0],false)+'</select>';
   else if(f.ty==="stat") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(STAT,v,true)+'</select>';
+  else if(f.ty==="bank") c='<input id="'+id+'" data-k="'+f.k+'" value="'+esc(v)+'" list="bankList" autocomplete="off" placeholder="คลิกเพื่อเลือกธนาคาร">';
   else if(f.ty==="date") c='<span class="thd"><input class="thdate" id="'+id+'" data-k="'+f.k+'" data-iso="'+esc(v)+'" inputmode="numeric" autocomplete="off" placeholder="วว/ดด/ปปปป (พ.ศ.)"><button type="button" class="thpick" tabindex="-1" aria-label="เลือกจากปฏิทิน" title="เลือกจากปฏิทิน">&#128197;</button><input type="date" class="thnative" tabindex="-1" aria-hidden="true"></span>';
   else if(f.ty==="mgr"||f.ty==="emp") c='<select id="'+id+'" data-k="'+f.k+'" data-people="'+f.ty+'">'+opt(people[f.ty].concat(v&&people[f.ty].indexOf(v)<0?[v]:[]),v,true)+'</select>';
   else c='<input id="'+id+'" data-k="'+f.k+'" value="'+esc(v)+'"'+(f.ty==="money"?' inputmode="decimal"':'')+' autocomplete="off">';
@@ -491,6 +494,7 @@ function build(){
   $("sections3").innerHTML=SECTIONS3.map(function(s){return '<fieldset><legend>'+esc(s.t)+'</legend><div class="grid">'+s.f.map(function(f){return fieldHTML(f,"h_")}).join('')+'</div></fieldset>'}).join('');
   $("sections").innerHTML=SECTIONS.map(function(s){return '<fieldset><legend>'+esc(s.t)+'</legend><div class="grid">'+s.f.map(function(f){return fieldHTML(f,"f_")}).join('')+'</div></fieldset>'}).join('');
   thDateUp();
+  if(!$("bankList")){ var dl=document.createElement("datalist"); dl.id="bankList"; dl.innerHTML=BANKS.map(function(n){return '<option value="'+esc(n)+'">'}).join(''); document.body.appendChild(dl) }
   $("sampleNote").hidden=!sample; syncArrears(); syncUnits(); syncMeter();
 }
 
