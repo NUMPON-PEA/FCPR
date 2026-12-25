@@ -281,6 +281,22 @@ const T={
     await p.setInputFiles('#photoFile',{name:'c.png',mimeType:'image/png',buffer:img}); await p.waitForSelector('#cropDlg:not([hidden])',{timeout:5000});
     return 'ok';
   },
+  async beDate(b){
+    const p=await open(b), shown=sel=>p.$eval(sel,e=>Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').get.call(e)), bad=[];
+    const t=await p.$eval('#f_depDate',e=>e.type+'|'+e.placeholder); if(!/^text\|.*พ\.ศ/.test(t)) bad.push('ช่องไม่ใช่แบบ พ.ศ.: '+t);
+    await p.fill('#f_depDate','1/2/2560'); await p.press('#f_depDate','Tab');
+    if(await p.$eval('#f_depDate',e=>e.value)!=='2017-02-01') bad.push('พิมพ์ 1/2/2560 ได้ค่า '+await p.$eval('#f_depDate',e=>e.value));
+    if(await shown('#g_depDate')!=='1/2/2560') bad.push('ช่องในแบบที่ 2 แสดง '+await shown('#g_depDate'));
+    await p.fill('#f_depDate','5/3/2017'); await p.press('#f_depDate','Tab');
+    if(await shown('#f_depDate')!=='5/3/2560') bad.push('พิมพ์ ค.ศ. แล้วแสดง '+await shown('#f_depDate'));
+    await p.fill('#f_depDate','32/13/2560'); await p.press('#f_depDate','Tab');
+    if(await p.$eval('#f_depDate',e=>e.getAttribute('aria-invalid'))!=='true') bad.push('วันที่ผิดไม่เตือน');
+    await pasteImport(p,'หมายเลข CA : 020027391654\nเลขที่ใบเสร็จเงินประกัน\n1234567890 01/02/2560 500.00');
+    if(await shown('#f_depDate')!=='1/2/2560') bad.push('นำเข้าแล้วแสดง '+await shown('#f_depDate'));
+    await p.$eval('#f_depDate',e=>{const n=e.parentNode.querySelector('input[type=date]'); n.value='2024-12-31'; n.dispatchEvent(new Event('change',{bubbles:true}))});
+    if(await shown('#f_depDate')!=='31/12/2567'||await p.$eval('#f_depDate',e=>e.value)!=='2024-12-31') bad.push('เลือกจากปฏิทินแล้วแสดง '+await shown('#f_depDate'));
+    if(bad.length) throw new Error(bad.join(' · ')); if(p.errors.length) throw new Error(p.errors[0]); return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

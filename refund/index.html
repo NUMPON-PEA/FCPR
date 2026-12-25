@@ -75,6 +75,12 @@ fieldset.collapsed>legend::before{transform:rotate(-45deg);margin-bottom:2px}
 fieldset.collapsed{padding-bottom:4px}
 fieldset.collapsed>:not(legend){display:none!important}
 legend .done{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font-size:12px}
+.thd{display:flex;gap:4px;align-items:stretch}
+.thd .thdate{flex:1;min-width:0}
+.thd .thpick{padding:0 8px;min-width:0;font-size:1rem;line-height:1}
+.thd .thnative{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.thd{position:relative}
+input.thdate[aria-invalid="true"]{border-color:#c62828;background:#fff5f5}
 .photorow{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:4px 0 12px}
 .photorow button{display:inline-flex;align-items:center;gap:8px}
 .photorow .hint{margin:0;flex:1;min-width:200px}
@@ -401,10 +407,34 @@ function fieldHTML(f,pre){
   else if(f.ty==="idtype") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(IDTYPES,v||IDTYPES[0],false)+'</select>';
   else if(f.ty==="mstat") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(MSTAT,v||MSTAT[0],false)+'</select>';
   else if(f.ty==="stat") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(STAT,v,true)+'</select>';
-  else if(f.ty==="date") c='<input type="date" id="'+id+'" data-k="'+f.k+'" value="'+esc(v)+'">';
+  else if(f.ty==="date") c='<span class="thd"><input class="thdate" id="'+id+'" data-k="'+f.k+'" data-iso="'+esc(v)+'" inputmode="numeric" autocomplete="off" placeholder="วว/ดด/ปปปป (พ.ศ.)"><button type="button" class="thpick" tabindex="-1" aria-label="เลือกจากปฏิทิน" title="เลือกจากปฏิทิน">&#128197;</button><input type="date" class="thnative" tabindex="-1" aria-hidden="true"></span>';
   else if(f.ty==="mgr"||f.ty==="emp") c='<select id="'+id+'" data-k="'+f.k+'" data-people="'+f.ty+'">'+opt(people[f.ty].concat(v&&people[f.ty].indexOf(v)<0?[v]:[]),v,true)+'</select>';
   else c='<input id="'+id+'" data-k="'+f.k+'" value="'+esc(v)+'"'+(f.ty==="money"?' inputmode="decimal"':'')+' autocomplete="off">';
   return '<label'+cls+'>'+lab+c+'</label>';
+}
+/* ---------- ช่องวันที่แบบ พ.ศ. ----------
+   แสดง/พิมพ์เป็น วว/ดด/ปปปป (พ.ศ.) แต่ .value อ่าน/เขียนเป็น ISO (ค.ศ.) เหมือนช่อง date เดิม โค้ดส่วนอื่นจึงไม่ต้องแก้ */
+var NATIVE_VAL=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
+function isoToBE(v){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||""); return m?(+m[3])+"/"+(+m[2])+"/"+(+m[1]+543):(v||"") }
+function beToIso(t){ t=String(t||"").trim(); if(!t||t==="-") return t;
+  var m=/^(\d{1,2})\s*[\/\-.\s]\s*(\d{1,2})\s*[\/\-.\s]\s*(\d{2}|\d{4})$/.exec(t);
+  if(m&&m[3].length===2) t=m[1]+"/"+m[2]+"/25"+m[3]; // ปี 2 หลัก = พ.ศ. 25xx
+  var iso=parseDateStr(t); if(!iso) return null;
+  var d=new Date(iso+"T00:00:00"); return isNaN(d)||d.toISOString().slice(0,10)!==iso?null:iso }
+function thDateUp(root){
+  (root||document).querySelectorAll("input.thdate:not([data-up])").forEach(function(el){
+    el.setAttribute("data-up","");
+    Object.defineProperty(el,"value",{configurable:true,
+      get:function(){ var r=beToIso(NATIVE_VAL.get.call(this)); return r===null?"":r },
+      set:function(v){ NATIVE_VAL.set.call(this,isoToBE(v)); this.removeAttribute("aria-invalid") }});
+    el.value=el.getAttribute("data-iso")||"";
+    el.addEventListener("blur",function(){ var raw=NATIVE_VAL.get.call(el), r=beToIso(raw);
+      if(r===null){ el.setAttribute("aria-invalid","true"); el.title="วันที่ไม่ถูกต้อง พิมพ์แบบ วว/ดด/ปปปป เช่น 1/2/2560" }
+      else { el.removeAttribute("aria-invalid"); el.title=""; NATIVE_VAL.set.call(el,isoToBE(r)) } });
+    var nat=el.parentNode.querySelector(".thnative"), btn=el.parentNode.querySelector(".thpick");
+    btn.addEventListener("click",function(e){ e.preventDefault(); if(el.disabled) return; nat.value=el.value&&el.value!=="-"?el.value:""; try{nat.showPicker()}catch(x){nat.focus(); nat.click()} });
+    nat.addEventListener("change",function(e){ e.stopPropagation(); if(!nat.value) return; el.value=nat.value; el.dispatchEvent(new Event("input",{bubbles:true})); el.focus() });
+  });
 }
 function syncDup(src){
   var k=src.dataset.k; document.querySelectorAll('[data-k="'+k+'"]').forEach(function(o){if(o!==src&&o.value!==state[k]) o.value=state[k]});
@@ -426,10 +456,9 @@ function syncMeter(){
   var paid=state.mStat==="ชำระแล้ว";
   if(paid){
     if(state.mRcpt==="-") state.mRcpt=""; if(state.mDate==="-") state.mDate="";
-    if(d.type!=="date") d.type="date";
     r.value=state.mRcpt||""; d.value=state.mDate||"";
   } else {
-    state.mRcpt="-"; state.mDate="-"; d.type="text"; r.value="-"; d.value="-";
+    state.mRcpt="-"; state.mDate="-"; r.value="-"; d.value="-";
   }
   r.disabled=d.disabled=!paid;
 }
@@ -438,10 +467,9 @@ function syncArrears(){
   var none=state.arrMonth==="ไม่มียอดค้าง";
   if(none){
     state.arrAmt="-"; state.arrPaid="-";
-    p.type="text"; a.value="-"; p.value="-";
+    a.value="-"; p.value="-";
   } else {
     if(state.arrAmt==="-") state.arrAmt=""; if(state.arrPaid==="-") state.arrPaid="";
-    if(p.type!=="date") p.type="date";
     a.value=state.arrAmt||""; p.value=state.arrPaid||"";
   }
   a.disabled=p.disabled=none;
@@ -457,6 +485,7 @@ function build(){
   $("sections2").innerHTML=SECTIONS2.map(function(s){return '<fieldset><legend>'+esc(s.t)+'</legend><div class="grid">'+s.f.map(function(f){return fieldHTML(f,"g_")}).join('')+'</div></fieldset>'}).join('');
   $("sections3").innerHTML=SECTIONS3.map(function(s){return '<fieldset><legend>'+esc(s.t)+'</legend><div class="grid">'+s.f.map(function(f){return fieldHTML(f,"h_")}).join('')+'</div></fieldset>'}).join('');
   $("sections").innerHTML=SECTIONS.map(function(s){return '<fieldset><legend>'+esc(s.t)+'</legend><div class="grid">'+s.f.map(function(f){return fieldHTML(f,"f_")}).join('')+'</div></fieldset>'}).join('');
+  thDateUp();
   $("sampleNote").hidden=!sample; syncArrears(); syncUnits(); syncMeter();
 }
 
@@ -1332,7 +1361,7 @@ function updateDone(){
   prepLegends();
   document.querySelectorAll("#formcol fieldset").forEach(function(fs){
     var lg=fs.querySelector(":scope>legend"); if(!lg) return;
-    var els=[].slice.call(fs.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=file]),select")).filter(function(x){return !x.disabled});
+    var els=[].slice.call(fs.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=file]):not(.thnative),select")).filter(function(x){return !x.disabled});
     var done=els.length>0&&els.every(function(x){return String(x.value||"").trim()!==""});
     var mark=lg.querySelector(".done");
     if(done&&!mark){mark=document.createElement("span"); mark.className="done"; mark.setAttribute("aria-label","กรอกครบแล้ว"); mark.textContent="✓"; lg.appendChild(mark)}
