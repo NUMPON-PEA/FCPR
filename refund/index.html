@@ -712,7 +712,8 @@ function parseDateStr(s){
 }
 var DATE_RX="(\\d{8}|\\d{1,2}\\s*[\\/\\-.]\\s*\\d{1,2}\\s*[\\/\\-.]\\s*\\d{4}|\\d{1,2}\\s*[ก-๙.]+\\s*\\d{4})";
 function parseCard(raw){
-  var out={}, text=String(raw||"").replace(/[\u00a0\u1680\u2000-\u200b\u202f\u205f\u3000\ufeff]/g," ").trim();
+  var out={}, text=String(raw||"").replace(/[\u00a0\u1680\u2000-\u200b\u202f\u205f\u3000\ufeff]/g," ").replace(/\u0e4d\u0e32/g,"\u0e33").trim();
+  var idDoc=/บัตรประจำตัวประชาชน|เลขประจำตัวประชาชน|ทะเบียนบ้าน|รหัสประจำบ้าน|ท\.ร\.\s*1[34]/.test(text);
   try{var j=JSON.parse(text); if(j&&typeof j==="object"){text=Object.keys(j).map(function(k){return k+": "+(typeof j[k]==="object"?JSON.stringify(j[k]):j[k])}).join("\n")}}catch(e){}
   var tokens=text.split(/[#\n\r|\t]+/).map(function(x){return x.trim()}).filter(function(x){return x!==""||false});
   var flat=text.replace(/[#|\t]+/g," \n").replace(/\r/g,"\n");
@@ -733,7 +734,7 @@ function parseCard(raw){
     // ไม่เจอแถวตาราง: หาทีละค่า (ใต้หัวตาราง "เงินประกัน" หรือตามป้าย)
     var seg=text, hi=text.search(/รายละเอียดเงินประกัน|เลขที่ใบเสร็จเงินประกัน/); if(hi>=0) seg=text.slice(hi);
     var rc=/(?:ใบเสร็จ(?:เงินประกัน|เลขที่)?\s*(?:เลขที่)?\s*[:：=]\s*)(\d{6,20})/.exec(seg), lone=/(?<![\d\/.,-])(\d{10,20})(?![\d\/.,-])/.exec(seg.replace(/^[^\n]*(?:เลขที่ใบเสร็จ|วันที่ใบเสร็จ)[^\n]*\n?/,""));
-    var rv=rc?rc[1]:(lone&&lone[1]!==out.cust?lone[1]:"");
+    var rv=rc?rc[1]:(!idDoc&&lone&&lone[1]!==out.cust?lone[1]:"");
     var dm=/(?<![\d\/])(\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{4})(?![\d])/.exec(seg);
     var am=dm?/([\d,]+\.\d{2})(?!\d)/.exec(seg.slice(dm.index+dm[0].length)):/(?:จำนวนเงิน)\s*[:：=]\s*([\d,]+(?:\.\d{1,2})?)/.exec(seg);
     if(rv&&rv!==(out.agId||"").replace(/\D/g,"")){ out.depRcpt=rv; if(dm) out.depDate=parseDateStr(dm[1]); if(am) out.depAmt=am[1]; out._rows=1 }
@@ -751,6 +752,13 @@ function parseCard(raw){
   var is=new RegExp("(?:วัน(?:ที่)?ออกบัตร|ออกบัตร|issue(?:d)?(?:\\s*date)?)\\s*[:：=]?\\s*"+DATE_RX,"i").exec(text);
   var ex=new RegExp("(?:วัน(?:ที่)?หมดอายุ|บัตรหมดอายุ|หมดอายุ|expir(?:y|e|ation)?(?:\\s*date)?)\\s*[:：=]?\\s*"+DATE_RX,"i").exec(text);
   if(is) out.agIssue=parseDateStr(is[1]); if(ex) out.agExp=parseDateStr(ex[1]);
+  if(!out.agIssue||!out.agExp){ // บนบัตร: วันที่อยู่บรรทัดเหนือป้าย "วันออกบัตร  วันบัตรหมดอายุ"
+    var ln=text.split(/\n/), li=-1; for(var q=0;q<ln.length;q++){ if(/วันออกบัตร|วันบัตรหมดอายุ/.test(ln[q])){li=q;break} }
+    for(var q2=li-1;q2>=0&&q2>=li-2;q2--){ var dd=ln[q2].match(new RegExp(DATE_RX,"g"))||[]; dd=dd.map(parseDateStr).filter(Boolean);
+      if(dd.length>=2){ if(!out.agIssue) out.agIssue=dd[0]; if(!out.agExp) out.agExp=dd[dd.length-1]; break }
+      if(dd.length===1){ if(/วันออกบัตร/.test(ln[li])&&!/หมดอายุ/.test(ln[li])){ if(!out.agIssue) out.agIssue=dd[0] } else if(!/วันออกบัตร/.test(ln[li])){ if(!out.agExp) out.agExp=dd[0] } break }
+    }
+  }
   if(!out.agIssue||!out.agExp){
     var ds=[]; var re=/(?<!\d)(\d{8})(?!\d)/g, mm;
     while((mm=re.exec(text))){var iso=parseDateStr(mm[1]); if(iso) ds.push(iso)}
@@ -760,7 +768,7 @@ function parseCard(raw){
   }
   // ที่อยู่
   var addr="";
-  if((m=/ที่อยู่\s*[:：=]\s*([^\n]+)/.exec(text))) addr=m[1];
+  if((m=/ที่อยู่\s*[:：=]?\s*([^\n]+)(?:\n\s*((?:จ\.|จังหวัด|อ\.|อำเภอ|เขต|ต\.|ตำบล|แขวง)[^\n]*))?/.exec(text))) addr=m[1]+(m[2]?" "+m[2]:"");
   else {
     var ix=-1; for(var k=0;k<tokens.length;k++){ if(/(หมู่|ตำบล|แขวง|ซอย|ถนน|อำเภอ|เขต|จังหวัด)/.test(tokens[k])&&/[ก-๙]/.test(tokens[k])){ix=k;break} }
     if(ix>=0){ var s0=ix; if(ix>0&&!/^\d/.test(tokens[ix])&&/^[\d\/\-]+$/.test(tokens[ix-1])&&tokens[ix-1].length<12) s0=ix-1; addr=tokens.slice(s0,s0+8).join(" ") }

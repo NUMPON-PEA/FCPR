@@ -1,6 +1,11 @@
 // ทดสอบหน้าเว็บด้วย Playwright โดยจำลอง Supabase: node tests/ui-test.js [--baseline] [ชื่อการทดสอบ ...]
 const {chromium}=require('playwright'), fs=require('fs'), path=require('path'), crypto=require('crypto');
-const ROOT=path.join(__dirname,'..'), URL='file://'+path.join(ROOT,'index.html'), BASE=path.join(__dirname,'canvas-baseline.json');
+const ROOT=path.join(__dirname,'..'), BASE=path.join(__dirname,'canvas-baseline.json');
+let URL='';
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.gz':'application/gzip','.wasm':'application/wasm','.json':'application/json','.png':'image/png'};
+const server=require('http').createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));
+  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
+  r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(r);});
 const args=process.argv.slice(2), MAKE_BASE=args.includes('--baseline'), only=args.filter(a=>!a.startsWith('--'));
 async function open(b,vp){
   const store={}, p=await b.newPage({viewport:vp||{width:1366,height:768}}); p.errors=[];
@@ -16,6 +21,13 @@ async function open(b,vp){
   await p.goto(URL); await p.waitForTimeout(1500); p.store=store; return p;
 }
 async function fillCust(p,v){await p.fill('#f_cust',v); await p.dispatchEvent('#f_cust','input');}
+async function pasteImport(p,txt){await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(200);
+  await p.fill('#cardText',txt); await p.$eval('#cardGo',e=>e.click()); await p.waitForTimeout(300);}
+async function expectFields(p,want){
+  const got=await p.evaluate(ks=>{const o={};ks.forEach(k=>{const e=document.getElementById('g_'+k)||document.getElementById('f_'+k);o[k]=e?e.value:'(ไม่มีช่อง)'});return o},Object.keys(want));
+  const bad=Object.keys(want).filter(k=>got[k]!==want[k]).map(k=>k+'='+JSON.stringify(got[k])+' (ต้องเป็น '+JSON.stringify(want[k])+')');
+  if(bad.length) throw new Error(bad.join(', '));
+}
 const inView=(p,sel)=>p.$eval(sel,e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth});
 const T={
   async canvasHashes(b){
@@ -132,11 +144,27 @@ const T={
     }
     return 'ok';
   },
+  async parseIdText(b){
+    const p=await open(b);
+    const txt=['บัตรประจําตัวประชาชน Thai National ID Card','เลขประจําตัวประชาชน 1 1037 00123 45 6','ชื่อตัวและชื่อสกุล นาย สมชาย ทดสอบดี','Name Mr. Somchai',
+      'เกิดวันที่ 15 มี.ค. 2520','ศาสนา พุทธ','ที่อยู่  123/4 หมู่ที่ 5 ต.จอมพระ อ.จอมพระ','จ.สุรินทร์','10 ม.ค. 2563                9 ม.ค. 2572','วันออกบัตร                วันบัตรหมดอายุ'].join('\n');
+    await pasteImport(p,txt);
+    await expectFields(p,{agName:'นายสมชาย ทดสอบดี',agId:'1-1037-00123-45-6',agNo:'123/4',agMoo:'5',agTambon:'จอมพระ',agAmphoe:'จอมพระ',agProv:'สุรินทร์',agIssue:'2020-01-10',agExp:'2029-01-09',depRcpt:''});
+    return 'ok';
+  },
+  async parseHouseText(b){
+    const p=await open(b);
+    const txt=['ทะเบียนบ้าน (ท.ร.14)','เลขรหัสประจําบ้าน 32010123456','ที่อยู่ บ้านเลขที่ 88 หมู่ที่ 7','ตำบล บุแกรง อำเภอ จอมพระ จังหวัด สุรินทร์','ชื่อหมู่บ้าน -'].join('\n');
+    await pasteImport(p,txt);
+    await expectFields(p,{agNo:'88',agMoo:'7',agTambon:'บุแกรง',agAmphoe:'จอมพระ',agProv:'สุรินทร์',agId:'',depRcpt:''});
+    return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r)); URL='http://127.0.0.1:'+server.address().port+'/index.html';
   const b=await chromium.launch(); let fail=0;
   for(const [n,f] of Object.entries(T)){ if(only.length&&!only.includes(n)) continue;
     try{console.log('PASS',n,await f(b))}catch(e){fail++;console.log('FAIL',n,e.message.split('\n')[0])} }
-  await b.close(); console.log(fail?fail+' failed':'all passed'); process.exit(fail?1:0);
+  await b.close(); server.close(); console.log(fail?fail+' failed':'all passed'); process.exit(fail?1:0);
 })();
