@@ -782,17 +782,25 @@ function parseCard(raw){
   // ที่อยู่
   var addr="";
   var ADDR_NEXT="(?:\\n\\s*((?:จ\\.|จังหวัด|อ\\.|อำเภอ|เขต|ต\\.|ตำบล|แขวง)[^\\n]*))?";
-  if((m=new RegExp("ที่อยู่\\s*[:：=]\\s*([^\\n]+)"+ADDR_NEXT).exec(text))||(m=new RegExp("ที่อยู่ +([^\\t\\n]*\\d[^\\t\\n]*)"+ADDR_NEXT).exec(text))) addr=m[1]+(m[2]?" "+m[2]:""); // ไม่มี ":" (บนบัตร) ต้องตามด้วยเว้นวรรคและมีตัวเลข ไม่ใช่หัวตาราง
+  if(idDoc){ // บัตร/ทะเบียนบ้านจากรูป: ป้าย "ที่อยู่" มักอ่านเพี้ยนหรือหาย ใช้บรรทัดแรกที่มี หมู่/ม./ต./ตำบล แล้วต่อบรรทัด อ./จ. ถัดไป
+    var AL=text.split(/\n/).map(function(x){return x.trim()}).filter(Boolean), ADR=/หม[ูุ]่?\s*ท|ม\.\s*\d|ต\s?\.|ตำบล|แขวง|บ้านเลขที่/;
+    for(var ai=0;ai<AL.length;ai++){ if(!ADR.test(AL[ai])||/เลขรหัสประจำบ้าน|เกิด|ศาสนา/.test(AL[ai])) continue;
+      addr=AL[ai].replace(/^.*?(?:ท[ีิ]?่?อ[ยข]?[ูุ]?่?|ที่อยู่)\s*[:：]?\s*(?=\d|บ้าน)/,"");
+      for(var aj=ai+1;aj<AL.length&&aj<=ai+2;aj++){ if(/^(?:อ\s?\.|อำเภอ|เขต|จ\s?\.|จังหวัด|ต\s?\.|ตำบล|แขวง)/.test(AL[aj])) addr+=" "+AL[aj]; else break }
+      break }
+  }
+  if(addr){}
+  else if((m=new RegExp("ที่อยู่\\s*[:：=]\\s*([^\\n]+)"+ADDR_NEXT).exec(text))||(m=new RegExp("ที่อยู่ +([^\\t\\n]*\\d[^\\t\\n]*)"+ADDR_NEXT).exec(text))) addr=m[1]+(m[2]?" "+m[2]:""); // ไม่มี ":" (บนบัตร) ต้องตามด้วยเว้นวรรคและมีตัวเลข ไม่ใช่หัวตาราง
   else {
     var ix=-1; for(var k=0;k<tokens.length;k++){ if(/(หมู่|ตำบล|แขวง|ซอย|ถนน|อำเภอ|เขต|จังหวัด)/.test(tokens[k])&&/[ก-๙]/.test(tokens[k])){ix=k;break} }
     if(ix>=0){ var s0=ix; if(ix>0&&!/^\d/.test(tokens[ix])&&/^[\d\/\-]+$/.test(tokens[ix-1])&&tokens[ix-1].length<12) s0=ix-1; addr=tokens.slice(s0,s0+8).join(" ") }
   }
   if(addr){
-    addr=addr.replace(/\s+/g," ");
+    addr=addr.replace(/\s+/g," ").replace(/([ตอจมซถ])\s?\.\s*/g,"$1.").replace(/([^\s])(?=[ตอจ]\.)/g,"$1 ");
     var g=function(rx){var r=rx.exec(addr);return r?r[1].trim():""};
-    var no=g(/(?:บ้านเลขที่|เลขที่)\s*([\d\/\-]+)/)||g(/^\s*([\d]+(?:[\/\-]\d+)*)(?=\s|$)/);
+    var no=g(/(?:บ้านเลขที่|เลขที่)\s*([\d\/\-]+)/)||g(/^\s*([\d]+(?:[\/\-]\d+)*)(?=\s|$)/)||(idDoc?g(/(?:^|\s)(\d+(?:[\/\-]\d+)*)\s*(?=หม|ม\.|ซ|ถ|ต\.|ตำบล)/):"");
     if(no) out.agNo=no;
-    var moo=g(/(?:หมู่ที่|หมู่|ม\.)\s*(\d+)/); if(moo) out.agMoo=moo;
+    var moo=g(/(?:หม[ูุ]่?\s*(?:ท[ีิ]่?)?|ม\.)\s*(\d+)/); if(moo) out.agMoo=moo;
     var soi=g(/(?:ซอย|ซ\.)\s*([^\s]+)/); if(soi) out.agSoi=soi;
     var rd=g(/(?:ถนน|ถ\.)\s*([^\s]+)/); if(rd) out.agRoad=rd;
     var tb=g(/(?:ตำบล|แขวง|ต\.)\s*([^\s]+)/); if(tb) out.agTambon=tb;

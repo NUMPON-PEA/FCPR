@@ -228,6 +228,16 @@ const T={
     await pasteImport(p,['เลขประจําตัวประชาชน 1 1037 00123 45 6','','ชื่อตัวและชื่อสกุล นาย สมชาย ทดสอบดี','','10 ม.ค. 2563                9 ม.ค. 2572','จนออกบตร                วนบตรหมดอายุ'].join('\n'));
     await expectFields(p,{agIssue:'2020-01-10',agExp:'2029-01-09'}); return 'ok';
   },
+  async cardAddrOcrVariants(b){
+    const p=await open(b), H='ชื่อตัวและชื่อสกุล นาย สมชาย ทดสอบดี\n', bad=[];
+    const cases=[
+      [H+'ทีอยู 99/1 หมูที 3 ต.บุแกรง\n\nอ.จอมพระ จ.สุรินทร์',{agNo:'99/1',agMoo:'3',agTambon:'บุแกรง',agAmphoe:'จอมพระ',agProv:'สุรินทร์'}],
+      [H+'ทออย 12 ม.4 ต.จอมพระอ.จอมพระ\nจ.สุรินทร์',{agNo:'12',agMoo:'4',agTambon:'จอมพระ',agAmphoe:'จอมพระ',agProv:'สุรินทร์'}],
+      [H+'ที่อยู่123 หมู่ที่ 5 ต. จอมพระ อ. จอมพระ จ. สุรินทร์',{agNo:'123',agMoo:'5',agTambon:'จอมพระ',agAmphoe:'จอมพระ',agProv:'สุรินทร์'}],
+      [H+'ศาสนา พุทธ\nที่อยู่ 45 หมู่ที่ 10 ตําบลเมืองลีง\nอําเภอจอมพระ จังหวัดสุรินทร์',{agNo:'45',agMoo:'10',agTambon:'เมืองลีง',agAmphoe:'จอมพระ',agProv:'สุรินทร์'}]];
+    for(const [txt,want] of cases){ await pasteImport(p,txt); try{await expectFields(p,want)}catch(e){bad.push(txt.split('\n')[1]+' → '+e.message)} }
+    if(bad.length) throw new Error(bad.join(' || ')); return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{
