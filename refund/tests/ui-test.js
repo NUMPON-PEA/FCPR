@@ -344,6 +344,16 @@ const T={
     if(await p.$eval('#h_acctName',e=>e.value)!=='ชื่ออื่น') throw new Error('เอาติ๊กออกแล้วยังเปลี่ยนตาม');
     return 'ok';
   },
+  async exportSavesRecord(b){
+    // ส่งออก PDF แล้ว ข้อมูลล่าสุดของหมายเลขนั้นต้องถูกบันทึกลงฐานข้อมูลด้วย (ไม่ล้างฟอร์ม)
+    const p=await open(b); await fillCust(p,'020013026320'); await p.fill('#f_name','นายทดสอบ ส่งออก');
+    const dl=p.waitForEvent('download',{timeout:20000}); await p.click('#pdfBtn'); await dl; await p.waitForTimeout(1200);
+    const r=p.store['records|020013026320']; if(!r) throw new Error('ส่งออกแล้วไม่บันทึกลงฐานข้อมูล');
+    const st=(r.data||r).state||{}; if(st.name!=='นายทดสอบ ส่งออก') throw new Error('ข้อมูลไม่ใช่ฉบับล่าสุด: '+JSON.stringify(st).slice(0,120));
+    if(await p.$eval('#f_cust',e=>e.value)!=='020013026320') throw new Error('ส่งออกแล้วฟอร์มถูกล้าง');
+    if(!(await p.textContent('#saved')).includes('020013026320')) throw new Error('ไม่เห็นในรายการข้อมูลที่บันทึก');
+    return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

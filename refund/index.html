@@ -734,10 +734,16 @@ function renderHist(){
   $("histAll").hidden=!c;
   $("hist").innerHTML=a.length?a.map(function(h){return '<div class="row"><span><b>'+esc(h.action||"บันทึก")+'</b> '+esc(h.cust)+' '+esc(h.name||"")+'<small>'+esc(fmtDT(h.at))+(h._by?' · โดย '+esc(h._by):'')+'</small></span><div><button type="button" data-hopen="'+esc(h.id)+'">เปิดข้อมูล ณ ตอนนั้น</button></div></div>'}).join(''):'<p class="empty">ยังไม่มีประวัติ ทุกครั้งที่บันทึกหรือส่งออก PDF จะถูกจดไว้ที่นี่</p>';
 }
+function keepRec(c){ // บันทึกข้อมูลล่าสุดของหมายเลขลงฐานข้อมูลแบบเงียบ ๆ (ไม่ล้างฟอร์ม)
+  var id=rid(c), rec={cust:c,name:state.name||"",updated:Date.now(),state:JSON.parse(JSON.stringify(state))};
+  if(db) db.doc("records/"+id).set(rec).catch(function(){});
+  else { recs[id]=rec; lsSet("pea_recs",recs); renderList(); updateHint() }
+}
 function logHist(action){
   if(!action) return;
   var c=(state.cust||"").trim(); if(!c) return;
   var e={cust:c,name:state.name||"",action:action,at:Date.now(),state:JSON.parse(JSON.stringify(state))};
+  if(!/^(บันทึกใหม่|อัปเดตข้อมูล)$/.test(action)&&!sample&&!readOnly) keepRec(c); // ส่งออกแล้ว เก็บข้อมูลล่าสุดของหมายเลขนี้ด้วย
   if(db){db.collection("history").doc().set(e).catch(function(){})}
   else{e.id="l"+e.at+Math.random().toString(36).slice(2,6); hist.unshift(e); hist=hist.slice(0,200); lsSet("pea_hist",hist); renderHist()}
 }
