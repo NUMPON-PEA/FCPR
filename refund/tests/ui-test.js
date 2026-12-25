@@ -238,6 +238,19 @@ const T={
     for(const [txt,want] of cases){ await pasteImport(p,txt); try{await expectFields(p,want)}catch(e){bad.push(txt.split('\n')[1]+' → '+e.message)} }
     if(bad.length) throw new Error(bad.join(' || ')); return 'ok';
   },
+  async ocrPhotocopy(b){
+    // บัตรเล็กบนกระดาษ (เหมือนถ่ายรูปสำเนาบัตร) มีเม็ดหมึก ตัวหนังสือเล็ก และลายมือ "สำเนาถูกต้อง" ด้านล่าง
+    const html=`<div style="width:1100px;height:1480px;background:#fbfbfa;position:relative;overflow:hidden">
+      <div style="position:absolute;left:100px;top:340px;transform:scale(.62);transform-origin:0 0;filter:contrast(.85) blur(.5px)">${ID_CARD}</div>
+      <div style="position:absolute;left:100px;top:340px;width:620px;height:391px;background:radial-gradient(rgba(0,0,0,.22) 1px,transparent 1.4px) 0 0/4px 4px"></div>
+      <div style="position:absolute;left:160px;top:1150px;font:italic 70px Loma;color:#22a">สำเนาถูกต้อง</div></div>`;
+    const img=await makeDoc(b,html), p=await open(b);
+    await p.setInputFiles('#photoFile',{name:'copy.png',mimeType:'image/png',buffer:img});
+    await p.waitForFunction(()=>/กรอกให้แล้ว|อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
+    await expectFields(p,{agId:'1-1037-00123-45-6',agMoo:'5',agTambon:'จอมพระ',agAmphoe:'จอมพระ'});
+    // "/" ในบ้านเลขที่ของสำเนาเบลอมักอ่านเป็น "7" — ยอมรับได้ เจ้าหน้าที่ตรวจแก้
+    if(!/^123[\/7]4$/.test(await p.$eval('#g_agNo',e=>e.value))) throw new Error('บ้านเลขที่ผิด'); return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

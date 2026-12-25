@@ -812,9 +812,9 @@ function parseCard(raw){
 var CARD_LABEL={cust:"หมายเลขผู้ใช้ไฟ",name:"ชื่อผู้ใช้ไฟ",agName:"ชื่อ",agId:"เลขบัตร",agNo:"บ้านเลขที่",agMoo:"หมู่ที่",agSoi:"ซอย",agRoad:"ถนน",agTambon:"ตำบล",agAmphoe:"อำเภอ",agProv:"จังหวัด",agIssue:"วันที่ออกบัตร",agExp:"วันหมดอายุ",agTel:"โทรศัพท์",depRcpt:"เลขที่ใบเสร็จ",depDate:"วันที่ใบเสร็จ",depAmt:"จำนวนเงิน"};
 var EXPECT_CA=["cust","name","agId","agNo","agTambon","agAmphoe","agProv","depRcpt","depDate","depAmt"];
 var EXPECT_CARD=["agName","agId","agNo","agTambon","agAmphoe","agProv","agIssue","agExp"];
-function importCard(){
-  var ta=$("cardText"), txt=ta.value; if(!txt.trim()){$("cardResult").textContent="ยังไม่มีข้อความ คลิกช่องด้านบนแล้ววางข้อมูลที่คัดลอกมา";return}
-  var r=parseCard(txt), rows=r._rows||0; delete r._rows;
+function importCard(pre){
+  var ta=$("cardText"), txt=ta.value; if(pre&&pre.type) pre=null; // onclick ส่ง event มา if(!txt.trim()){$("cardResult").textContent="ยังไม่มีข้อความ คลิกช่องด้านบนแล้ววางข้อมูลที่คัดลอกมา";return}
+  var r=pre?JSON.parse(JSON.stringify(pre)):parseCard(txt), rows=r._rows||0; delete r._rows;
   var got=Object.keys(CARD_LABEL).filter(function(k){return r[k]}).map(function(k){return CARD_LABEL[k]});
   if(!got.length){$("cardResult").textContent="อ่านรูปแบบข้อความนี้ไม่ได้ ลองส่งตัวอย่าง (ลบข้อมูลจริงออก) ให้ผมปรับตัวอ่าน";return}
   var exp=(r.cust||r.depRcpt||r.name)?EXPECT_CA:EXPECT_CARD;
@@ -840,13 +840,35 @@ function ocrWorker(){
   ocrWP.catch(function(){ocrWP=null});
   return ocrWP;
 }
-function ocrPrep(file){ // ย่อ/ขยายให้ด้านยาว 1600-2000px แล้วทำขาวดำ + ยืดคอนทราสต์
+function ocrBox(im){ // หากรอบเอกสาร: บริเวณที่มีลวดลาย (ตัวหนังสือ/เม็ดหมึก) หนาแน่นต่อกันใหญ่สุด; ไม่ชัดเจน → ทั้งรูป
+  var W=480, H=Math.max(1,Math.round(im.naturalHeight*W/im.naturalWidth)), c=document.createElement("canvas"); c.width=W; c.height=H;
+  var x=c.getContext("2d"); x.drawImage(im,0,0,W,H); var a=x.getImageData(0,0,W,H).data, g=new Float32Array(W*H), i;
+  for(i=0;i<W*H;i++) g[i]=a[i*4]*.299+a[i*4+1]*.587+a[i*4+2]*.114;
+  var S=8, CW=Math.floor(W/S), CH=Math.floor(H/S), busy=new Uint8Array(CW*CH), fill=new Uint8Array(CW*CH), cx, cy, dx, dy;
+  for(cy=0;cy<CH;cy++) for(cx=0;cx<CW;cx++){ var s1=0,s2=0; for(dy=0;dy<S;dy++) for(dx=0;dx<S;dx++){var v=g[(cy*S+dy)*W+cx*S+dx]; s1+=v; s2+=v*v}
+    var mu=s1/64; busy[cy*CW+cx]=Math.sqrt(Math.max(0,s2/64-mu*mu))>12?1:0 }
+  for(cy=0;cy<CH;cy++) for(cx=0;cx<CW;cx++){ var n=0,t=0; for(dy=-2;dy<=2;dy++) for(dx=-2;dx<=2;dx++){var yy=cy+dy,xx=cx+dx; if(yy<0||xx<0||yy>=CH||xx>=CW) continue; t++; n+=busy[yy*CW+xx]} fill[cy*CW+cx]=n/t>=.4?1:0 }
+  var seen=new Uint8Array(CW*CH), best=null;
+  for(i=0;i<CW*CH;i++){ if(!fill[i]||seen[i]) continue; var q=[i], n2=0, x0=1e9,y0=1e9,x1=-1,y1=-1; seen[i]=1;
+    while(q.length){ var j=q.pop(), jx=j%CW, jy=(j/CW)|0; n2++; if(jx<x0)x0=jx; if(jx>x1)x1=jx; if(jy<y0)y0=jy; if(jy>y1)y1=jy;
+      [jx>0?j-1:-1, jx<CW-1?j+1:-1, j-CW, j+CW].forEach(function(k){ if(k>=0&&k<CW*CH&&fill[k]&&!seen[k]){seen[k]=1; q.push(k)} }) }
+    if(!best||n2>best.n) best={n:n2,x0:x0,y0:y0,x1:x1,y1:y1} }
+  var full=[0,0,im.naturalWidth,im.naturalHeight];
+  if(!best) return full;
+  var k=im.naturalWidth/W*S, bw=(best.x1-best.x0+1)*k, bh=(best.y1-best.y0+1)*k, area=bw*bh/(im.naturalWidth*im.naturalHeight);
+  if(area<.05||area>.9) return full;
+  var pad=Math.max(bw,bh)*.03, bx=Math.max(0,best.x0*k-pad), by=Math.max(0,best.y0*k-pad);
+  return [bx,by,Math.min(im.naturalWidth-bx,bw+2*pad),Math.min(im.naturalHeight-by,bh+2*pad)];
+}
+function ocrPrep(file,plain){ // ตัดเฉพาะเอกสาร → ขยายให้กว้าง ~2900px (ตัวหนังสือใหญ่พอ) → เบลอเล็กน้อยลบเม็ดหมึกถ่ายเอกสาร → ขาวดำ + ยืดคอนทราสต์
   return new Promise(function(res,rej){
     var url=URL.createObjectURL(file), im=new Image();
     im.onload=function(){
-      var L=Math.max(im.naturalWidth,im.naturalHeight), k=L>2000?2000/L:(L<1600?1600/L:1);
-      var c=document.createElement("canvas"); c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
-      var x=c.getContext("2d"); x.drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      var b=plain?[0,0,im.naturalWidth,im.naturalHeight]:ocrBox(im), L=Math.max(b[2],b[3]), k=plain?(L>2000?2000/L:(L<1600?1600/L:1)):Math.max(.5,Math.min(4,2900/b[2]));
+      if(b[2]*k*b[3]*k>12e6) k=Math.sqrt(12e6/(b[2]*b[3]));
+      var c=document.createElement("canvas"); c.width=Math.round(b[2]*k); c.height=Math.round(b[3]*k);
+      var x=c.getContext("2d"); x.imageSmoothingQuality="high"; if(!plain&&k>1.5) x.filter="blur("+(k*.55).toFixed(1)+"px)";
+      x.drawImage(im,b[0],b[1],b[2],b[3],0,0,c.width,c.height); x.filter="none"; URL.revokeObjectURL(url);
       var d=x.getImageData(0,0,c.width,c.height), a=d.data, h=new Array(256).fill(0), n=a.length/4, i, g;
       for(i=0;i<a.length;i+=4){g=Math.round(a[i]*.299+a[i+1]*.587+a[i+2]*.114); a[i]=g; h[g]++}
       var lo=0,hi=255,acc=0; while(lo<255&&(acc+=h[lo])<n*.02) lo++; acc=0; while(hi>0&&(acc+=h[hi])<n*.02) hi--; if(hi-lo<20){lo=0;hi=255}
@@ -868,11 +890,21 @@ async function ocrFile(file){
   $("ocrMsg").textContent=ocrWP?"กำลังอ่านรูป…":"กำลังโหลดตัวอ่านภาษาไทย (ครั้งแรกประมาณ 5 MB)…";
   ocrProg=function(m){ if(!m||!m.status) return; $("ocrMsg").textContent=(OCR_STEP[m.status]||"กำลังอ่านรูป")+"… "+(m.progress?Math.round(m.progress*100)+"%":""); if(m.status==="recognizing text") $("ocrBar").style.width=Math.round((m.progress||0)*100)+"%" };
   try{
-    canvas=await ocrPrep(file);
-    var w=await ocrWorker(), r=await w.recognize(canvas), text=String(r&&r.data&&r.data.text||"").trim();
+    // รอบ 1: ตัดเฉพาะเอกสาร + อ่านทีละบรรทัด (เหมาะกับรูปถ่ายสำเนาบัตร); ได้ไม่ครบ → รอบ 2: ทั้งรูปแบบเดิม (เหมาะกับรูปชัด) แล้วรวมผล
+    var w=await ocrWorker(), passes=[], need=EXPECT_CARD;
+    async function pass(plain,psm){ canvas=await ocrPrep(file,plain); await w.setParameters({tessedit_pageseg_mode:psm});
+      var r=await w.recognize(canvas), t=String(r&&r.data&&r.data.text||"").trim(), o=parseCard(t); delete o._rows;
+      canvas.width=canvas.height=0;
+      var bad=Object.keys(o).filter(function(k){return /[^ก-๙0-9A-Za-z\s.\/\-]/.test(o[k])}).length; // ค่าที่มีอักขระแปลก = อ่านเพี้ยน
+      passes.push({t:t,o:o,n:need.filter(function(k){return o[k]}).length-bad*.6}) }
+    await pass(false,"6");
+    if(passes[0].n<need.length){ $("ocrMsg").textContent="กำลังอ่านรอบสอง…"; await pass(true,"3") }
+    passes.sort(function(a,b){return b.n-a.n});
+    var text=passes[0].t, merged=passes[0].o;
+    if(passes[1]) Object.keys(passes[1].o).forEach(function(k){ var v=passes[1].o[k]; if(v&&(!merged[k]||(/[^ก-๙0-9A-Za-z\s.\/\-]/.test(merged[k])&&!/[^ก-๙0-9A-Za-z\s.\/\-]/.test(v)))) merged[k]=v });
     if(text.replace(/\s/g,"").length<8){ res.textContent="อ่านรูปไม่ได้ ลองถ่ายใหม่ให้ตัวหนังสือชัด ไม่เอียง ไม่มีแสงสะท้อน และให้เอกสารเต็มกรอบ" }
     else{
-      $("cardText").value=text; importCard();
+      $("cardText").value=text; importCard(merged);
       if(!/กรอกให้แล้ว/.test(res.textContent)) res.textContent="อ่านรูปไม่ได้ครบ ข้อความที่อ่านได้อยู่ในช่องด้านบน แก้ให้ถูกแล้วกด \"อ่านข้อมูลแล้วกรอกให้\" หรือถ่ายรูปใหม่ให้ชัดขึ้น";
       else res.textContent+=" · อ่านจากรูป ตรวจทุกช่องอีกครั้งก่อนบันทึก";
     }
