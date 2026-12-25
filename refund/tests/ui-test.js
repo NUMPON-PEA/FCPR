@@ -352,6 +352,12 @@ const T={
     const st=(r.data||r).state||{}; if(st.name!=='นายทดสอบ ส่งออก') throw new Error('ข้อมูลไม่ใช่ฉบับล่าสุด: '+JSON.stringify(st).slice(0,120));
     if(await p.$eval('#f_cust',e=>e.value)!=='020013026320') throw new Error('ส่งออกแล้วฟอร์มถูกล้าง');
     if(!(await p.textContent('#saved')).includes('020013026320')) throw new Error('ไม่เห็นในรายการข้อมูลที่บันทึก');
+    if(!p.store['settings|last']) throw new Error('ส่งออกแล้วไม่จำ ผจก./พชง. แบบปุ่มบันทึก');
+    // ส่งออกซ้ำหลังแก้ข้อมูล: เก็บเฉพาะฉบับล่าสุด หนึ่งหมายเลขหนึ่งรายการ
+    await p.fill('#f_name','นายแก้ ล่าสุด'); const dl2=p.waitForEvent('download',{timeout:20000}); await p.click('#pdfBtn'); await dl2; await p.waitForTimeout(1200);
+    const keys=Object.keys(p.store).filter(k=>k.startsWith('records|020013026320'));
+    if(keys.length!==1||((p.store[keys[0]].data||p.store[keys[0]]).state||{}).name!=='นายแก้ ล่าสุด') throw new Error('ไม่ได้เก็บเฉพาะฉบับล่าสุด: '+keys.length);
+    if(!/(บันทึก|อัปเดต)ข้อมูลหมายเลข 020013026320/.test(await p.textContent('#toast'))) throw new Error('ไม่แจ้งว่าบันทึกแล้ว: '+await p.textContent('#toast'));
     return 'ok';
   },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},

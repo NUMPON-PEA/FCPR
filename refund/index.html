@@ -734,10 +734,15 @@ function renderHist(){
   $("histAll").hidden=!c;
   $("hist").innerHTML=a.length?a.map(function(h){return '<div class="row"><span><b>'+esc(h.action||"บันทึก")+'</b> '+esc(h.cust)+' '+esc(h.name||"")+'<small>'+esc(fmtDT(h.at))+(h._by?' · โดย '+esc(h._by):'')+'</small></span><div><button type="button" data-hopen="'+esc(h.id)+'">เปิดข้อมูล ณ ตอนนั้น</button></div></div>'}).join(''):'<p class="empty">ยังไม่มีประวัติ ทุกครั้งที่บันทึกหรือส่งออก PDF จะถูกจดไว้ที่นี่</p>';
 }
-function keepRec(c){ // บันทึกข้อมูลล่าสุดของหมายเลขลงฐานข้อมูลแบบเงียบ ๆ (ไม่ล้างฟอร์ม)
-  var id=rid(c), rec={cust:c,name:state.name||"",updated:Date.now(),state:JSON.parse(JSON.stringify(state))};
-  if(db) db.doc("records/"+id).set(rec).catch(function(){});
-  else { recs[id]=rec; lsSet("pea_recs",recs); renderList(); updateHint() }
+function keepRec(c){ // ส่งออก = บันทึก: บันทึกแบบเดียวกับปุ่มบันทึก แต่ไม่ล้างฟอร์ม (ส่งออกแบบอื่นต่อได้)
+  var id=rid(c), existed=!!recs[id], rec={cust:c,name:state.name||"",updated:Date.now(),state:JSON.parse(JSON.stringify(state))};
+  var done=function(){
+    lastPeople={mgr:state.mgr||"",emp:state.emp||""}; lsSet("pea_last_people",lastPeople);
+    if(db) db.doc("settings/last").set(lastPeople).catch(function(){});
+    toast("ส่งออกแล้ว และ"+(existed?"อัปเดตข้อมูลหมายเลข ":"บันทึกข้อมูลหมายเลข ")+c+" แล้ว");
+  };
+  if(db) db.doc("records/"+id).set(rec).then(done,function(er){toast("ส่งออกแล้ว แต่บันทึกข้อมูลไม่สำเร็จ: "+errMsg(er))});
+  else { recs[id]=rec; lsSet("pea_recs",recs); renderList(); updateHint(); done() }
 }
 function logHist(action){
   if(!action) return;
