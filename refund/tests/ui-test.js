@@ -312,6 +312,15 @@ const T={
     }
     if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
   },
+  async beYearInStoredData(b){
+    // ข้อมูลที่บันทึกจากช่องวันที่แบบเก่า (พิมพ์ปี พ.ศ. ลงช่อง ค.ศ.) ต้องแสดงปีถูก ไม่บวก 543 ซ้ำ
+    const p=await open(b,null,{timezoneId:'Asia/Bangkok'});
+    await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem('pea_refund_draft')||'{}'); d.state=Object.assign(d.state||{},{cust:'020013026320',woDate:'2569-12-25',depDate:'2554-11-04',agIssue:'2020-11-24'}); d.sample=false; localStorage.setItem('pea_refund_draft',JSON.stringify(d))});
+    await p.reload(); await p.waitForTimeout(800);
+    const shown=sel=>p.$eval(sel,e=>Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').get.call(e));
+    const r=[await shown('#f_woDate'),await p.$eval('#f_woDate',e=>e.value),await shown('#f_depDate'),await shown('#g_agIssue')];
+    if(r.join('|')!=='25/12/2569|2026-12-25|4/11/2554|24/11/2563') throw new Error(r.join(' | ')); return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{
