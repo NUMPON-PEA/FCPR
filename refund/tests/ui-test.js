@@ -28,6 +28,21 @@ async function expectFields(p,want){
   const bad=Object.keys(want).filter(k=>got[k]!==want[k]).map(k=>k+'='+JSON.stringify(got[k])+' (ต้องเป็น '+JSON.stringify(want[k])+')');
   if(bad.length) throw new Error(bad.join(', '));
 }
+// เอกสารจำลอง (ข้อมูลสมมติ ไม่ใช่บุคคลจริง) วาดด้วยฟอนต์ไทยในเครื่อง แล้วถ่ายภาพเป็น PNG
+const ID_CARD=`<div style="width:1000px;height:630px;background:#e9f1f7;font-family:Loma;color:#123;padding:30px 40px;box-sizing:border-box;line-height:1.5">
+ <div style="font-size:32px;font-weight:bold">บัตรประจำตัวประชาชน &nbsp; Thai National ID Card</div>
+ <div style="font-size:28px">เลขประจำตัวประชาชน &nbsp; 1 1037 00123 45 6</div>
+ <div style="font-size:34px;font-weight:bold">ชื่อตัวและชื่อสกุล &nbsp; นาย สมชาย ทดสอบดี</div>
+ <div style="font-size:24px;padding-left:110px">Name Mr. Somchai<br>Last name Thodsobdee</div>
+ <div style="font-size:28px;padding-left:110px">เกิดวันที่ &nbsp;15 มี.ค. 2520<br>ศาสนา พุทธ</div>
+ <div style="font-size:28px">ที่อยู่ &nbsp;123/4 หมู่ที่ 5 ต.จอมพระ อ.จอมพระ<br><span style="padding-left:110px">จ.สุรินทร์</span></div>
+ <div style="display:flex;justify-content:space-between;width:640px;font-size:24px;margin-top:20px"><span>10 ม.ค. 2563</span><span>9 ม.ค. 2572</span></div>
+ <div style="display:flex;justify-content:space-between;width:640px;font-size:20px"><span>วันออกบัตร</span><span>วันบัตรหมดอายุ</span></div></div>`;
+const HOUSE=`<div style="width:900px;height:520px;background:#fffdf6;font-family:Loma;color:#222;padding:30px 40px;box-sizing:border-box;font-size:28px;line-height:1.8">
+ <div style="font-size:32px;font-weight:bold;text-align:center">ทะเบียนบ้าน (ท.ร.14)</div>
+ <div>เลขรหัสประจำบ้าน &nbsp; 32010123456</div><div>ที่อยู่ &nbsp; บ้านเลขที่ 88 &nbsp; หมู่ที่ 7</div>
+ <div>ตำบล บุแกรง &nbsp; อำเภอ จอมพระ &nbsp; จังหวัด สุรินทร์</div><div>ชื่อหมู่บ้าน -</div></div>`;
+async function makeDoc(b,html){const p=await b.newPage({viewport:{width:1100,height:700}}); await p.setContent('<body style="margin:0">'+html+'</body>'); const buf=await p.locator('body>div').screenshot(); await p.close(); return buf}
 const inView=(p,sel)=>p.$eval(sel,e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth});
 const T={
   async canvasHashes(b){
@@ -158,6 +173,38 @@ const T={
     await pasteImport(p,txt);
     await expectFields(p,{agNo:'88',agMoo:'7',agTambon:'บุแกรง',agAmphoe:'จอมพระ',agProv:'สุรินทร์',agId:'',depRcpt:''});
     return 'ok';
+  },
+  async ocrIdCard(b){
+    const img=await makeDoc(b,ID_CARD), p=await open(b), ext=[];
+    p.on('request',r=>{if(!/^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(r.url())) ext.push(r.url())});
+    for(const round of [1,2]){
+      await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(200);
+      await p.evaluate(()=>{document.getElementById('cardResult').textContent=''});
+      await p.setInputFiles('#photoFile',{name:'card.png',mimeType:'image/png',buffer:img});
+      await p.waitForFunction(()=>/กรอกให้แล้ว|อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
+      await expectFields(p,{agName:'นายสมชาย ทดสอบดี',agId:'1-1037-00123-45-6',agNo:'123/4',agMoo:'5',agProv:'สุรินทร์',agIssue:'2020-01-10',agExp:'2029-01-09',depRcpt:''});
+      if(await p.$eval('#photoFile',e=>e.value)) throw new Error('input ไฟล์ไม่ถูกล้าง');
+      if(await p.$('#ocrThumb img')) throw new Error('รูปย่อยังค้างอยู่');
+    }
+    const out=ext.filter(u=>!/fonts\.googleapis|supabase\.co/.test(u)); if(out.length) throw new Error('มี request ออกนอกเครื่อง: '+out[0]);
+    if(await p.evaluate(()=>/data:image|blob:/.test(JSON.stringify(localStorage)))) throw new Error('มีรูปใน localStorage');
+    return 'ok';
+  },
+  async ocrHouseReg(b){
+    const img=await makeDoc(b,HOUSE), p=await open(b);
+    await p.setInputFiles('#photoFile',{name:'house.png',mimeType:'image/png',buffer:img});
+    await p.waitForFunction(()=>/กรอกให้แล้ว|อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
+    await expectFields(p,{agNo:'88',agMoo:'7',agTambon:'บุแกรง',agAmphoe:'จอมพระ',agProv:'สุรินทร์',agId:'',depRcpt:''}); return 'ok';
+  },
+  async ocrBlank(b){
+    const img=await makeDoc(b,'<div style="width:800px;height:500px;background:#fff"></div>'), p=await open(b);
+    await p.setInputFiles('#photoFile',{name:'blank.png',mimeType:'image/png',buffer:img});
+    await p.waitForFunction(()=>/อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
+    if(await p.$eval('#photoBtn',e=>e.disabled)) throw new Error('ปุ่มยังถูกปิด'); return 'ok';
+  },
+  async ocrNotImage(b){
+    const p=await open(b); await p.setInputFiles('#photoFile',{name:'a.txt',mimeType:'text/plain',buffer:Buffer.from('hello')});
+    await p.waitForTimeout(300); if(!(await p.textContent('#cardResult')).includes('เลือกไฟล์รูปภาพ')) throw new Error('ไม่แจ้งเตือนไฟล์ไม่ใช่รูป'); return 'ok';
   },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
