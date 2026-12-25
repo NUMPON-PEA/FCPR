@@ -332,6 +332,18 @@ const T={
     await p.fill('#h_bank','ธนาคารพิมพ์เอง'); if(await p.$eval('#h_bank',e=>e.value)!=='ธนาคารพิมพ์เอง') throw new Error('พิมพ์เองไม่ได้');
     return 'ok';
   },
+  async acctSameName(b){
+    const p=await open(b); await p.click('#doc3'); await p.waitForTimeout(300);
+    await p.fill('#h_agName','นางสาวทดสอบ บัญชีดี'); await p.fill('#h_acctName','');
+    const box=p.locator('#paneForm input[data-acctsame]'); if(!(await box.count())) throw new Error('ไม่มีช่องติ๊ก');
+    await box.check(); await p.waitForTimeout(300);
+    if(await p.$eval('#h_acctName',e=>e.value)!=='นางสาวทดสอบ บัญชีดี') throw new Error('ติ๊กแล้วชื่อบัญชีไม่ตาม');
+    await p.fill('#h_agName','นายเปลี่ยน ชื่อใหม่'); await p.waitForTimeout(300);
+    if(await p.$eval('#h_acctName',e=>e.value)!=='นายเปลี่ยน ชื่อใหม่') throw new Error('แก้ชื่อผู้ร้องขอแล้วชื่อบัญชีไม่เปลี่ยนตาม');
+    await box.uncheck(); await p.fill('#h_acctName','ชื่ออื่น'); await p.fill('#h_agName','นายสาม คน'); await p.waitForTimeout(300);
+    if(await p.$eval('#h_acctName',e=>e.value)!=='ชื่ออื่น') throw new Error('เอาติ๊กออกแล้วยังเปลี่ยนตาม');
+    return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

@@ -376,6 +376,7 @@ var SECTIONS3=[
  ]},
  {t:"บัญชีธนาคารที่ขอโอนเงินเข้า",f:[
   {k:"bank",l:"ธนาคาร (เลือกหรือพิมพ์เอง)",ty:"bank"},{k:"branch",l:"สาขา",ty:"text"},
+  {k:"acctSame",l:"ชื่อบัญชีเดียวกับผู้ร้องขอ (\"ข้าพเจ้า\")",ty:"acctsame",full:1},
   {k:"acctName",l:"ชื่อบัญชี",ty:"text"},{k:"acctNo",l:"เลขที่บัญชี",ty:"text"}
  ]}
 ];
@@ -400,6 +401,10 @@ function opt(arr,v,blank){return (blank?'<option value=""></option>':'')+arr.map
 function fieldHTML(f,pre){
   var id=(pre||"f_")+f.k, v=state[f.k]==null?"":state[f.k], lab=esc(f.l)+(f.req?' <b>*</b>':'');
   var cls=f.full?' class="full"':'', c;
+  if(f.ty==="acctsame"){
+    var on2=!!state.acctSame;
+    return '<label class="chk full'+(on2?' on':'')+'"><input type="checkbox" data-acctsame="1"'+(on2?' checked':'')+'><span>'+lab+'</span></label>';
+  }
   if(f.ty==="same"){
     var on=state.sameName!==false;
     return '<label class="chk full'+(on?' on':'')+'"><input type="checkbox" data-same="1"'+(on?' checked':'')+'><span>'+lab+'</span></label>';
@@ -594,7 +599,13 @@ function draw3(){
   var b=ID3_BOX[s.agIdType||IDTYPES[0]];
   if(b){ctx.strokeStyle="#111";ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse((b[0]+b[1])/2*PX,((b[2]+b[3])/2+0.5)*PX,((b[1]-b[0])/2+3)*PX,9*PX,0,0,Math.PI*2);ctx.stroke()}
 }
-var pending=0; function redraw(){if(pending) return; pending=requestAnimationFrame(function(){pending=0;draw()})}
+function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียวกับผู้ร้องขอ": ชื่อบัญชีตามชื่อผู้ร้องขอเสมอ และแก้เองไม่ได้จนกว่าจะเอาติ๊กออก
+  var on=!!state.acctSame;
+  if(on&&state.acctName!==(state.agName||"")){ state.acctName=state.agName||""; setVal("acctName"); persist() }
+  document.querySelectorAll('[data-k="acctName"]').forEach(function(e){e.readOnly=on; e.title=on?"ตามชื่อผู้ร้องขอ (เอาติ๊กออกเพื่อแก้เอง)":""});
+  document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
+}
+var pending=0; function redraw(){if(pending) return; pending=requestAnimationFrame(function(){pending=0;syncAcct();draw()})}
 
 /* ---------- เหตุการณ์ ---------- */
 function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},3200)}
@@ -605,6 +616,7 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){
   var el=e.target;
+  if(el.dataset&&el.dataset.acctsame!==undefined){ state.acctSame=el.checked; syncAcct(); persist(); redraw(); return }
   if(el.dataset&&el.dataset.same!==undefined){
     state.sameName=el.checked;
     document.querySelectorAll("input[data-same]").forEach(function(c){c.checked=el.checked;c.closest(".chk").classList.toggle("on",el.checked)});
