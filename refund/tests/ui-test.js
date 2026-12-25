@@ -121,6 +121,17 @@ const T={
     if(r.cv.width<850) throw new Error('A4 เล็กไป '+r.cv.width);
     return JSON.stringify({form:Math.round(r.form),a4:Math.round(r.cv.width)});
   },
+  async importCA(b){
+    const p=await open(b);
+    for(const txt of ['หมายเลข CA :\t020027391654','หมายเลข CA : 020027391654\nชื่อผู้ใช้ไฟ : นายทดสอบ ระบบ','CA: 020027391654']){
+      await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(200);
+      await p.fill('#cardText',txt); await p.$eval('#cardGo',e=>e.click()); await p.waitForTimeout(300);
+      const cust=await p.inputValue('#f_cust'), dep=await p.$eval('#f_depRcpt',e=>e.value).catch(()=>'');
+      if(cust!=='020027391654') throw new Error(JSON.stringify(txt)+' → หมายเลขผู้ใช้ไฟ = '+JSON.stringify(cust));
+      if(dep==='020027391654') throw new Error(JSON.stringify(txt)+' → ไปลงช่องใบเสร็จเงินประกัน');
+    }
+    return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

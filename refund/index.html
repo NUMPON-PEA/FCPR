@@ -718,7 +718,7 @@ function parseCard(raw){
   var flat=text.replace(/[#|\t]+/g," \n").replace(/\r/g,"\n");
   var m;
   // หมายเลขผู้ใช้ไฟ (CA)
-  if((m=/\(CA\)\s*[:：]?\s*(\d{9,15})/.exec(text))||(m=/หมายเลขผู้ใช้ไฟ(?:ฟ้า)?[^\n:：]*[:：]\s*(\d{9,15})/.exec(text))) out.cust=m[1];
+  if((m=/(?:\(CA\)|หมายเลข\s*CA|(?<![A-Za-z])CA(?:\s*No\.?)?)\s*[:：=]?\s*(\d{9,15})/i.exec(text))||(m=/หมายเลขผู้ใช้ไฟ(?:ฟ้า)?[^\n:：]*[:：]\s*(\d{9,15})/.exec(text))) out.cust=m[1];
   // เลขบัตรประชาชน
   if((m=/หมายเลขบัตรประชาชน\s*[:：]?\s*((?:\d[\s-]?){13})/.exec(text))||(m=/(?<!\d)(\d)[\s-]?(\d{4})[\s-]?(\d{5})[\s-]?(\d{2})[\s-]?(\d)(?!\d)/.exec(text))){
     var dg=(m[0].match(/\d/g)||[]).join("").slice(-13); if(dg.length===13) out.agId=dg[0]+"-"+dg.slice(1,5)+"-"+dg.slice(5,10)+"-"+dg.slice(10,12)+"-"+dg[12];
