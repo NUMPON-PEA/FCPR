@@ -223,6 +223,11 @@ const T={
     await p.waitForTimeout(200);
     if(prevented||!(await p.$eval('#ocrStatus',e=>e.hidden))) throw new Error('วางข้อความ (มีรูปติดมาด้วย) ถูกเปลี่ยนเป็นอ่านรูป'); return 'ok';
   },
+  async parseIdTextLostVowels(b){
+    const p=await open(b);
+    await pasteImport(p,['เลขประจําตัวประชาชน 1 1037 00123 45 6','','ชื่อตัวและชื่อสกุล นาย สมชาย ทดสอบดี','','10 ม.ค. 2563                9 ม.ค. 2572','จนออกบตร                วนบตรหมดอายุ'].join('\n'));
+    await expectFields(p,{agIssue:'2020-01-10',agExp:'2029-01-09'}); return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

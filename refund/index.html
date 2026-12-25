@@ -725,7 +725,7 @@ function parseDateStr(s){
 var DATE_RX="(\\d{8}|\\d{1,2}\\s*[\\/\\-.]\\s*\\d{1,2}\\s*[\\/\\-.]\\s*\\d{4}|\\d{1,2}\\s*[ก-๙.]+\\s*\\d{4})";
 function parseCard(raw){
   var out={}, text=String(raw||"").replace(/[\u00a0\u1680\u2000-\u200b\u202f\u205f\u3000\ufeff]/g," ").replace(/\u0e4d\u0e32/g,"\u0e33").trim();
-  var idDoc=/Thai\s*National\s*ID|ชื่อตัวและชื่อสกุล|วันบัตรหมดอายุ|ทะเบียนบ้าน|รหัสประจำบ้าน|ท\.ร\.\s*1[34]/i.test(text); // ป้ายที่มีบนบัตร/ทะเบียนบ้าน แต่ไม่มีในหน้า CA
+  var idDoc=/Thai\s*National\s*ID|ชื่อตัวและชื่อสกุล|บ\S?ตรหมดอาย|ทะเบียนบ้าน|รหัสประจำบ้าน|ท\.ร\.\s*1[34]/i.test(text); // ป้ายที่มีบนบัตร/ทะเบียนบ้าน แต่ไม่มีในหน้า CA
   try{var j=JSON.parse(text); if(j&&typeof j==="object"){text=Object.keys(j).map(function(k){return k+": "+(typeof j[k]==="object"?JSON.stringify(j[k]):j[k])}).join("\n")}}catch(e){}
   var tokens=text.split(/[#\n\r|\t]+/).map(function(x){return x.trim()}).filter(function(x){return x!==""||false});
   var flat=text.replace(/[#|\t]+/g," \n").replace(/\r/g,"\n");
@@ -765,10 +765,11 @@ function parseCard(raw){
   var ex=new RegExp("(?:วัน(?:ที่)?หมดอายุ|บัตรหมดอายุ|หมดอายุ|expir(?:y|e|ation)?(?:\\s*date)?)\\s*[:：=]?\\s*"+DATE_RX,"i").exec(text);
   if(is) out.agIssue=parseDateStr(is[1]); if(ex) out.agExp=parseDateStr(ex[1]);
   if(!out.agIssue||!out.agExp){ // บนบัตร: วันที่อยู่บรรทัดเหนือป้าย "วันออกบัตร  วันบัตรหมดอายุ"
-    var ln=text.split(/\n/), li=-1; for(var q=0;q<ln.length;q++){ if(/วันออกบัตร|วันบัตรหมดอายุ/.test(ln[q])){li=q;break} }
+    // ตัวอ่านรูปมักตกสระ: "วันออกบัตร"→"จนออกบตร", "วันบัตรหมดอายุ"→"วนบตรหมดอายุ"
+    var ISS=/ออกบ\S?ตร/, EXP=/บ\S?ตรหมดอาย/, ln=text.split(/\n/), li=-1; for(var q=0;q<ln.length;q++){ if(ISS.test(ln[q])||EXP.test(ln[q])){li=q;break} }
     for(var q2=li-1;q2>=0&&q2>=li-2;q2--){ var dd=ln[q2].match(new RegExp(DATE_RX,"g"))||[]; dd=dd.map(parseDateStr).filter(Boolean);
       if(dd.length>=2){ if(!out.agIssue) out.agIssue=dd[0]; if(!out.agExp) out.agExp=dd[dd.length-1]; break }
-      if(dd.length===1){ if(/วันออกบัตร/.test(ln[li])&&!/หมดอายุ/.test(ln[li])){ if(!out.agIssue) out.agIssue=dd[0] } else if(!/วันออกบัตร/.test(ln[li])){ if(!out.agExp) out.agExp=dd[0] } break }
+      if(dd.length===1){ if(ISS.test(ln[li])&&!EXP.test(ln[li])){ if(!out.agIssue) out.agIssue=dd[0] } else if(!ISS.test(ln[li])){ if(!out.agExp) out.agExp=dd[0] } break }
     }
   }
   if(!out.agIssue||!out.agExp){
