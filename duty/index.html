@@ -823,6 +823,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view=
 
 /* ---------- ค้นหาตำแหน่งอุปกรณ์ (ส่งเลขไป n8n webhook เดียวกับเว็บ GIS LOAD) ---------- */
 const FIND_URL='https://e1eapxx35.taile5bef1.ts.net/webhook/mapbot';
+/* แหล่งข้อมูลหลัก: Apps Script "PEA Smart Meter Planner" (ต้องเพิ่ม action=meter ตาม duty/apps-script/meter_lookup.gs)
+   ถ้า Apps Script ยังไม่ตอบเป็น JSON จะใช้ n8n webhook (FIND_URL) แทน */
+const GAS_URL='https://script.google.com/macros/s/AKfycbzfQxT7S9k1y08XT439FE8Q953mV-PNCAThLLPWkvl7VARwbZQanRPYvXOfQTFSV1eY/exec';
+async function fromGas(q){
+  try{
+    const r=await fetch(GAS_URL+'?action=meter&q='+encodeURIComponent(q),{signal:AbortSignal.timeout(30000)});
+    if(!r.ok)return null;
+    const d=JSON.parse(await r.text());
+    if(!d||d.ok!==true||!Array.isArray(d.locations))return null;
+    return d.locations.map(l=>{const place=[l.village,l.moo&&('ม.'+String(l.moo).replace(/^ม\.?\s*/,'')),l.tumbon&&('ต.'+String(l.tumbon).replace(/^(ต\.|ตำบล)\s*/,''))].filter(Boolean).join(' ');
+      return {title:String(l.meter||q)+(l.eqType&&l.eqType!=='METER'?' ('+l.eqType+')':''),
+        address:[l.eqType&&('ประเภท: '+l.eqType),place&&('สถานที่: '+place),l.ampere&&('ขนาด: '+l.ampere)].filter(Boolean).join('\n'),
+        lat:parseFloat(l.lat),lng:parseFloat(l.lng)}}).filter(l=>isFinite(l.lat)&&isFinite(l.lng));
+  }catch{return null}
+}
 /* ประวัติการค้นหา 10 รายการล่าสุด เก็บที่ Supabase (duty_meter_cache) ใช้ร่วมกันทุกเครื่อง
    ค้นเลขที่อยู่ในประวัติ แสดงจากฐานข้อมูลทันที ไม่ส่งคำขอไป webhook ซ้ำ */
 let fCache=new Map();
@@ -863,6 +878,10 @@ async function findGo(force){
   try{
     if(!force){if(!fCache.has(q))await fHistLoad();const c=fCache.get(q);
       if(c&&Array.isArray(c.locations)&&c.locations.length){fShow(q,c.locations,c.at);fHit(q,true,true);return}}
+    const g=await fromGas(q);
+    if(g){fHit(q,g.length>0,false);
+      if(!g.length){rSet({q,src:'none'});out.innerHTML=`<div class="card"><p style="margin:0">ไม่พบตำแหน่งของ <b>${esc(q)}</b> ในฐานข้อมูล</p></div>`;return}
+      fShow(q,g);rpc('duty_meter_put',{p_q:q,p_locations:g.slice(0,5)}).then(fHistLoad).catch(()=>{});return}
     const sid='duty-'+(me&&emp||'guest');
     const r=await fetch(FIND_URL,{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(60000),
       body:JSON.stringify({message:q,number:q,phone:q,phoneNumber:q,userId:sid,sessionId:sid,userLocation:null,timestamp:new Date().toISOString(),source:'mapbot_web_client'})});
@@ -945,7 +964,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.45';
+const APP_VERSION='1.46';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
