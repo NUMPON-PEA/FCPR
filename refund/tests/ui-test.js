@@ -43,6 +43,7 @@ const HOUSE=`<div style="width:900px;height:520px;background:#fffdf6;font-family
  <div>เลขรหัสประจำบ้าน &nbsp; 32010123456</div><div>ที่อยู่ &nbsp; บ้านเลขที่ 88 &nbsp; หมู่ที่ 7</div>
  <div>ตำบล บุแกรง &nbsp; อำเภอ จอมพระ &nbsp; จังหวัด สุรินทร์</div><div>ชื่อหมู่บ้าน -</div></div>`;
 async function makeDoc(b,html){const p=await b.newPage({viewport:{width:1100,height:700}}); await p.setContent('<body style="margin:0">'+html+'</body>'); const buf=await p.locator('body>div').screenshot(); await p.close(); return buf}
+async function cropGo(p){ await p.waitForSelector('#cropDlg:not([hidden])',{timeout:10000}); await p.click('#cropGo'); }
 const inView=(p,sel)=>p.$eval(sel,e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth});
 const T={
   async canvasHashes(b){
@@ -180,7 +181,7 @@ const T={
     for(const round of [1,2]){
       await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(200);
       await p.evaluate(()=>{document.getElementById('cardResult').textContent=''});
-      await p.setInputFiles('#photoFile',{name:'card.png',mimeType:'image/png',buffer:img});
+      await p.setInputFiles('#photoFile',{name:'card.png',mimeType:'image/png',buffer:img}); await cropGo(p);
       await p.waitForFunction(()=>/กรอกให้แล้ว|อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
       await expectFields(p,{agName:'นายสมชาย ทดสอบดี',agId:'1-1037-00123-45-6',agNo:'123/4',agMoo:'5',agProv:'สุรินทร์',agIssue:'2020-01-10',agExp:'2029-01-09',depRcpt:''});
       if(await p.$eval('#photoFile',e=>e.value)) throw new Error('input ไฟล์ไม่ถูกล้าง');
@@ -192,13 +193,13 @@ const T={
   },
   async ocrHouseReg(b){
     const img=await makeDoc(b,HOUSE), p=await open(b);
-    await p.setInputFiles('#photoFile',{name:'house.png',mimeType:'image/png',buffer:img});
+    await p.setInputFiles('#photoFile',{name:'house.png',mimeType:'image/png',buffer:img}); await cropGo(p);
     await p.waitForFunction(()=>/กรอกให้แล้ว|อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
     await expectFields(p,{agNo:'88',agMoo:'7',agTambon:'บุแกรง',agAmphoe:'จอมพระ',agProv:'สุรินทร์',agId:'',depRcpt:''}); return 'ok';
   },
   async ocrBlank(b){
     const img=await makeDoc(b,'<div style="width:800px;height:500px;background:#fff"></div>'), p=await open(b);
-    await p.setInputFiles('#photoFile',{name:'blank.png',mimeType:'image/png',buffer:img});
+    await p.setInputFiles('#photoFile',{name:'blank.png',mimeType:'image/png',buffer:img}); await cropGo(p);
     await p.waitForFunction(()=>/อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
     if(await p.$eval('#photoBtn',e=>e.disabled)) throw new Error('ปุ่มยังถูกปิด'); return 'ok';
   },
@@ -245,11 +246,40 @@ const T={
       <div style="position:absolute;left:100px;top:340px;width:620px;height:391px;background:radial-gradient(rgba(0,0,0,.22) 1px,transparent 1.4px) 0 0/4px 4px"></div>
       <div style="position:absolute;left:160px;top:1150px;font:italic 70px Loma;color:#22a">สำเนาถูกต้อง</div></div>`;
     const img=await makeDoc(b,html), p=await open(b);
-    await p.setInputFiles('#photoFile',{name:'copy.png',mimeType:'image/png',buffer:img});
+    await p.setInputFiles('#photoFile',{name:'copy.png',mimeType:'image/png',buffer:img}); await cropGo(p);
     await p.waitForFunction(()=>/กรอกให้แล้ว|อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
     await expectFields(p,{agId:'1-1037-00123-45-6',agMoo:'5',agTambon:'จอมพระ',agAmphoe:'จอมพระ'});
     // "/" ในบ้านเลขที่ของสำเนาเบลอมักอ่านเป็น "7" — ยอมรับได้ เจ้าหน้าที่ตรวจแก้
     if(!/^123[\/7]4$/.test(await p.$eval('#g_agNo',e=>e.value))) throw new Error('บ้านเลขที่ผิด'); return 'ok';
+  },
+  async cropDrag(b){
+    // ลากกรอบเองรอบบัตรบนรูปกระดาษ A4 ที่มีลายมือด้านล่าง
+    const html=`<div style="width:1100px;height:1480px;background:#fbfbfa;position:relative;overflow:hidden">
+      <div style="position:absolute;left:100px;top:340px;transform:scale(.62);transform-origin:0 0">${ID_CARD}</div>
+      <div style="position:absolute;left:160px;top:1150px;font:italic 70px Loma;color:#22a">สำเนาถูกต้อง</div></div>`;
+    const img=await makeDoc(b,html), p=await open(b);
+    await p.setInputFiles('#photoFile',{name:'a4.png',mimeType:'image/png',buffer:img});
+    await p.waitForSelector('#cropDlg:not([hidden])');
+    const r=await p.$eval('#cropImg',e=>{const q=e.getBoundingClientRect();return {x:q.x,y:q.y,w:q.width,h:q.height}});
+    const fx=v=>r.x+r.w*v/1100, fy=v=>r.y+r.h*v/1480;
+    await p.mouse.move(fx(90),fy(330)); await p.mouse.down(); await p.mouse.move(fx(400),fy(500),{steps:4}); await p.mouse.move(fx(735),fy(740),{steps:4}); await p.mouse.up();
+    const sel=await p.$eval('#cropSel',e=>e.getBoundingClientRect().width);
+    if(sel<r.w*.5) throw new Error('กรอบที่ลากไม่ขึ้น');
+    await p.click('#cropGo');
+    await p.waitForFunction(()=>/กรอกให้แล้ว|อ่านรูปไม่ได้/.test(document.getElementById('cardResult').textContent),null,{timeout:90000});
+    await expectFields(p,{agName:'นายสมชาย ทดสอบดี',agId:'1-1037-00123-45-6',agMoo:'5',agTambon:'จอมพระ',agAmphoe:'จอมพระ'});
+    if(!(await p.$eval('#cropDlg',e=>e.hidden))||await p.$('#cropImg[src^="blob:"]')) throw new Error('หน้าต่างกรอบ/รูปยังค้าง');
+    return 'ok';
+  },
+  async cropCancel(b){
+    const img=await makeDoc(b,ID_CARD), p=await open(b);
+    await p.setInputFiles('#photoFile',{name:'c.png',mimeType:'image/png',buffer:img});
+    await p.waitForSelector('#cropDlg:not([hidden])'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    const st=await p.evaluate(()=>({dlg:document.getElementById('cropDlg').hidden,ocr:document.getElementById('ocrStatus').hidden,btn:document.getElementById('photoBtn').disabled,inp:document.getElementById('photoFile').value,name:document.getElementById('g_agName').value,img:!!document.querySelector('#cropImg[src^="blob:"]')}));
+    if(!st.dlg||!st.ocr||st.btn||st.inp||st.name||st.img) throw new Error(JSON.stringify(st));
+    // เลือกรูปใหม่ได้อีก
+    await p.setInputFiles('#photoFile',{name:'c.png',mimeType:'image/png',buffer:img}); await p.waitForSelector('#cropDlg:not([hidden])',{timeout:5000});
+    return 'ok';
   },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
