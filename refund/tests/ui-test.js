@@ -383,6 +383,18 @@ const T={
     if(h[0].state.name!=='นายสอง') throw new Error('ไม่ใช่ฉบับล่าสุด: '+h[0].state.name);
     return 'ok';
   },
+  async appVersion(b){
+    // หน้าเว็บแสดงเวอร์ชัน ตรงกับ version.json; ถ้ามีเวอร์ชันใหม่ขึ้นเว็บ ขึ้นแถบให้กดอัปเดต
+    const fs=require('fs'), path=require('path');
+    const vj=JSON.parse(fs.readFileSync(path.join(__dirname,'..','version.json'),'utf8'));
+    const p=await open(b); const shown=await p.textContent('#appVer');
+    if(!shown.includes(vj.label)) throw new Error('เวอร์ชันบนหน้าไม่ตรง version.json: '+shown+' / '+vj.label);
+    if(!(await p.$eval('#updBar',e=>e.hidden))) throw new Error('ขึ้นแถบอัปเดตทั้งที่เป็นเวอร์ชันล่าสุด');
+    await p.route('**/version.json*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({v:'9999-99-99.9',label:'ทดสอบ'})}));
+    await p.evaluate(()=>window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(800);
+    if(await p.$eval('#updBar',e=>e.hidden)) throw new Error('มีเวอร์ชันใหม่แต่ไม่ขึ้นแถบอัปเดต');
+    return 'ok';
+  },
   async staff(b){const p=await open(b); if(!(await p.textContent('#people')).includes('นายอำนาจ เกษรบัว')) throw new Error('ไม่มีรายชื่อจากฐาน'); return 'ok'},
 };
 (async()=>{

@@ -27,6 +27,8 @@ img{max-width:100%}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.55;margin:0;padding:0 0 96px}
 /* แถบหัว */
+#updBar{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:14px;background:#3b0a63;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px}
+#updBar[hidden]{display:none}#updBar button{background:#f7b500;color:#2b0a45;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
 #appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;flex-wrap:wrap;
   padding:10px max(20px,env(safe-area-inset-right,0px)) 10px max(20px,env(safe-area-inset-left,0px));
   background:linear-gradient(100deg,var(--pea) 0%,var(--pea2) 100%);color:#fff;border-bottom:3px solid var(--gold)}
@@ -175,7 +177,7 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 <header id="appbar">
   <div class="brand">
     <span class="logo"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.3z"/></svg></span>
-    <div><b>การไฟฟ้าส่วนภูมิภาค</b><small>สาขาจอมพระ · คำร้องขอถอนคืนค่าประกัน</small></div>
+    <div><b>การไฟฟ้าส่วนภูมิภาค</b><small>สาขาจอมพระ · คำร้องขอถอนคืนค่าประกัน · <span id="appVer" title="เวอร์ชันของหน้าเว็บ"></span></small></div>
   </div>
   <div class="search" role="search">
     <input id="topSearch" type="search" placeholder="ค้นหาหมายเลขผู้ใช้ไฟ หรือชื่อ" autocomplete="off" aria-label="ค้นหาข้อมูลที่บันทึกไว้">
@@ -268,6 +270,7 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
+<div id="updBar" role="status" hidden><span>มีเวอร์ชันใหม่ของหน้าเว็บ <b id="updLabel"></b></span><button type="button" id="updBtn">อัปเดตเลย</button></div>
 
 <script>
 (function(){
@@ -605,6 +608,17 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll('[data-k="acctName"]').forEach(function(e){e.readOnly=on; e.title=on?"ตามชื่อผู้ร้องขอ (เอาติ๊กออกเพื่อแก้เอง)":""});
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
+// เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
+var APP_VER="2569-12-26.1", APP_VER_LABEL="26 ธ.ค. 2569";
+$("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
+function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
+  if(!window.fetch||location.protocol==="file:") return;
+  fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){
+    if(j&&j.v&&j.v>APP_VER){ $("updLabel").textContent=j.label?"("+j.label+")":""; $("updBar").hidden=false }
+  }).catch(function(){});
+}
+$("updBtn").onclick=function(){ try{persist()}catch(e){} location.reload() };
+window.addEventListener("focus",checkUpdate); setInterval(checkUpdate,10*60*1000); setTimeout(checkUpdate,3000);
 var pending=0; function redraw(){if(pending) return; pending=requestAnimationFrame(function(){pending=0;syncAcct();draw()})}
 
 /* ---------- เหตุการณ์ ---------- */
