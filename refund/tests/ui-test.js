@@ -239,6 +239,20 @@ const T={
     for(const [txt,want] of cases){ await pasteImport(p,txt); try{await expectFields(p,want)}catch(e){bad.push(txt.split('\n')[1]+' → '+e.message)} }
     if(bad.length) throw new Error(bad.join(' || ')); return 'ok';
   },
+  async cardAddrGeoSnap(b){
+    // ข้อความจากรูปถ่ายสำเนาบัตรจริง (อ่านเพี้ยน): ต้องเทียบกับรายชื่อตำบล/อำเภอ/จังหวัดแล้วได้ที่อยู่ถูก
+    const p=await open(b), H='ชื่อตัวและชื่อสกุล นาย สมชาย ทดสอบดี\n', bad=[];
+    const want={agNo:'14',agMoo:'8',agTambon:'บ้านผือ',agAmphoe:'จอมพระ',agProv:'สุรินทร์'};
+    const cases=[
+      [H+'คื่อยู่ 14 หมู่ที่ อ ด.บ้านฝือ อ.จออมพระงง\n- จสรินทร์',want],
+      [H+'" สื่อย 14 หมู่ที่ อ ต.บ้านผือ อ. จอมพระ',want],                 // ไม่มีบรรทัดจังหวัด → รู้จากอำเภอ
+      [H+'5. คี่ยู 14 หมู่ที่ 8 ตบ้านผือ อ.จอมพระ |.',want],                // ต. ไม่มีจุด
+      [H+'ดี่เย 14 หมู่ที่ ๘ ต.บานผอ อจอมพระ ร',want],                      // เลขไทย, สระหาย, อ. ไม่มีจุด
+      [H+'ที่อยู่ 7 หมู่ที่ 2 ต.ในเมือง อ.เมืองขอนแก่น จ.ขอนแก่น',{agNo:'7',agMoo:'2',agTambon:'ในเมือง',agAmphoe:'เมืองขอนแก่น',agProv:'ขอนแก่น'}] // ต่างจังหวัด ไม่แตะ
+    ];
+    for(const [txt,w] of cases){ await pasteImport(p,txt); try{await expectFields(p,w)}catch(e){bad.push(txt.split('\n')[1]+' → '+e.message)} }
+    if(bad.length) throw new Error(bad.join(' || ')); return 'ok';
+  },
   async ocrPhotocopy(b){
     // บัตรเล็กบนกระดาษ (เหมือนถ่ายรูปสำเนาบัตร) มีเม็ดหมึก ตัวหนังสือเล็ก และลายมือ "สำเนาถูกต้อง" ด้านล่าง
     const html=`<div style="width:1100px;height:1480px;background:#fbfbfa;position:relative;overflow:hidden">

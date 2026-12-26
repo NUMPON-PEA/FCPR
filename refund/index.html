@@ -797,9 +797,33 @@ function parseDateStr(s){
   return "";
 }
 var DATE_RX="(\\d{8}|\\d{1,2}\\s*[\\/\\-.]\\s*\\d{1,2}\\s*[\\/\\-.]\\s*\\d{4}|\\d{1,2}\\s*[ก-๙.]+\\s*\\d{4})";
-function parseCard(raw){
+var GEO={"prov":["กระบี่","กรุงเทพมหานคร","กาญจนบุรี","กาฬสินธุ์","กำแพงเพชร","ขอนแก่น","จันทบุรี","ฉะเชิงเทรา","ชลบุรี","ชัยนาท","ชัยภูมิ","ชุมพร","ตรัง","ตราด","ตาก","นครนายก","นครปฐม","นครพนม","นครราชสีมา","นครศรีธรรมราช","นครสวรรค์","นนทบุรี","นราธิวาส","น่าน","บึงกาฬ","บุรีรัมย์","ปทุมธานี","ประจวบคีรีขันธ์","ปราจีนบุรี","ปัตตานี","พระนครศรีอยุธยา","พะเยา","พังงา","พัทลุง","พิจิตร","พิษณุโลก","ภูเก็ต","มหาสารคาม","มุกดาหาร","ยะลา","ยโสธร","ระนอง","ระยอง","ราชบุรี","ร้อยเอ็ด","ลพบุรี","ลำปาง","ลำพูน","ศรีสะเกษ","สกลนคร","สงขลา","สตูล","สมุทรปราการ","สมุทรสงคราม","สมุทรสาคร","สระบุรี","สระแก้ว","สิงห์บุรี","สุพรรณบุรี","สุราษฎร์ธานี","สุรินทร์","สุโขทัย","หนองคาย","หนองบัวลำภู","อำนาจเจริญ","อุดรธานี","อุตรดิตถ์","อุทัยธานี","อุบลราชธานี","อ่างทอง","เชียงราย","เชียงใหม่","เพชรบุรี","เพชรบูรณ์","เลย","แพร่","แม่ฮ่องสอน"],"surin":{"กาบเชิง":["กาบเชิง","คูตัน","ด่าน","ตะเคียน","แนงมุด","โคกตะเคียน"],"จอมพระ":["กระหาด","จอมพระ","ชุมแสง","บุแกรง","บ้านผือ","ลุ่มระวี","หนองสนิท","เป็นสุข","เมืองลีง"],"ชุมพลบุรี":["กระเบื้อง","ชุมพลบุรี","นาหนองไผ่","ยะวึก","ศรีณรงค์","สระขุด","หนองเรือ","เมืองบัว","ไพรขลา"],"ท่าตูม":["กระโพ","ทุ่งกุลา","ท่าตูม","บะ","บัวโคก","พรมเทพ","หนองบัว","หนองเมธี","เมืองแก","โพนครก"],"บัวเชด":["จรัส","ตาวัง","บัวเชด","สะเดา","สำเภาลูน","อาโพน"],"ปราสาท":["กังแอน","กันตวจระมวล","ตานี","ตาเบา","ทมอ","ทุ่งมน","บ้านพลวง","บ้านไทร","ประทัดบุ","ปราสาททนง","ปรือ","สมุด","หนองใหญ่","เชื้อเพลิง","โคกยาง","โคกสะอาด","โชคนาสาม","ไพล"],"พนมดงรัก":["จีกแดก","ตาเมียง","บักได","โคกกลาง"],"รัตนบุรี":["กุดขาคีม","ดอนแรด","ทับใหญ่","ธาตุ","น้ำเขียว","ยางสว่าง","รัตนบุรี","หนองบัวทอง","หนองบัวบาน","เบิด","แก","ไผ่"],"ลำดวน":["ตระเปียงเตีย","ตรำดม","ลำดวน","อู่โลก","โชคเหนือ"],"ศรีณรงค์":["ณรงค์","ตรวจ","ศรีสุข","หนองแวง","แจนแวน"],"ศีขรภูมิ":["กุดหวาย","ขวาวใหญ่","คาละแมะ","จารพัต","ช่างปี่","ตรมไพร","ตรึม","นารุ่ง","ผักไหม","ยาง","ระแงง","หนองขวาว","หนองบัว","หนองเหล็ก","แตล"],"สนม":["นานวน","สนม","หนองระฆัง","หนองอียอ","หัวงัว","แคน","โพนโก"],"สังขะ":["กระเทียม","ขอนแตก","ดม","ตาคง","ตาตุม","ทับทัน","บ้านจารย์","บ้านชบ","พระแก้ว","สะกาด","สังขะ","เทพรักษา"],"สำโรงทาบ":["กระออม","ประดู่","ศรีสุข","สะโน","สำโรงทาบ","หนองฮะ","หนองไผ่ล้อม","หมื่นศรี","เกาะแก้ว","เสม็จ"],"เขวาสินรินทร์":["ตากูก","บึง","บ้านแร่","ปราสาททอง","เขวาสินรินทร์"],"เมืองสุรินทร์":["กาเกาะ","คอโค","ตระแสง","ตั้งใจ","ตาอ็อง","ท่าสว่าง","นอกเมือง","นาดี","นาบัว","บุฤาษี","ราม","สลักได","สวาย","สำโรง","เฉนียง","เทนมีย์","เพี้ยราม","เมืองที","แกใหญ่","แสลงพันธ์","ในเมือง"],"โนนนารายณ์":["คำผง","ระเวียง","หนองหลวง","หนองเทพ","โนน"]}}; // จังหวัดทั้งหมด + อำเภอ/ตำบลของสุรินทร์ (จาก thai-address-database, ISC)
+function geoNorm(s){ return String(s||"").replace(/[\u0e48-\u0e4c\u0e47\u0e4d\s.\-|"'“”]/g,"").replace(/ฝ/g,"ผ").replace(/ซ/g,"ช") } // ตัดวรรณยุกต์/การันต์ + ตัวที่อ่านสลับบ่อย
+function lev(a,b){ var m=a.length,n=b.length,d=[],i,j; for(i=0;i<=m;i++) d[i]=[i]; for(j=0;j<=n;j++) d[0][j]=j;
+  for(i=1;i<=m;i++) for(j=1;j<=n;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1)); return d[m][n] }
+function geoSnap(word,list){ // ชื่อในรายการที่ใกล้ที่สุด (ยอมขยะท้ายคำ/ตัวหน้าเกิน 1 ตัว); ไม่ชัด → ""
+  var w=geoNorm(word); if(w.length<2) return ""; var best="",bd=9,tie=false;
+  list.forEach(function(name){ var c=geoNorm(name), d=9;
+    [w,w.slice(1)].forEach(function(v){ for(var L=Math.max(1,c.length-1);L<=c.length+2&&L<=v.length;L++) d=Math.min(d,lev(v.slice(0,L),c)+(v===w?0:1)) });
+    if(d<bd){bd=d;best=name;tie=false} else if(d===bd&&name!==best) tie=true });
+  var c0=geoNorm(best); return best&&!tie&&bd<=Math.max(0,Math.floor(c0.length/3))?best:"" }
+function geoFix(out,addr,text){ // ที่อยู่จากรูป: เทียบรายชื่อจริง แก้คำเพี้ยน + เติมอำเภอ/จังหวัดที่หาย (เฉพาะสุรินทร์ หรือไม่ระบุจังหวัด)
+  var toks=addr.split(/\s+/), SA=Object.keys(GEO.surin), allT=[].concat.apply([],SA.map(function(a){return GEO.surin[a]}));
+  var pv=out.agProv?geoSnap(out.agProv,GEO.prov):"";
+  if(!pv){ var lines=String(text).split(/\n/); for(var i=0;i<lines.length&&!pv;i++){ var mm=/(?:^|\s)[^ก-๙]*(?:จังหวัด|จ\s?\.?)\s*([ก-๙]{3,})/.exec(lines[i]); if(mm) pv=geoSnap(mm[1],GEO.prov) } }
+  if(pv) out.agProv=pv;
+  if(out.agProv&&out.agProv!=="สุรินทร์") return; // ต่างจังหวัด: ไม่มีรายชื่อตำบล/อำเภอ ใช้ตามที่อ่านได้
+  var am=out.agAmphoe?geoSnap(out.agAmphoe,SA):"";
+  if(!am) toks.some(function(t){ var mm=/^อ\.?([ก-๙]{3,})/.exec(t); return mm&&(am=geoSnap(mm[1],SA)) });
+  var tl=am?GEO.surin[am]:allT, tb=out.agTambon?geoSnap(out.agTambon,tl):"";
+  if(!tb) toks.some(function(t){ var mm=/^[ตด]\.?([ก-๙]{3,})/.exec(t); return mm&&(tb=geoSnap(mm[1],tl)) });
+  if(tb&&!am){ var own=SA.filter(function(a){return GEO.surin[a].indexOf(tb)>=0}); if(own.length===1) am=own[0] }
+  if(tb) out.agTambon=tb; if(am){ out.agAmphoe=am; if(!out.agProv) out.agProv="สุรินทร์" }
+}
+function parseCard(raw,asId){
   var out={}, text=String(raw||"").replace(/[\u00a0\u1680\u2000-\u200b\u202f\u205f\u3000\ufeff]/g," ").replace(/\u0e4d\u0e32/g,"\u0e33").trim();
-  var idDoc=/Thai\s*National\s*ID|ชื่อตัวและชื่อสกุล|บ\S?ตรหมดอาย|ทะเบียนบ้าน|รหัสประจำบ้าน|ท\.ร\.\s*1[34]/i.test(text); // ป้ายที่มีบนบัตร/ทะเบียนบ้าน แต่ไม่มีในหน้า CA
+  var idDoc=!!asId||/Thai\s*National\s*ID|ชื่อตัวและชื่อสกุล|บ\S?ตรหมดอาย|ทะเบียนบ้าน|รหัสประจำบ้าน|ท\.ร\.\s*1[34]/i.test(text); // ป้ายที่มีบนบัตร/ทะเบียนบ้าน แต่ไม่มีในหน้า CA
+  if(idDoc) text=text.replace(/[๐-๙]/g,function(c){return String(c.charCodeAt(0)-0x0e50)});
   try{var j=JSON.parse(text); if(j&&typeof j==="object"){text=Object.keys(j).map(function(k){return k+": "+(typeof j[k]==="object"?JSON.stringify(j[k]):j[k])}).join("\n")}}catch(e){}
   var tokens=text.split(/[#\n\r|\t]+/).map(function(x){return x.trim()}).filter(function(x){return x!==""||false});
   var flat=text.replace(/[#|\t]+/g," \n").replace(/\r/g,"\n");
@@ -871,6 +895,7 @@ function parseCard(raw){
   }
   if(addr){
     addr=addr.replace(/\s+/g," ").replace(/([ตอจมซถ])\s?\.\s*/g,"$1.").replace(/([^\s])(?=[ตอจ]\.)/g,"$1 ");
+    if(idDoc) addr=addr.replace(/(^|\s)[ดค]\.(?=[ก-๙])/g,"$1ต.").replace(/(หม[ูุ]่?\s*ท[ีิ]่?\s*)[อoO](?=\s|$)/,"$18");
     var g=function(rx){var r=rx.exec(addr);return r?r[1].trim():""};
     var no=g(/(?:บ้านเลขที่|เลขที่)\s*([\d\/\-]+)/)||g(/^\s*([\d]+(?:[\/\-]\d+)*)(?=\s|$)/)||(idDoc?g(/(?:^|\s)(\d+(?:[\/\-]\d+)*)\s*(?=หม|ม\.|ซ|ถ|ต\.|ตำบล)/):"");
     if(no) out.agNo=no;
@@ -880,6 +905,7 @@ function parseCard(raw){
     var tb=g(/(?:ตำบล|แขวง|ต\.)\s*([^\s]+)/); if(tb) out.agTambon=tb;
     var am=g(/(?:อำเภอ|เขต|อ\.)\s*([^\s]+)/); if(am) out.agAmphoe=am;
     var pv=g(/(?:จังหวัด|จ\.)\s*([^\s]+)/); if(pv) out.agProv=pv;
+    if(idDoc) geoFix(out,addr,text);
   }
   return out;
 }
@@ -979,6 +1005,32 @@ function openCrop(file){ // คืนค่า: [x,y,w,h] | "all" | null (ยก
     $("cropSel").style.display="none"; dlg.hidden=false; im.src=url;
   });
 }
+function addrScore(o){ // ที่อยู่ครบแค่ไหน (เต็ม 7): ตำบล/อำเภอตรงรายชื่อจริง, จังหวัด, บ้านเลขที่, หมู่
+  var A=o.agAmphoe&&GEO.surin[o.agAmphoe];
+  return (A?2:0)+(A&&A.indexOf(o.agTambon)>=0?2:0)+(GEO.prov.indexOf(o.agProv)>=0?1:0)+(o.agNo?1:0)+(o.agMoo?1:0) }
+var ADDR_K=["agNo","agMoo","agSoi","agRoad","agTambon","agAmphoe","agProv"];
+function ocrAddrBands(file,box,w){ // บัตรประชาชน: อ่านซ้ำทีละแถบในช่วงที่อยู่ (กลาง-ล่างซ้ายของบัตร) แล้วเลือกผลที่ดีที่สุด
+  return new Promise(function(res,rej){ var url=URL.createObjectURL(file), im=new Image();
+    im.onload=async function(){ URL.revokeObjectURL(url);
+      try{ var b=Array.isArray(box)?box:ocrBox(im), best={n:-1,o:{},t:""}, prov="";
+        var CFG=[[1200,1.2],[1450,0]]; // [ความสูงบัตรหลังขยาย, เบลอ]
+        outer: for(var ci=0;ci<CFG.length;ci++) for(var y0=.54;y0<=.845;y0+=.025){
+          var k=CFG[ci][0]/b[3], c=document.createElement("canvas"), sw=b[2]*.74, sh=b[3]*.11;
+          c.width=Math.round(sw*k); c.height=Math.round(sh*k);
+          var x=c.getContext("2d"); x.filter="grayscale(1) contrast(1.6)"+(CFG[ci][1]?" blur("+(CFG[ci][1]*k/3).toFixed(2)+"px)":"");
+          x.drawImage(im,b[0],b[1]+b[3]*y0,sw,sh,0,0,c.width,c.height);
+          await w.setParameters({tessedit_pageseg_mode:"6"});
+          var r=await w.recognize(c), t=String(r&&r.data&&r.data.text||"").trim(); c.width=c.height=0;
+          var o=parseCard(t,true), n=addrScore(o); if(o.agProv&&!prov) prov=o.agProv;
+          if(n>best.n) best={n:n,o:o,t:t};
+          if(n>=6) break outer;
+        }
+        if(best.o.agProv===undefined&&prov){ best.o.agProv=prov; best.n=addrScore(best.o) }
+        im.src=""; res(best);
+      }catch(e){ rej(e) } };
+    im.onerror=function(){URL.revokeObjectURL(url); rej(new Error("เปิดรูปไม่ได้"))};
+    im.src=url; });
+}
 async function ocrFile(file){
   var inp=$("photoFile"), res=$("cardResult");
   if(!file) return;
@@ -1005,6 +1057,12 @@ async function ocrFile(file){
     passes.sort(function(a,b){return b.n-a.n});
     var text=passes[0].t, merged=passes[0].o;
     if(passes[1]) Object.keys(passes[1].o).forEach(function(k){ var v=passes[1].o[k]; if(v&&(!merged[k]||(/[^ก-๙0-9A-Za-z\s.\/\-]/.test(merged[k])&&!/[^ก-๙0-9A-Za-z\s.\/\-]/.test(v)))) merged[k]=v });
+    var isCard=!passes.some(function(p){return /ทะเบียนบ้าน|รหัสประจำบ้าน|ท\.ร\.\s*1[34]/.test(p.t)}); // ทะเบียนบ้านไม่ใช้ตำแหน่งแบบบัตร
+    if(isCard&&addrScore(merged)<6){ // ที่อยู่ยังไม่ครบ: อ่านเฉพาะแถบที่อยู่ซ้ำ
+      $("ocrMsg").textContent="กำลังอ่านที่อยู่…";
+      var ab=await ocrAddrBands(file,box,w);
+      if(ab.n>addrScore(merged)){ ADDR_K.forEach(function(k){ if(ab.o[k]) merged[k]=ab.o[k] }); text+="\n[ที่อยู่] "+ab.t.replace(/\n+/g," ") }
+    }
     if(text.replace(/\s/g,"").length<8){ res.textContent="อ่านรูปไม่ได้ ลองถ่ายใหม่ให้ตัวหนังสือชัด ไม่เอียง ไม่มีแสงสะท้อน และให้เอกสารเต็มกรอบ" }
     else{
       $("cardText").value=text; importCard(merged);
