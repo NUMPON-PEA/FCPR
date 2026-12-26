@@ -253,6 +253,26 @@ const T={
     for(const [txt,w] of cases){ await pasteImport(p,txt); try{await expectFields(p,w)}catch(e){bad.push(txt.split('\n')[1]+' → '+e.message)} }
     if(bad.length) throw new Error(bad.join(' || ')); return 'ok';
   },
+  async cardNameOcr(b){
+    // ชื่อจากรูปถ่ายสำเนาบัตร: วรรณยุกต์เกิน/ขยะหน้า ป้าย "ชื่อตัวและชื่อสกุล" อ่านไม่ออก
+    const p=await open(b), H='Thai National ID Card\n', bad=[];
+    const cases=[[H+', รั่งดังแลเจ็งก น่าย คูณ ขุมทอง','นายคูณ ขุมทอง'],[H+'6 0 59 นาย คุณ ขุมทอง','นายคุณ ขุมทอง'],[H+'ซีจี นางสาว สมใจ ใจดี','นางสาวสมใจ ใจดี']];
+    for(const [t,w] of cases){ await pasteImport(p,t); try{await expectFields(p,{agName:w})}catch(e){bad.push(t.split('\n')[1]+' → '+e.message)} }
+    if(bad.length) throw new Error(bad.join(' || ')); return 'ok';
+  },
+  async idChecksum(b){
+    // เลขบัตรประชาชนไม่ผ่านการตรวจหลักสุดท้าย → เตือนสีแดง; เลขถูก → ไม่เตือน
+    const p=await open(b);
+    await pasteImport(p,'ชื่อตัวและชื่อสกุล นาย ทดสอบ ดีมาก\nเลขประจำตัวประชาชน 3 3204 00536 93 1');
+    const msg=await p.textContent('#cardResult');
+    if(!/เลขบัตร.*ไม่ผ่าน/.test(msg)) throw new Error('ไม่เตือนในผลนำเข้า: '+msg);
+    await p.click('#doc2'); await p.waitForTimeout(300);
+    const inv=()=>p.$eval('#g_agId',e=>e.getAttribute('aria-invalid'));
+    if(await inv()!=='true') throw new Error('ช่องเลขบัตรไม่ขึ้นสีแดง');
+    await p.fill('#g_agId','3-3204-00535-93-1'); await p.press('#g_agId','Tab'); await p.waitForTimeout(200);
+    if(await inv()==='true') throw new Error('เลขถูกแล้วยังเตือน');
+    return 'ok';
+  },
   async ocrPhotocopy(b){
     // บัตรเล็กบนกระดาษ (เหมือนถ่ายรูปสำเนาบัตร) มีเม็ดหมึก ตัวหนังสือเล็ก และลายมือ "สำเนาถูกต้อง" ด้านล่าง
     const html=`<div style="width:1100px;height:1480px;background:#fbfbfa;position:relative;overflow:hidden">

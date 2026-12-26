@@ -84,7 +84,7 @@ legend .done{display:inline-grid;place-items:center;width:20px;height:20px;borde
 .thd .thpick{padding:0 8px;min-width:0;font-size:1rem;line-height:1}
 .thd .thnative{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .thd{position:relative}
-input.thdate[aria-invalid="true"]{border-color:#c62828;background:#fff5f5}
+input[data-k="agId"][aria-invalid="true"],input.thdate[aria-invalid="true"]{border-color:#c62828;background:#fff5f5}
 .photorow{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:4px 0 12px}
 .photorow button{display:inline-flex;align-items:center;gap:8px}
 .photorow .hint{margin:0;flex:1;min-width:200px}
@@ -609,7 +609,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-26.1", APP_VER_LABEL="26 ธ.ค. 2569";
+var APP_VER="2569-12-26.2", APP_VER_LABEL="26 ธ.ค. 2569 (2)";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
@@ -619,7 +619,7 @@ function checkUpdate(){ // หน้าเปิดค้างไว้ที�
 }
 $("updBtn").onclick=function(){ try{persist()}catch(e){} location.reload() };
 window.addEventListener("focus",checkUpdate); setInterval(checkUpdate,10*60*1000); setTimeout(checkUpdate,3000);
-var pending=0; function redraw(){if(pending) return; pending=requestAnimationFrame(function(){pending=0;syncAcct();draw()})}
+var pending=0; function redraw(){if(pending) return; pending=requestAnimationFrame(function(){pending=0;syncAcct();markId();draw()})}
 
 /* ---------- เหตุการณ์ ---------- */
 function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},3200)}
@@ -837,7 +837,7 @@ function geoFix(out,addr,text){ // ที่อยู่จากรูป: เ�
 function parseCard(raw,asId){
   var out={}, text=String(raw||"").replace(/[\u00a0\u1680\u2000-\u200b\u202f\u205f\u3000\ufeff]/g," ").replace(/\u0e4d\u0e32/g,"\u0e33").trim();
   var idDoc=!!asId||/Thai\s*National\s*ID|ชื่อตัวและชื่อสกุล|บ\S?ตรหมดอาย|ทะเบียนบ้าน|รหัสประจำบ้าน|ท\.ร\.\s*1[34]/i.test(text); // ป้ายที่มีบนบัตร/ทะเบียนบ้าน แต่ไม่มีในหน้า CA
-  if(idDoc) text=text.replace(/[๐-๙]/g,function(c){return String(c.charCodeAt(0)-0x0e50)});
+  if(idDoc) text=text.replace(/[๐-๙]/g,function(c){return String(c.charCodeAt(0)-0x0e50)}).replace(/น[\u0e48\u0e49]?า[\u0e48\u0e49]?ย(?=\s)/g,"นาย");
   try{var j=JSON.parse(text); if(j&&typeof j==="object"){text=Object.keys(j).map(function(k){return k+": "+(typeof j[k]==="object"?JSON.stringify(j[k]):j[k])}).join("\n")}}catch(e){}
   var tokens=text.split(/[#\n\r|\t]+/).map(function(x){return x.trim()}).filter(function(x){return x!==""||false});
   var flat=text.replace(/[#|\t]+/g," \n").replace(/\r/g,"\n");
@@ -926,6 +926,10 @@ function parseCard(raw,asId){
 var CARD_LABEL={cust:"หมายเลขผู้ใช้ไฟ",name:"ชื่อผู้ใช้ไฟ",agName:"ชื่อ",agId:"เลขบัตร",agNo:"บ้านเลขที่",agMoo:"หมู่ที่",agSoi:"ซอย",agRoad:"ถนน",agTambon:"ตำบล",agAmphoe:"อำเภอ",agProv:"จังหวัด",agIssue:"วันที่ออกบัตร",agExp:"วันหมดอายุ",agTel:"โทรศัพท์",depRcpt:"เลขที่ใบเสร็จ",depDate:"วันที่ใบเสร็จ",depAmt:"จำนวนเงิน"};
 var EXPECT_CA=["cust","name","agId","agNo","agTambon","agAmphoe","agProv","depRcpt","depDate","depAmt"];
 var EXPECT_CARD=["agName","agId","agNo","agTambon","agAmphoe","agProv","agIssue","agExp"];
+function thaiIdOk(v){ var d=String(v||"").replace(/\D/g,""); if(d.length!==13) return null; // null = ไม่ใช่เลข 13 หลัก (เช่น พาสปอร์ต) ไม่ตรวจ
+  for(var t=0,i=0;i<12;i++) t+=(+d[i])*(13-i); return (11-t%11)%10===+d[12] }
+function markId(){ document.querySelectorAll('[data-k="agId"]').forEach(function(e){ var bad=thaiIdOk(state.agId)===false;
+  if(bad){e.setAttribute("aria-invalid","true"); e.title="เลขบัตรไม่ผ่านการตรวจหลักสุดท้าย ตรวจกับบัตรจริง"} else {e.removeAttribute("aria-invalid"); e.title=""} }) }
 function importCard(pre){
   var ta=$("cardText"), txt=ta.value; if(pre&&pre.type) pre=null; // onclick ส่ง event มา if(!txt.trim()){$("cardResult").textContent="ยังไม่มีข้อความ คลิกช่องด้านบนแล้ววางข้อมูลที่คัดลอกมา";return}
   var r=pre?JSON.parse(JSON.stringify(pre)):parseCard(txt), rows=r._rows||0; delete r._rows;
@@ -941,7 +945,8 @@ function importCard(pre){
   if(r.name) mirrorName("name"); else if(r.agName) mirrorName("agName"); sample=false; $("sampleNote").hidden=true; persist(); redraw(); updateHint();
   ta.value="";
   $("cardResult").textContent="กรอกให้แล้ว: "+got.join(", ")+(miss.length?" · ไม่พบ: "+miss.join(", "):"")+(rows>1?" · พบใบเสร็จ "+rows+" รายการ ใช้รายการแรก ตรวจสอบก่อนใช้":"");
-  toast("นำเข้าข้อมูลแล้ว");
+  if(r.agId&&thaiIdOk(r.agId)===false) $("cardResult").textContent+=" · ⚠ เลขบัตรไม่ผ่านการตรวจหลักสุดท้าย อาจอ่านผิดบางหลัก ตรวจกับบัตรจริง";
+  markId(); toast("นำเข้าข้อมูลแล้ว");
 }
 $("cardGo").onclick=importCard;
 /* ---------- นำเข้าจากรูปถ่าย: อ่านด้วย Tesseract.js ในเครื่อง (ไฟล์อยู่ใน ocr/) ไม่ส่งรูปออก ไม่เก็บรูป ---------- */
@@ -1023,23 +1028,27 @@ function addrScore(o){ // ที่อยู่ครบแค่ไหน (เ�
   var A=o.agAmphoe&&GEO.surin[o.agAmphoe];
   return (A?2:0)+(A&&A.indexOf(o.agTambon)>=0?2:0)+(GEO.prov.indexOf(o.agProv)>=0?1:0)+(o.agNo?1:0)+(o.agMoo?1:0) }
 var ADDR_K=["agNo","agMoo","agSoi","agRoad","agTambon","agAmphoe","agProv"];
-function ocrAddrBands(file,box,w){ // บัตรประชาชน: อ่านซ้ำทีละแถบในช่วงที่อยู่ (กลาง-ล่างซ้ายของบัตร) แล้วเลือกผลที่ดีที่สุด
+// บริเวณบนบัตรประชาชน (สัดส่วนของกรอบบัตร): ชื่อภาษาไทยช่วงบน, ที่อยู่ช่วงกลาง-ล่างซ้าย
+var BAND_NAME={y0:.14,y1:.36,x0:.12,xw:.70,bh:.10,score:function(o){return o.agName?1:0},good:1};
+var BAND_ID={y0:.04,y1:.22,x0:.35,xw:.62,bh:.10,score:function(o){return o.agId?(thaiIdOk(o.agId)?2:1):0},good:2};
+var BAND_ADDR={y0:.54,y1:.845,x0:0,xw:.74,bh:.11,score:addrScore,good:6};
+function ocrBands(file,box,w,R){ // อ่านซ้ำทีละแถบในบริเวณ R แล้วเลือกผลที่ดีที่สุด (รูปสำเนาบัตรที่อ่านทั้งใบไม่ออก)
   return new Promise(function(res,rej){ var url=URL.createObjectURL(file), im=new Image();
     im.onload=async function(){ URL.revokeObjectURL(url);
       try{ var b=Array.isArray(box)?box:ocrBox(im), best={n:-1,o:{},t:""}, prov="";
         var CFG=[[1200,1.2],[1450,0]]; // [ความสูงบัตรหลังขยาย, เบลอ]
-        outer: for(var ci=0;ci<CFG.length;ci++) for(var y0=.54;y0<=.845;y0+=.025){
-          var k=CFG[ci][0]/b[3], c=document.createElement("canvas"), sw=b[2]*.74, sh=b[3]*.11;
+        outer: for(var ci=0;ci<CFG.length;ci++) for(var y0=R.y0;y0<=R.y1;y0+=.025){
+          var k=CFG[ci][0]/b[3], c=document.createElement("canvas"), sw=b[2]*R.xw, sh=b[3]*R.bh;
           c.width=Math.round(sw*k); c.height=Math.round(sh*k);
           var x=c.getContext("2d"); x.filter="grayscale(1) contrast(1.6)"+(CFG[ci][1]?" blur("+(CFG[ci][1]*k/3).toFixed(2)+"px)":"");
-          x.drawImage(im,b[0],b[1]+b[3]*y0,sw,sh,0,0,c.width,c.height);
+          x.drawImage(im,b[0]+b[2]*R.x0,b[1]+b[3]*y0,sw,sh,0,0,c.width,c.height);
           await w.setParameters({tessedit_pageseg_mode:"6"});
           var r=await w.recognize(c), t=String(r&&r.data&&r.data.text||"").trim(); c.width=c.height=0;
-          var o=parseCard(t,true), n=addrScore(o); if(o.agProv&&!prov) prov=o.agProv;
+          var o=parseCard(t,true), n=R.score(o); if(o.agProv&&!prov) prov=o.agProv;
           if(n>best.n) best={n:n,o:o,t:t};
-          if(n>=6) break outer;
+          if(n>=R.good) break outer;
         }
-        if(best.o.agProv===undefined&&prov){ best.o.agProv=prov; best.n=addrScore(best.o) }
+        if(R===BAND_ADDR&&best.o.agProv===undefined&&prov){ best.o.agProv=prov; best.n=addrScore(best.o) }
         im.src=""; res(best);
       }catch(e){ rej(e) } };
     im.onerror=function(){URL.revokeObjectURL(url); rej(new Error("เปิดรูปไม่ได้"))};
@@ -1072,9 +1081,19 @@ async function ocrFile(file){
     var text=passes[0].t, merged=passes[0].o;
     if(passes[1]) Object.keys(passes[1].o).forEach(function(k){ var v=passes[1].o[k]; if(v&&(!merged[k]||(/[^ก-๙0-9A-Za-z\s.\/\-]/.test(merged[k])&&!/[^ก-๙0-9A-Za-z\s.\/\-]/.test(v)))) merged[k]=v });
     var isCard=!passes.some(function(p){return /ทะเบียนบ้าน|รหัสประจำบ้าน|ท\.ร\.\s*1[34]/.test(p.t)}); // ทะเบียนบ้านไม่ใช้ตำแหน่งแบบบัตร
+    if(isCard&&thaiIdOk(merged.agId)!==true){ // เลขบัตรยังไม่ได้ หรือไม่ผ่านการตรวจ: อ่านเฉพาะแถบเลขบัตรซ้ำ
+      $("ocrMsg").textContent="กำลังอ่านเลขบัตร…";
+      var ib=await ocrBands(file,box,w,BAND_ID);
+      if(ib.n===2){ /* รับเฉพาะเลขที่ผ่านการตรวจหลักสุดท้าย */ merged.agId=ib.o.agId; text+="\n[เลขบัตร] "+ib.t.replace(/\n+/g," ") }
+    }
+    if(isCard&&!merged.agName){ // ชื่อยังไม่ได้: อ่านเฉพาะแถบชื่อซ้ำ
+      $("ocrMsg").textContent="กำลังอ่านชื่อ…";
+      var nb=await ocrBands(file,box,w,BAND_NAME);
+      if(nb.o.agName){ merged.agName=nb.o.agName; text+="\n[ชื่อ] "+nb.t.replace(/\n+/g," ") }
+    }
     if(isCard&&addrScore(merged)<6){ // ที่อยู่ยังไม่ครบ: อ่านเฉพาะแถบที่อยู่ซ้ำ
       $("ocrMsg").textContent="กำลังอ่านที่อยู่…";
-      var ab=await ocrAddrBands(file,box,w);
+      var ab=await ocrBands(file,box,w,BAND_ADDR);
       if(ab.n>addrScore(merged)){ ADDR_K.forEach(function(k){ if(ab.o[k]) merged[k]=ab.o[k] }); text+="\n[ที่อยู่] "+ab.t.replace(/\n+/g," ") }
     }
     if(text.replace(/\s/g,"").length<8){ res.textContent="อ่านรูปไม่ได้ ลองถ่ายใหม่ให้ตัวหนังสือชัด ไม่เอียง ไม่มีแสงสะท้อน และให้เอกสารเต็มกรอบ" }
