@@ -54,6 +54,36 @@ const T={
     const want=JSON.parse(fs.readFileSync(BASE,'utf8')); for(const d in want) if(want[d]!==h[d]) throw new Error('แบบที่ '+d+' ภาพเปลี่ยน '+h[d]+' != '+want[d]);
     return JSON.stringify(h);
   },
+  async htmlForms(b){
+    const src=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+    if(/data:image\/jpeg;base64/.test(src)) throw new Error('ยังมีภาพพื้นหลังฝังในหน้า');
+    const p=await open(b); await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
+    await fillCust(p,'020011112222');
+    const long='นางสาวสมศรีวิไลวรรณ ประเสริฐศักดิ์สิทธิ์ยิ่งใหญ่';
+    await p.evaluate(v=>{const set=(k,x)=>document.querySelectorAll('[data-k="'+k+'"]').forEach(e=>{e.value=x;e.dispatchEvent(new Event('input',{bubbles:true}))});
+      set('name',v); set('agName',v); set('houseAddr','999/99 หมู่ 12 ต.เมืองลีง อ.จอมพระ จ.สุรินทร์ 32180'); set('agId','3-3204-00169-00-8'); set('wo','110020325622');},long);
+    await p.waitForTimeout(300);
+    const bad=[];
+    for(const d of [1,2,3]){
+      await p.click('#doc'+d); await p.waitForTimeout(400);
+      const r=await p.evaluate(()=>{const pv=document.getElementById('pv'), pg=pv.querySelector('.pg'), R=pg.getBoundingClientRect(), u=841.9/R.height;
+        let bottom=0; [...pg.children].forEach(c=>{if(!c.classList.contains('ft')) bottom=Math.max(bottom,c.getBoundingClientRect().bottom)});
+        const ft=pg.querySelector('.ft'); const limit=ft?ft.getBoundingClientRect().top:R.bottom;
+        const cv=document.getElementById('cv'), x=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data; let ink=0; for(let i=0;i<x.length;i+=40) if(x[i]<128) ink++;
+        let wide=0; pg.querySelectorAll('.frow,.p').forEach(e=>{if(e.getBoundingClientRect().right>R.right+1) wide++});
+        return {text:pv.textContent, fits:bottom<=limit+1, wide, ink, w:cv.width, h:cv.height, ticks:pg.querySelectorAll('.cb svg').length, ring:[...pg.querySelectorAll('.ring')].map(e=>e.parentNode.textContent)}});
+      if(r.w!==2480||r.h!==3508) bad.push('แบบ '+d+' canvas '+r.w+'x'+r.h);
+      if(!r.fits) bad.push('แบบ '+d+' ล้นหน้า');
+      if(r.wide) bad.push('แบบ '+d+' มี '+r.wide+' บรรทัดล้นขอบขวา');
+      if(r.ink<500) bad.push('แบบ '+d+' canvas ว่าง');
+      const want={1:['คำร้องขอถอนคืนค่าประกัน','020011112222','110020325622',long],2:['หนังสือรับรองใบเสร็จรับเงินประกันการใช้ไฟฟ้าสูญหาย',long,'3-3204-00169-00-8','999/99'],3:['ขอให้จ่ายเงินโดยโอนเข้าบัญชีเงินฝาก',long,'020011112222','หมายเหตุ']}[d];
+      want.forEach(t=>{if(!r.text.includes(t)) bad.push('แบบ '+d+' ไม่มีข้อความ "'+t+'"')});
+      if(d===1&&r.ticks!==2) bad.push('แบบ 1 เครื่องหมายติ๊ก '+r.ticks+' (ควร 2: ประเภทคำร้อง + สภาพมิเตอร์)');
+      if(d>1&&JSON.stringify(r.ring)!=='["บัตรประจำตัวประชาชน"]') bad.push('แบบ '+d+' วงกลมประเภทบัตร '+JSON.stringify(r.ring));
+    }
+    if(p.errors.length) bad.push('JS error: '+p.errors[0]);
+    if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
+  },
   async saveDelete(b){
     const p=await open(b); await fillCust(p,'020011112222'); await p.click('#saveBtn'); await p.waitForTimeout(1200);
     if(!p.store['records|020011112222']) throw new Error('ไม่ได้บันทึกขึ้น Supabase');
@@ -67,7 +97,7 @@ const T={
     for(const s of ['#saveBtn','#pdfBtn','#bothBtn','#newBtn']) if(!(await inView(p,s))) throw new Error(s+' ไม่อยู่ในจอ 1366x768');
     if(!(await p.$eval('#actionBar',e=>e.contains(document.getElementById('saveBtn'))))) throw new Error('saveBtn ไม่อยู่ในแถบปุ่มล่าง');
     const m=await open(b,{width:390,height:844}); await m.click('#tabView'); await m.waitForTimeout(300);
-    if(!(await m.$eval('#cv',e=>e.getBoundingClientRect().height>0))) throw new Error('มือถือ: ดูแบบฟอร์มไม่ขึ้น');
+    if(!(await m.$eval('#pv',e=>e.getBoundingClientRect().height>0))) throw new Error('มือถือ: ดูแบบฟอร์มไม่ขึ้น');
     if(!(await inView(m,'#saveBtn'))) throw new Error('มือถือ: ปุ่มบันทึกไม่อยู่ในจอ');
     if(p.errors.length||m.errors.length) throw new Error('JS error: '+p.errors.concat(m.errors)[0]);
     return 'ok';
@@ -142,7 +172,7 @@ const T={
   },
   async wideScreen(b){
     const p=await open(b,{width:1920,height:1000});
-    const r=await p.evaluate(()=>{const g=id=>document.getElementById(id).getBoundingClientRect();return {main:document.querySelector('main').getBoundingClientRect().width,form:g('formcol').width,cv:g('cv'),bar:g('actionBar').top}});
+    const r=await p.evaluate(()=>{const g=id=>document.getElementById(id).getBoundingClientRect();return {main:document.querySelector('main').getBoundingClientRect().width,form:g('formcol').width,cv:g('pv'),bar:g('actionBar').top}});
     if(r.main<1820) throw new Error('main กว้างแค่ '+r.main);
     if(r.form<750) throw new Error('ฟอร์มกว้างแค่ '+r.form);
     const sc=await p.$eval('#sheetcol',e=>e.getBoundingClientRect().bottom); if(sc>r.bar+1) throw new Error('กรอบพรีวิวล้นใต้แถบปุ่ม '+sc+'>'+r.bar);
@@ -332,9 +362,14 @@ const T={
     if(bad.length) throw new Error(bad.join(' · ')); if(p.errors.length) throw new Error(p.errors[0]); return 'ok';
   },
   async formFont(b){
-    const p=await open(b); await p.waitForTimeout(800);
-    const r=await p.evaluate(()=>({faces:[...document.fonts].filter(f=>f.family.replace(/"/g,'')==='TH Sarabun New').map(f=>f.weight+':'+f.status).sort().join(','),html:document.documentElement.innerHTML.includes("FORM_FONT=\"'TH Sarabun New'")&&/FORM_PT=14\b/.test(document.documentElement.innerHTML)}));
-    if(r.faces!=='400:loaded,700:loaded'||!r.html) throw new Error(JSON.stringify(r)); return 'ok';
+    // ฟอนต์ตามไฟล์ Word: TH Sarabun New, แบบที่ 1 = 14 pt, แบบที่ 2/3 = 16 pt (1 pt = 4/3 px)
+    const p=await open(b); await p.waitForTimeout(800); const bad=[];
+    const faces=await p.evaluate(()=>[...document.fonts].filter(f=>f.family.replace(/"/g,'')==='TH Sarabun New').map(f=>f.weight+':'+f.status).sort().join(','));
+    if(faces!=='400:loaded,700:loaded') bad.push('ฟอนต์ '+faces);
+    for(const [d,pt] of [[1,14],[2,16],[3,16]]){ await p.click('#doc'+d); await p.waitForTimeout(300);
+      const r=await p.$eval('#pv .pg',e=>{const c=getComputedStyle(e);return [c.fontFamily,parseFloat(c.fontSize)]});
+      if(!/TH Sarabun New/.test(r[0])||Math.abs(r[1]-pt*4/3)>0.05) bad.push('แบบ '+d+' '+r[0]+' '+r[1]+'px'); }
+    if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
   },
   async beDateBangkok(b){
     // เครื่องในไทย (UTC+7): วันที่ที่ถูกต้องต้องไม่ขึ้นกรอบแดง และต้องลงแบบฟอร์ม
