@@ -538,7 +538,7 @@ function P(o,segs){
   if(!hasTab){ if(o.first) st+='text-indent:'+(o.first/20)+'pt;'; return '<div class="p" style="'+st+'">'+((segs||[]).join("")||"&#8203;")+'</div>' }
   var pos=start, out=o.first?'<span class="ind" style="width:'+(o.first/20)+'pt"></span>':"", lastTab=0;
   segs.forEach(function(x){
-    if(x&&typeof x==="object"){ out+='<span class="ld" style="flex-grow:'+Math.max(1,x.tab-pos)+'"><span class="v">'+(x.v?fx(x.v):"")+'</span></span>'; pos=x.tab; lastTab=1 }
+    if(x&&typeof x==="object"){ out+='<span class="ld'+(x.v?'':' e')+'" style="flex-grow:'+Math.max(1,x.tab-pos)+'"><span class="v">'+(x.v?fx(x.v):"")+'</span></span>'; pos=x.tab; lastTab=1 }
     else { out+='<span class="lb">'+x+'</span>'; lastTab=0 }
   });
   var end=lastTab?pos:(o.right||FORM_RIGHT);
@@ -625,10 +625,10 @@ var FORM_CSS=
  ".pg .p{white-space:pre-wrap;word-break:normal;line-height:calc(var(--lh) * var(--lm,1))}"+
  ".pg .frow{display:flex;align-items:baseline;white-space:pre;box-sizing:border-box}.pg .frow.wrap{display:block;white-space:pre-wrap}.pg .frow.wrap .lb{white-space:pre-wrap}.pg .frow.wrap .ind{display:inline-block}.pg .frow.wrap .ld{display:inline-block;min-width:3em}.pg .ind{flex:none}"+
  ".pg .frow .lb{flex:none;white-space:pre}"+
- ".pg .ld{display:inline-block;flex:1 1 0;min-width:3em;position:relative;text-align:center;white-space:nowrap;line-height:1;overflow:visible;"+
+ ".pg .ld{display:inline-block;flex:1 1 0;position:relative;text-align:center;white-space:nowrap;line-height:1;overflow:visible;"+
    "background:radial-gradient(circle,#000 0.55px,transparent 0.8px) 0 100%/3.4px 3px repeat-x;padding-bottom:2px}"+
- ".pg .ld.fix{flex:none}"+
- ".pg .ld .v{display:inline-block;padding:0 .3em;min-width:.6em}"+
+ ".pg .ld.e{min-width:3em}.pg .ld.fix{flex:none}"+
+ ".pg .ld .v{display:inline-block;padding:0 .3em;min-width:.6em;font-size:calc(14pt * var(--rs,1) * var(--vs,1))}"+ /* ข้อมูลที่กรอก 14 pt ทุกแบบ */
  ".pg .cb{display:inline-block;position:relative;width:.62em;height:.62em;border:1px solid #000;vertical-align:-.04em;text-indent:0}"+
  ".pg .cb svg{position:absolute;left:-.12em;top:-.42em;width:1em;height:1em}"+
  ".pg .cbw{font-size:16pt;line-height:0}"+
@@ -638,11 +638,12 @@ var FORM_CSS=
 /* จัดให้พอดี (ต้องอยู่ใน DOM แล้ว): ค่าที่ยาวเกินเส้นประ → ย่อตัวอักษร; แถวยาวเกิน → ย่อทั้งแถว; เนื้อหาเกินหน้า → ลดระยะบรรทัด */
 function fitPage(pg){
   var over=function(r){ var R=r.getBoundingClientRect().right+0.5; return [].some.call(r.children,function(c){return c.getBoundingClientRect().right>R}) };
-  pg.querySelectorAll(".frow").forEach(function(r){ var f=1; r.style.fontSize=""; r.classList.remove("wrap");
-    while(over(r)&&f>0.85){ f-=0.02; r.style.fontSize=(f*100).toFixed(0)+"%" }
-    if(over(r)){ r.style.fontSize=""; r.classList.add("wrap") } });
-  pg.querySelectorAll(".ld .v").forEach(function(v){ v.style.fontSize=""; var w=v.parentNode.clientWidth, n=v.scrollWidth;
-    if(n>w&&w>0) v.style.fontSize=(Math.max(55,Math.floor(w/n*100))-1)+"%" });
+  var shrink=function(r,f){ r.style.fontSize=f===1?"":(f*100).toFixed(0)+"%"; if(f===1) r.style.removeProperty("--rs"); else r.style.setProperty("--rs",f.toFixed(2)) };
+  pg.querySelectorAll(".frow").forEach(function(r){ var f=1; shrink(r,1); r.classList.remove("wrap");
+    while(over(r)&&f>0.85){ f-=0.02; shrink(r,f) }
+    if(over(r)){ shrink(r,1); r.classList.add("wrap") } });
+  pg.querySelectorAll(".ld .v").forEach(function(v){ v.style.removeProperty("--vs"); var w=v.parentNode.clientWidth, n=v.scrollWidth;
+    if(n>w&&w>0) v.style.setProperty("--vs",((Math.max(55,Math.floor(w/n*100))-1)/100).toFixed(2)) });
   var lh=FORM_LH, sp=1, inner=function(){ var r=pg.getBoundingClientRect(), b=0; [].forEach.call(pg.children,function(c){ if(!c.classList.contains("ft")) b=Math.max(b,c.getBoundingClientRect().bottom+parseFloat(getComputedStyle(c).marginBottom)) }); return (b-r.top)/r.height*841.9 };
   pg.style.setProperty("--lh",lh); pg.style.setProperty("--sp",1);
   var R=pg.getBoundingClientRect(), u=841.9/R.height, limit=841.9-parseFloat(pg.style.paddingBottom||"36"), ft=pg.querySelector(".ft");
@@ -703,7 +704,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-28.1", APP_VER_LABEL="28 ธ.ค. 2569";
+var APP_VER="2569-12-28.2", APP_VER_LABEL="28 ธ.ค. 2569 (2)";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
