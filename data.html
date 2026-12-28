@@ -62,7 +62,7 @@ const MAP = { "CA": "ca", "ระบบเฟส": "phase_system", "PEA มิ�
   "PREFIX": "prefix", "CUSTOMERNAME": "customer_name", "CUSTOMERSIRNAME": "customer_surname", "ADDRESS": "address",
   "ADDRESSNO": "address_no", "ROOMNO": "room_no", "FLOORNO": "floor_no", "MOO": "moo", "TUMBOL": "tumbol",
   "AMPHOE": "amphoe", "CHANGWAT": "changwat", "PEANO": "peano", "VILLAGEBUILDING": "village_building",
-  "PEA.METER_DETAIL.MOBILE_NO": "mobile_no", "LATITUDE": "latitude", "LONGITUDE": "longitude", "INSTALLATIONID": "install" };
+  "PEA.METER_DETAIL.MOBILE_NO": "mobile_no", "PEA.METER_DETAIL.TEL_NO": "tel_no", "LATITUDE": "latitude", "LONGITUDE": "longitude", "INSTALLATIONID": "install" };
 let rows = [], fileName = "";
 
 const log = (m, c) => { const d = document.createElement("div"); if (c) d.className = c; d.textContent = m; $("log").appendChild(d); };
@@ -78,7 +78,7 @@ async function stats() {
 
 /* ---------- ค้นหา ---------- */
 const FIELDS = [["ca", "CA"], ["install", "INSTALL"], ["pea_meter", "PEA มิเตอร์"], ["phase_system", "ระบบเฟส"], ["install_phase", "เฟสที่ติดตั้ง"],
-  ["address_no", "บ้านเลขที่"], ["mobile_no", "เบอร์มือถือ"], ["updated_at", "อัปเดตเมื่อ"]];
+  ["address_no", "บ้านเลขที่"], ["mobile_no", "เบอร์มือถือ"], ["tel_no", "เบอร์โทร"], ["updated_at", "อัปเดตเมื่อ"]];
 /* ที่อยู่: ม.2 บ.สินไชยน้อย ต.จอมพระ อ.จอมพระ จ.สุรินทร์ */
 const addr = x => [x.address, x.room_no && "ห้อง " + x.room_no, x.floor_no && "ชั้น " + x.floor_no, x.moo, x.village_building, x.tumbol, x.amphoe, x.changwat].map(v => String(v || "").trim()).filter(Boolean).join(" ");
 function card(x) {
