@@ -6,7 +6,9 @@ img{max-width:100%}
 </style>
 <title>แบบฟอร์มถอนคืนค่าประกัน</title>
 <style>@font-face{font-family:"TH Sarabun New";src:url(fonts/THSarabunNew.woff) format("woff");font-weight:400;font-display:block}
-@font-face{font-family:"TH Sarabun New";src:url(fonts/THSarabunNew-Bold.woff) format("woff");font-weight:700;font-display:block}</style>
+@font-face{font-family:"TH Sarabun New";src:url(fonts/THSarabunNew-Bold.woff) format("woff");font-weight:700;font-display:block}
+@font-face{font-family:"TH SarabunPSK";src:url(fonts/THSarabunPSK.woff) format("woff");font-weight:400;font-display:block}
+@font-face{font-family:"TH SarabunPSK";src:url(fonts/THSarabunPSK-Bold.woff) format("woff");font-weight:700;font-display:block}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Sarabun:wght@400;700&display=swap">
 <style>
@@ -518,7 +520,7 @@ function textOf(f){
   return String(v);
 }
 /* ---------- แบบฟอร์มเป็น HTML (ตามไฟล์ Word: ระยะเป็น twip, 20 twip = 1 pt) ---------- */
-var FORM_LH=1.25; // ระยะบรรทัด "single" ของ TH SarabunPSK ใน Word ≈ 1.25 เท่าขนาดตัวอักษร
+var FORM_LH=1.3; // ระยะบรรทัด "single" ของ TH SarabunPSK ใน Word = (ascent 850 + descent 447)/1000 ≈ 1.3 เท่าขนาดตัวอักษร
 function fx(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function LD(v,cls){return '<span class="ld'+(cls?' '+cls:'')+'"><span class="v">'+(v?fx(v):"")+'</span></span>'} // เส้นประ + ค่าที่กรอก
 function DOTS(n,v){return '<span class="ld fix" style="width:'+(n*0.235).toFixed(2)+'em"><span class="v">'+(v?fx(v):"")+'</span></span>'} // จุดไข่ปลาที่พิมพ์ในข้อความ
@@ -535,13 +537,13 @@ function P(o,segs){
   if(o.line) st+='--lm:'+(o.line/240).toFixed(3)+';';
   if(o.b) st+='font-weight:700;';
   var hasTab=(segs||[]).some(function(x){return x&&typeof x==="object"});
-  if(!hasTab){ if(o.first) st+='text-indent:'+(o.first/20)+'pt;'; return '<div class="p" style="'+st+'">'+((segs||[]).join("")||"&#8203;")+'</div>' }
+  if(!hasTab&&!o.one){ if(o.first) st+='text-indent:'+(o.first/20)+'pt;'; return '<div class="p" style="'+st+'">'+((segs||[]).join("")||"&#8203;")+'</div>' }
   var pos=start, out=o.first?'<span class="ind" style="width:'+(o.first/20)+'pt"></span>':"", lastTab=0;
   segs.forEach(function(x){
     if(x&&typeof x==="object"){ out+='<span class="ld'+(x.v?'':' e')+'" style="flex-grow:'+Math.max(1,x.tab-pos)+'"><span class="v">'+(x.v?fx(x.v):"")+'</span></span>'; pos=x.tab; lastTab=1 }
     else { out+='<span class="lb">'+x+'</span>'; lastTab=0 }
   });
-  var end=lastTab?pos:(o.right||FORM_RIGHT);
+  var end=lastTab&&!o.right?pos:(o.right||FORM_RIGHT);
   st+='width:'+((end-(o.ind||0))/20)+'pt;';
   return '<div class="p frow" style="'+st+'">'+out+'</div>';
 }
@@ -550,7 +552,7 @@ function dParts(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(fixIsoYear(iso||"")
 function form1(s){
   FORM_RIGHT=10106;
   var d=dParts(s.date), ty=s.types||[], paid=s.mStat||"ชำระแล้ว";
-  var cell=function(i,t){return '<td style="width:'+(i%2?4506:5600)/20+'pt">'+P({after:100},['<span class="cbw">'+CB(ty[i])+'</span>  '+t])+'</td>'};
+  var cell=function(i,t){return '<td style="width:'+(i%2?4506:5600)/20+'pt">'+P({after:100,one:1,right:(i%2?4506:5600)-216},['<span class="cbw">'+CB(ty[i])+'</span>  '+t])+'</td>'};
   return '<div class="pg" style="padding:45pt 35pt 35pt 55pt;font-size:14pt">'+
    P({jc:"center",sz:16,b:1},["คำร้องขอถอนคืนค่าประกัน"])+
    P({jc:"center"},["เขียนที่   การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ"])+
@@ -574,9 +576,9 @@ function form1(s){
    '<table class="tbl"><tr><td style="width:215pt">'+
      P({ind:500},["หผ.บร. กฟจ.สร."])+P({ind:900,after:700},["ทราบ อนุมัติจ่ายเงิน"])+P({},[T(3784,"")])+P({after:120,right:4084},["(",T(3729,""),")"])+P({ind:900},[T(2684,"")])+
    '</td><td style="width:290.3pt">'+
-     P({},["เรียน ผจก. กฟจ.สร."])+P({ind:400},["พชง./ชชง. ........ได้ดำเนินการตรวจสอบถอนคืน / โอนเปลี่ยนชื่อ"])+
+     P({},["เรียน ผจก. กฟจ.สร."])+P({ind:400,one:1,right:5590},["พชง./ชชง. ........ได้ดำเนินการตรวจสอบถอนคืน / โอนเปลี่ยนชื่อ"])+
      P({right:5590},["มิเตอร์รายดังกล่าวแล้วมิเตอร์ ขนาด",T(4827,s.amps),"แอมป์"])+
-     P({after:120},['<span class="cbw">'+CB(s.cond===0)+'</span>  สภาพมิเตอร์คอยปกติ      <span class="cbw">'+CB(s.cond===1)+'</span>  สภาพมิเตอร์คอยชำรุด'])+
+     P({after:120,one:1,right:5590},['<span class="cbw">'+CB(s.cond===0)+'</span>  สภาพมิเตอร์คอยปกติ      <span class="cbw">'+CB(s.cond===1)+'</span>  สภาพมิเตอร์คอยชำรุด'])+
      P({after:120},["หน่วยติดตั้งครั้งแรก",T(4590,s.u1)])+P({after:120},["หน่วยครั้งสุดท้าย",T(4590,s.u2)])+
      P({ind:1100,after:400},["จึงเรียนเพื่อโปรดทราบ"])+P({ind:2000},[T(5390,"")])+P({ind:1700,right:5590},["(",T(5510,s.emp),")"])+
    '</td></tr></table></div>';
@@ -584,7 +586,7 @@ function form1(s){
 function form2(s){
   FORM_RIGHT=9156;
   var d=dParts(s.depDate), L={line:420}, sel=s.agIdType||IDTYPES[0], x=function(o){return Object.assign({line:420},o)};
-  return '<div class="pg" style="padding:42.5pt 62.5pt 45pt 75pt;font-size:16pt">'+
+  return '<div class="pg" style="padding:42.5pt 62.5pt 45pt 75pt;font-size:14pt">'+
    P({jc:"center",after:560,sz:18,b:1},["หนังสือรับรองใบเสร็จรับเงินประกันการใช้ไฟฟ้าสูญหาย"])+
    P(x({first:1600}),["ข้าพเจ้า นาย/นาง/นางสาว(ผู้รับมอบอำนาจ)",T(9076,s.agName)])+
    P(L,["อยู่บ้านเลขที่ ",T(2024,s.agNo)," หมู่ที่ ",T(3351,s.agMoo)," ซอย ",T(5833,s.agSoi)," แขวง/ตำบล ",T(9076,s.agTambon)])+
@@ -603,7 +605,7 @@ function form2(s){
 function form3(s){
   FORM_RIGHT=10206;
   var sel=s.agIdType||IDTYPES[0];
-  return '<div class="pg" style="padding:56.7pt 42.5pt 45pt 42.5pt;font-size:16pt">'+
+  return '<div class="pg" style="padding:56.7pt 42.5pt 45pt 42.5pt;font-size:14pt">'+
    P({ind:5800,after:800},["เขียนที่",T(10126,s.wrAt)])+
    P({ind:4050,after:800},["วันที่",T(7306,thaiDate(s.date))])+
    P({after:240},['<span style="display:inline-block;width:36pt">เรียน</span>ผู้จัดการการไฟฟ้าส่วนภูมิภาคจังหวัดสุรินทร์'])+
@@ -621,7 +623,7 @@ function form3(s){
    '<div class="ft" style="left:42.5pt;right:42.5pt;bottom:25pt;font-size:13pt">**<u>หมายเหตุ</u> กรณีมอบอำนาจให้บุคคลอื่นทำการแทน การไฟฟ้าส่วนภูมิภาค จะดำเนินการจ่ายเป็นเช็คเพื่อเข้าบัญชีในนามผู้ใช้ไฟฟ้าเท่านั้น</div></div>';
 }
 var FORM_CSS=
- ".pg{position:relative;box-sizing:border-box;width:595.3pt;height:841.9pt;overflow:hidden;background:#fff;color:#000;font-family:'TH Sarabun New',sans-serif;--lh:"+FORM_LH+";--sp:1;-webkit-font-smoothing:antialiased}"+
+ ".pg{position:relative;box-sizing:border-box;width:595.3pt;height:841.9pt;overflow:hidden;background:#fff;color:#000;font-family:'TH SarabunPSK','TH Sarabun New',sans-serif;--lh:"+FORM_LH+";--sp:1;-webkit-font-smoothing:antialiased}"+
  ".pg .p{white-space:pre-wrap;word-break:normal;line-height:calc(var(--lh) * var(--lm,1))}"+
  ".pg .frow{display:flex;align-items:baseline;white-space:pre;box-sizing:border-box}.pg .frow.wrap{display:block;white-space:pre-wrap}.pg .frow.wrap .lb{white-space:pre-wrap}.pg .frow.wrap .ind{display:inline-block}.pg .frow.wrap .ld{display:inline-block;min-width:3em}.pg .ind{flex:none}"+
  ".pg .frow .lb{flex:none;white-space:pre}"+
@@ -640,8 +642,7 @@ function fitPage(pg){
   var over=function(r){ var R=r.getBoundingClientRect().right+0.5; return [].some.call(r.children,function(c){return c.getBoundingClientRect().right>R}) };
   var shrink=function(r,f){ r.style.fontSize=f===1?"":(f*100).toFixed(0)+"%"; if(f===1) r.style.removeProperty("--rs"); else r.style.setProperty("--rs",f.toFixed(2)) };
   pg.querySelectorAll(".frow").forEach(function(r){ var f=1; shrink(r,1); r.classList.remove("wrap");
-    while(over(r)&&f>0.85){ f-=0.02; shrink(r,f) }
-    if(over(r)){ shrink(r,1); r.classList.add("wrap") } });
+    while(over(r)&&f>0.5){ f-=0.01; shrink(r,f) } });
   pg.querySelectorAll(".ld .v").forEach(function(v){ v.style.removeProperty("--vs"); var w=v.parentNode.clientWidth, n=v.scrollWidth;
     if(n>w&&w>0) v.style.setProperty("--vs",((Math.max(55,Math.floor(w/n*100))-1)/100).toFixed(2)) });
   var lh=FORM_LH, sp=1, inner=function(){ var r=pg.getBoundingClientRect(), b=0; [].forEach.call(pg.children,function(c){ if(!c.classList.contains("ft")) b=Math.max(b,c.getBoundingClientRect().bottom+parseFloat(getComputedStyle(c).marginBottom)) }); return (b-r.top)/r.height*841.9 };
@@ -704,7 +705,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-28.2", APP_VER_LABEL="28 ธ.ค. 2569 (2)";
+var APP_VER="2569-12-28.3", APP_VER_LABEL="28 ธ.ค. 2569 (3)";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
@@ -1602,7 +1603,7 @@ bkInit(); recs=lsGet("pea_recs",{}); agents=lsGet("pea_agents",{}); renderAgents
 build(); renderPeople(); renderList(); updateHint(); renderHist();
 $("storeNote").textContent="เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น";
 ready=1; draw();
-if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load("400 20px 'TH Sarabun New'","ก"),document.fonts.load("700 20px 'TH Sarabun New'","ก")]).then(redraw,redraw); document.fonts.ready.then(redraw)}
+if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load("400 20px 'TH SarabunPSK'","ก"),document.fonts.load("700 20px 'TH SarabunPSK'","ก")]).then(redraw,redraw); document.fonts.ready.then(redraw)}
 if(!(window.claude&&claude.use)){ if(window.google&&google.script&&google.script.run) initGas(0); else initSb(); }
 if(window.claude&&claude.use){claude.use("db").then(function(x){if(x) useDb(x)},function(){});claude.use("user").then(function(u){if(u&&u.can&&u.can("data.write")===false){readOnly=true;$("storeNote").textContent="สิทธิ์ของคุณดูข้อมูลได้อย่างเดียว ไม่สามารถบันทึกได้ ขอสิทธิ์ผู้ร่วมแก้ไขจากเจ้าของหน้านี้"}},function(){});claude.use("downloads").then(function(x){dl=x;if(!x){$("pdfBtn").disabled=true;$("pngBtn").disabled=true;$("exportHint").textContent="หน้านี้ยังบันทึกไฟล์โดยตรงไม่ได้ คลิกขวาที่พรีวิวแล้วเลือกบันทึกรูปภาพ"}},function(){})}
 })();
