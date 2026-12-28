@@ -853,7 +853,8 @@ const fWhen=t=>{const d=new Date(t);return d.toLocaleDateString('th-TH',{day:'nu
 function fShow(q,locs,at){
   rSet({q,title:locs[0].title||q,address:locs[0].address||'',lat:locs[0].lat,lng:locs[0].lng,src:'meter'});
   $('#fOut').innerHTML=(at?`<div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px"><span class="muted" style="flex:1;margin:0">📦 จากประวัติค้นหา (ค้นเมื่อ ${esc(fWhen(at))})</span><button type="button" data-refind="${esc(q)}" style="min-height:40px;padding:6px 12px">↻ ค้นใหม่</button></div>`:'')+
-  locs.map(l=>{const ll=l.lat+','+l.lng;return `<div class="card fres">
+  locs.map(l=>{const ll=l.lat+','+l.lng,l6=l.lat.toFixed(6)+','+l.lng.toFixed(6);
+    const info=(l.title||q)+'\n'+(l.address?l.address+'\n':'')+'พิกัด: '+l6+'\nhttps://www.google.com/maps?q='+l6;return `<div class="card fres">
       <h3>📍 ${esc(l.title||q)}</h3>
       ${l.address?`<p class="addr">${esc(l.address)}</p>`:''}
       <p class="co">พิกัด: <b>${esc(l.lat.toFixed(6))}, ${esc(l.lng.toFixed(6))}</b></p>
@@ -861,8 +862,8 @@ function fShow(q,locs,at){
       <div class="grid2">
         <a class="btn primary" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ll)}" target="_blank" rel="noopener">🧭 นำทาง</a>
         <a class="btn" href="https://www.google.com/maps?q=${encodeURIComponent(ll)}" target="_blank" rel="noopener">🗺️ Google Maps</a>
-        <button type="button" data-copy="${esc((l.title||q)+'\n'+(l.address?l.address+'\n':'')+'พิกัด: '+l.lat.toFixed(6)+','+l.lng.toFixed(6)+'\nhttps://www.google.com/maps?q='+l.lat.toFixed(6)+','+l.lng.toFixed(6))}">📋 คัดลอกข้อมูล</button>
-        <a class="btn line" href="https://line.me/R/msg/text/?${encodeURIComponent((l.title||q)+'\n'+(l.address||'')+'\nhttps://www.google.com/maps?q='+ll)}" target="_blank" rel="noopener">💬 ส่ง LINE</a>
+        <button type="button" data-copy="${esc(info)}">📋 คัดลอกข้อมูล</button>
+        <a class="btn line" href="https://line.me/R/msg/text/?${encodeURIComponent(info)}" target="_blank" rel="noopener">💬 ส่ง LINE</a>
       </div></div>`}).join('');
 }
 /* นับปริมาณการค้นหา (แสดงในแดชบอร์ด Admin ของ FCPR) ไม่รอผล ไม่แจ้ง error */
@@ -963,7 +964,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.51';
+const APP_VERSION='1.52';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
