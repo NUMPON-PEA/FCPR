@@ -824,7 +824,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&view=
 /* ---------- ค้นหาตำแหน่งอุปกรณ์ (ส่งเลขไป n8n webhook เดียวกับเว็บ GIS LOAD) ---------- */
 const FIND_URL='https://e1eapxx35.taile5bef1.ts.net/webhook/mapbot';
 /* แหล่งข้อมูลหลัก: ฐานข้อมูลผู้ใช้ไฟ DATA_CA_FCPR (หน้า data.html) ผ่าน duty_ca_find
-   แสดงทุกช่องไม่ต้องเข้าระบบ (ชื่อไม่มีนามสกุล) ถ้าไม่พบหรือฐานข้อมูลใช้ไม่ได้ จะค้นจาก n8n (FIND_URL) */
+   แสดงทุกช่องไม่ต้องเข้าระบบ (ชื่อ-นามสกุลเต็ม) ถ้าไม่พบหรือฐานข้อมูลใช้ไม่ได้ จะค้นจาก n8n (FIND_URL) */
 async function fromCa(q){
   try{
     const d=await rpc('duty_ca_find',{p_emp:me?emp:null,p_q:q});
