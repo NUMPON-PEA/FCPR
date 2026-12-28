@@ -705,7 +705,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-28.3", APP_VER_LABEL="28 ธ.ค. 2569 (3)";
+var APP_VER="2569-12-28.4", APP_VER_LABEL="28 ธ.ค. 2569 (4)";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
@@ -804,7 +804,34 @@ function updateHint(){
   if(!c){h.textContent="กรอกหมายเลขผู้ใช้ไฟ แล้วกดบันทึกข้อมูล";return}
   var r=recs[rid(c)];
   if(r){h.innerHTML='มีข้อมูลของหมายเลข '+esc(c)+' อยู่แล้ว การบันทึกจะแทนที่ข้อมูลเดิม <button type="button" id="openSame">เปิดข้อมูลเดิม</button>';$("openSame").onclick=function(){openRec(rid(c))}}
-  else h.textContent="หมายเลข "+c+" ยังไม่เคยบันทึก";
+  else { h.textContent="หมายเลข "+c+" ยังไม่เคยบันทึก"; caLookup(c) }
+}
+/* ---------- ค้นชื่อและสถานที่ใช้ไฟจากฐานข้อมูลผู้ใช้ไฟ DATA_CA_FCPR (ฟังก์ชัน duty_ca_find) ---------- */
+var caCache={}, caTimer=0;
+function caAddr(x){
+  var t=function(v){return String(v==null?"":v).trim()}, pre=function(v,p){v=t(v); return !v||v==="-"?"":(v.indexOf(p)===0||/^(ต\.|อ\.|จ\.|ม\.|บ\.)/.test(v)?v:p+v)};
+  var moo=t(x.moo); if(/^\d+$/.test(moo)) moo="ม."+moo;
+  return [t(x.address_no),t(x.address),moo,t(x.village),pre(x.tumbol,"ต."),pre(x.amphoe,"อ."),pre(x.changwat,"จ.")].filter(function(v){return v&&v!=="-"}).join(" ");
+}
+function caShow(c,x){
+  if((state.cust||"").trim()!==c||recs[rid(c)]) return; var h=$("saveHint");
+  if(!x){ h.textContent="หมายเลข "+c+" ยังไม่เคยบันทึก · ไม่พบในฐานข้อมูลผู้ใช้ไฟ"; return }
+  var nm=x.name||"", ad=caAddr(x), filled=[];
+  if(nm&&!state.name){ state.name=nm; setVal("name"); mirrorName("name"); filled.push("ชื่อ") }
+  if(ad&&!state.houseAddr){ state.houseAddr=ad; setVal("houseAddr"); filled.push("สถานที่ใช้ไฟ") }
+  if(filled.length){ persist(); redraw(); toast("ดึง"+filled.join("และ")+"จากฐานข้อมูลผู้ใช้ไฟแล้ว") }
+  var diff=(nm&&state.name!==nm)||(ad&&state.houseAddr!==ad);
+  h.innerHTML='หมายเลข '+esc(c)+' ยังไม่เคยบันทึก · ฐานข้อมูลผู้ใช้ไฟ: <b>'+esc(nm||"-")+'</b> '+esc(ad)+(diff?' <button type="button" id="useCa">ใช้ข้อมูลนี้</button>':'');
+  if(diff) $("useCa").onclick=function(){ if(nm){state.name=nm; setVal("name"); mirrorName("name")} if(ad){state.houseAddr=ad; setVal("houseAddr")} persist(); redraw(); caShow(c,x); toast("ใช้ชื่อและสถานที่ใช้ไฟจากฐานข้อมูลแล้ว") };
+}
+function caLookup(c){
+  clearTimeout(caTimer); if(!/^\d{12}$/.test(c)||!window.fetch||window.claude||(window.google&&google.script)) return;
+  if(c in caCache){ caShow(c,caCache[c]); return }
+  caTimer=setTimeout(function(){
+    sbFetch("rpc/duty_ca_find",{method:"POST",body:JSON.stringify({p_emp:null,p_q:c})}).then(function(d){
+      var rows=(d&&d.ok&&d.rows)||[], x=rows.filter(function(r){return r.ca===c})[0]||null; caCache[c]=x; caShow(c,x);
+    }).catch(function(){});
+  },350);
 }
 function openRec(id){var r=recs[id]; if(!r) return; mainTab("form"); state=fixStateDates(JSON.parse(JSON.stringify(r.state))); if(!Array.isArray(state.types)) state.types=BLANK.types.slice(); sample=false; build(); persist(); redraw(); updateHint(); toast("เปิดข้อมูลหมายเลข "+r.cust+" แล้ว"); tab("view")}
 $("q").addEventListener("input",renderList);

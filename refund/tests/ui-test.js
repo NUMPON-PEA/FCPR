@@ -13,6 +13,9 @@ async function open(b,vp,ctxOpt){
   await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({status:200,contentType:'text/css',body:''}));
   await p.route('**/rest/v1/**',async r=>{
     const u=new (require('url').URL)(r.request().url()), m=r.request().method();
+    if(u.pathname.endsWith('/rpc/duty_ca_find')){ const q=JSON.parse(r.request().postData()||'{}').p_q; p.caCalls=(p.caCalls||0)+1;
+      const rows=q==='020099990001'?[{ca:'020099990001',name:'นายทดสอบ ฐานข้อมูล',address_no:'65',address:'',moo:'ม.12',village:'บ.เสียงชัย',tumbol:'ต.บุแกรง',amphoe:'อ.จอมพระ',changwat:'จ.สุรินทร์'}]:[];
+      return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,staff:true,rows})}); }
     if(u.pathname.endsWith('/rpc/refund_staff')) return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{kind:'mgr',full_name:'นายอำนาจ เกษรบัว'},{kind:'emp',full_name:'นายนำพล บุญมีมาก'}])});
     if(m==='GET'){const c=(u.searchParams.get('col')||'').slice(3);return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(Object.entries(store).filter(([k])=>!c||k.startsWith(c+'|')).map(([,v])=>v))})}
     if(m==='POST'){const d=JSON.parse(r.request().postData());store[d.col+'|'+d.id]={id:d.id,updated:d.updated,data:d.data};return r.fulfill({status:201,body:''})}
@@ -89,6 +92,28 @@ const T={
       if(d===1&&r.ticks!==2) bad.push('แบบ 1 เครื่องหมายติ๊ก '+r.ticks+' (ควร 2: ประเภทคำร้อง + สภาพมิเตอร์)');
       if(d>1&&JSON.stringify(r.ring)!=='["บัตรประจำตัวประชาชน"]') bad.push('แบบ '+d+' วงกลมประเภทบัตร '+JSON.stringify(r.ring));
     }
+    if(p.errors.length) bad.push('JS error: '+p.errors[0]);
+    if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
+  },
+  async caLookup(b){
+    // หมายเลขผู้ใช้ไฟ 12 หลัก → ค้นจาก DATA_CA_FCPR (duty_ca_find): ช่องว่างเติมให้, ช่องที่กรอกแล้วไม่ทับ
+    const p=await open(b), bad=[]; await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
+    await fillCust(p,'020099990001'); await p.waitForTimeout(900);
+    const v=await p.evaluate(()=>({name:document.getElementById('f_name').value, ag:(document.querySelector('[data-k="agName"]')||{}).value, house:(document.querySelector('[data-k="houseAddr"]')||{}).value}));
+    if(v.name!=='นายทดสอบ ฐานข้อมูล') bad.push('ชื่อ '+JSON.stringify(v.name));
+    if(v.ag!=='นายทดสอบ ฐานข้อมูล') bad.push('ชื่อผู้ร้องขอไม่ตาม '+JSON.stringify(v.ag));
+    if(v.house!=='65 ม.12 บ.เสียงชัย ต.บุแกรง อ.จอมพระ จ.สุรินทร์') bad.push('สถานที่ใช้ไฟ '+JSON.stringify(v.house));
+    // กรอกชื่อเองแล้ว → ไม่ทับ แต่มีปุ่มให้ใช้ข้อมูลจากฐานข้อมูล
+    await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
+    await p.fill('#f_name','นางพิมพ์เอง'); await p.dispatchEvent('#f_name','input');
+    await fillCust(p,'020099990001'); await p.waitForTimeout(900);
+    if(await p.$eval('#f_name',e=>e.value)!=='นางพิมพ์เอง') bad.push('ทับชื่อที่กรอกเอง');
+    const btn=await p.$('#useCa'); if(!btn) bad.push('ไม่มีปุ่มใช้ข้อมูลจากฐานข้อมูล');
+    else { await btn.click(); await p.waitForTimeout(300); if(await p.$eval('#f_name',e=>e.value)!=='นายทดสอบ ฐานข้อมูล') bad.push('กดปุ่มแล้วชื่อไม่เปลี่ยน'); }
+    // ไม่พบ → ไม่เปลี่ยนอะไร, หมายเลขไม่ครบ 12 หลัก → ไม่ค้น
+    const calls=p.caCalls; await fillCust(p,'02009999'); await p.waitForTimeout(900); if(p.caCalls!==calls) bad.push('ค้นทั้งที่หมายเลขไม่ครบ');
+    await fillCust(p,'020011112222'); await p.waitForTimeout(900);
+    if(!(await p.textContent('#saveHint')).includes('ไม่พบ')) bad.push('ไม่บอกว่าไม่พบในฐานข้อมูล');
     if(p.errors.length) bad.push('JS error: '+p.errors[0]);
     if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
   },
