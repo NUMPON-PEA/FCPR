@@ -832,7 +832,7 @@ async function fromCa(q){
     const v=x=>String(x??'').trim();
     return d.rows.map(x=>{const ad=[d.staff?x.address:'',x.moo,x.village,x.tumbol,x.amphoe,x.changwat].map(v).filter(Boolean).join(' ');
       const pub=['PEA มิเตอร์: '+(v(x.pea_meter)||'-'),'ระบบเฟส: '+(v(x.phase_system)||'-'),'เฟสที่ติดตั้ง: '+(v(x.install_phase)||'-')];
-      const priv=d.staff?['บ้านเลขที่: '+(v(x.address_no)||'-'),'เบอร์มือถือ: '+(v(x.mobile_no)||'-')]:[];
+      const priv=d.staff?['ชื่อผู้ใช้ไฟ: '+(v(x.name)||'-'),'บ้านเลขที่: '+(v(x.address_no)||'-'),'เบอร์มือถือ: '+(v(x.mobile_no)||'-')]:[];
       return {title:'CA '+v(x.ca),address:[...pub,...priv,'ที่อยู่: '+(ad||'-')].join('\n'),pub:[...pub,'ที่อยู่: '+([x.moo,x.village,x.tumbol,x.amphoe,x.changwat].map(v).filter(Boolean).join(' ')||'-')].join('\n'),
         lat:parseFloat(x.lat),lng:parseFloat(x.lng),staff:!!d.staff}}).filter(l=>isFinite(l.lat)&&isFinite(l.lng));
   }catch{return null}
@@ -877,7 +877,7 @@ async function findGo(force){
   try{
     const ca=await fromCa(q);
     if(ca&&ca.length){fShow(q,ca);fHit(q,true,false);
-      if(!ca[0].staff)$('#fOut').insertAdjacentHTML('beforeend','<p class="muted" style="margin:0 0 12px;text-align:center">🔒 เข้าระบบด้วยรหัสพนักงานเพื่อดูบ้านเลขที่และเบอร์มือถือ</p>');
+      if(!ca[0].staff)$('#fOut').insertAdjacentHTML('beforeend','<p class="muted" style="margin:0 0 12px;text-align:center">🔒 เข้าระบบด้วยรหัสพนักงานเพื่อดูชื่อผู้ใช้ไฟ บ้านเลขที่ และเบอร์มือถือ</p>');
       rpc('duty_meter_put',{p_q:q,p_locations:ca.slice(0,5).map(l=>({title:l.title,address:l.pub,lat:l.lat,lng:l.lng}))}).then(fHistLoad).catch(()=>{});return}
     if(!force){if(!fCache.has(q))await fHistLoad();const c=fCache.get(q);
       if(c&&Array.isArray(c.locations)&&c.locations.length){fShow(q,c.locations,c.at);fHit(q,true,true);return}}
@@ -963,7 +963,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.48';
+const APP_VERSION='1.49';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
