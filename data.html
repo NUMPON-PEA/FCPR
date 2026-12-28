@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ข้อมูลผู้ใช้ไฟ (CA) · ระบบงาน การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Kanit:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .cag{display:grid;gap:18px}
+  .sbar{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px}
+  .sbar input{flex:1 1 260px;width:auto}
+  .res{display:grid;gap:14px;padding:0 20px 20px}
+  .rc{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg)}
+  .rc h3{margin:0 0 8px;font-size:18px}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 18px;font-size:14px}
+  .kv div{display:flex;gap:8px}.kv span{color:var(--mute);min-width:96px}
+  .up{display:grid;gap:12px;padding:16px 20px}
+  .up input[type=file]{padding:8px}
+  .up progress{width:100%;height:12px}
+  .log{font-size:14px;white-space:pre-wrap}.log .ok{color:#1b7f3b}.log .err{color:var(--red)}
+</style>
+</head>
+<body>
+<main class="band" id="app" hidden><div class="wrap cag">
+  <div class="tiles" id="tiles"></div>
+
+  <section class="panel">
+    <div class="ph"><div><h2>ค้นหาข้อมูลผู้ใช้ไฟ</h2><p>พิมพ์เลข CA (12 หลัก) หรือหมายเลข PEA มิเตอร์ ไม่ต้องพิมพ์ * นำหน้า</p></div></div>
+    <form class="sbar" id="sForm">
+      <input id="sq" placeholder="เช่น 020014057164 หรือ 053199" autocomplete="off" inputmode="numeric" aria-label="เลข CA หรือ PEA มิเตอร์" required>
+      <button class="btn go" id="sBtn" type="submit">ค้นหา</button>
+    </form>
+    <div class="res" id="res"></div>
+  </section>
+
+  <section class="panel">
+    <div class="ph"><div><h2>อัปเดตข้อมูลจากไฟล์ Excel</h2><p>ไฟล์ส่งออกจากระบบ GIS (ชีต DS_LowVoltageMeter) · CA ที่มีอยู่แล้วจะอัปเดตทับ · CA ใหม่จะเพิ่มเข้าไป</p></div></div>
+    <div class="up">
+      <input id="file" type="file" accept=".xlsx,.xls" aria-label="เลือกไฟล์ Excel">
+      <button class="btn go big" id="upBtn" disabled>อัปเดตข้อมูล</button>
+      <progress id="prog" value="0" max="100" hidden></progress>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+</div></main>
+<script src="hub.js"></script>
+<script src="adminkit.js"></script>
+<script>
+{
+const { $, esc } = Hub;
+const SHEET = "DS_LowVoltageMeter", BATCH = 1000;
+/* หัวคอลัมน์ใน Excel (คอลัมน์ที่ไฮไลต์สีเหลือง) -> คอลัมน์ในตาราง DATA_CA_FCPR */
+const MAP = { "CA": "ca", "ระบบเฟส": "phase_system", "PEA มิเตอร์": "pea_meter", "เฟสที่ติดตั้ง": "install_phase",
+  "PREFIX": "prefix", "CUSTOMERNAME": "customer_name", "CUSTOMERSIRNAME": "customer_surname", "ADDRESS": "address",
+  "ADDRESSNO": "address_no", "ROOMNO": "room_no", "FLOORNO": "floor_no", "MOO": "moo", "TUMBOL": "tumbol",
+  "AMPHOE": "amphoe", "CHANGWAT": "changwat", "PEANO": "peano", "VILLAGEBUILDING": "village_building",
+  "PEA.METER_DETAIL.MOBILE_NO": "mobile_no", "LATITUDE": "latitude", "LONGITUDE": "longitude" };
+let rows = [], fileName = "";
+
+const log = (m, c) => { const d = document.createElement("div"); if (c) d.className = c; d.textContent = m; $("log").appendChild(d); };
+const fmtTime = t => t ? new Date(t).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "-";
+
+async function stats() {
+  try {
+    const r = await Kit.call("fcpr_ca_stats"); if (!r.ok) throw 0;
+    $("tiles").innerHTML = [["จำนวนแถวในฐานข้อมูล", r.rows.toLocaleString("th-TH"), "แถว"], ["จำนวนเลข CA", r.cas.toLocaleString("th-TH"), "เลข"], ["อัปเดตล่าสุด", fmtTime(r.last_update), ""]]
+      .map(([t, v, u]) => `<div class="tile"><span>${t}</span><b>${esc(v)}</b><em>${u}</em></div>`).join("");
+  } catch { $("tiles").innerHTML = ""; }
+}
+
+/* ---------- ค้นหา ---------- */
+const FIELDS = [["ca", "CA"], ["pea_meter", "PEA มิเตอร์"], ["peano", "PEANO"], ["phase_system", "ระบบเฟส"], ["install_phase", "เฟสที่ติดตั้ง"],
+  ["mobile_no", "เบอร์มือถือ"], ["village_building", "หมู่บ้าน/อาคาร"], ["updated_at", "อัปเดตเมื่อ"]];
+const addr = x => [x.address, x.address_no && "เลขที่ " + x.address_no, x.room_no && "ห้อง " + x.room_no, x.floor_no && "ชั้น " + x.floor_no, x.moo, x.tumbol, x.amphoe, x.changwat].filter(Boolean).join(" ");
+function card(x) {
+  const name = [x.prefix, x.customer_name, x.customer_surname].filter(Boolean).join(" ") || "-";
+  const map = x.latitude && x.longitude ? `<a class="btn sm" href="https://www.google.com/maps?q=${x.latitude},${x.longitude}" target="_blank" rel="noopener">เปิดแผนที่ ↗</a>` : "";
+  return `<article class="rc"><h3>${esc(name)}</h3><div class="kv">
+    ${FIELDS.map(([k, t]) => `<div><span>${t}</span><b>${esc(k === "updated_at" ? fmtTime(x[k]) : x[k] || "-")}</b></div>`).join("")}
+    <div style="grid-column:1/-1"><span>ที่อยู่</span><b>${esc(addr(x) || "-")}</b></div>
+    <div style="grid-column:1/-1"><span>พิกัด</span><b>${x.latitude ? esc(x.latitude.toFixed(6) + ", " + x.longitude.toFixed(6)) : "-"}</b> ${map}</div>
+  </div></article>`;
+}
+$("sForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("sq").value.replace(/\s/g, "").replace(/^\*+/, "");
+  if (q.length < 4) { $("res").innerHTML = '<div class="msg err">พิมพ์อย่างน้อย 4 ตัว</div>'; return; }
+  $("sBtn").disabled = true; $("res").innerHTML = '<div class="msg">กำลังค้นหา…</div>';
+  try {
+    const r = await Kit.call("fcpr_ca_search", { p_q: q });
+    if (!r.ok) throw new Error(r.error);
+    $("res").innerHTML = r.rows.length
+      ? `<div class="msg" style="padding:0">พบ ${r.rows.length} รายการ</div>` + r.rows.map(card).join("")
+      : `<div class="msg">ไม่พบข้อมูลของ “${esc(q)}”</div>`;
+  } catch { $("res").innerHTML = '<div class="msg err">ค้นหาไม่สำเร็จ ลองใหม่อีกครั้ง</div>'; }
+  $("sBtn").disabled = false;
+});
+
+/* ---------- อัปเดตจาก Excel ---------- */
+const loadXlsx = () => window.XLSX ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = "vendor/xlsx.full.min.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+});
+$("file").addEventListener("change", async e => {
+  rows = []; $("upBtn").disabled = true; $("log").textContent = ""; $("prog").hidden = true;
+  const f = e.target.files[0]; if (!f) return; fileName = f.name;
+  log("กำลังอ่านไฟล์ " + f.name + " …");
+  try {
+    await loadXlsx();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+    const ws = wb.Sheets[SHEET] || wb.Sheets[wb.SheetNames.find(n => n !== "Search_Condition")];
+    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+    const head = (aoa[0] || []).map(h => String(h).trim()), idx = {};
+    for (const [h, col] of Object.entries(MAP)) {
+      const i = head.indexOf(h);
+      if (i < 0) { log(`ไม่พบคอลัมน์ “${h}”`, "err"); if (h === "CA") return; } else idx[col] = i;
+    }
+    let skip = 0;
+    for (const r of aoa.slice(1)) {
+      const o = {};
+      for (const [col, i] of Object.entries(idx)) {
+        const v = r[i];
+        o[col] = col === "latitude" || col === "longitude" ? (v === "" || v == null ? null : Number(v)) : (v == null ? "" : String(v).trim());
+      }
+      if (o.ca) rows.push(o); else skip++;
+    }
+    log(`พบข้อมูล ${rows.length.toLocaleString("th-TH")} แถว (CA ${new Set(rows.map(r => r.ca)).size.toLocaleString("th-TH")} เลข)` + (skip ? ` · ข้ามแถวที่ไม่มีเลข CA ${skip} แถว` : ""), "ok");
+    $("upBtn").disabled = !rows.length;
+  } catch { log("อ่านไฟล์ไม่ได้ ตรวจสอบว่าเป็นไฟล์ Excel จากระบบ GIS", "err"); }
+});
+$("upBtn").addEventListener("click", async () => {
+  $("upBtn").disabled = true; $("file").disabled = true;
+  const p = $("prog"); p.hidden = false; p.value = 0;
+  let ins = 0, upd = 0;
+  try {
+    for (let i = 0; i < rows.length; i += BATCH) {
+      const r = await Kit.call("fcpr_ca_upsert", { p_rows: rows.slice(i, i + BATCH) });
+      if (!r.ok) throw new Error(r.error);
+      ins += r.inserted; upd += r.updated; p.value = Math.round(Math.min(i + BATCH, rows.length) / rows.length * 100);
+    }
+    log(`เสร็จสิ้น: เพิ่มใหม่ ${ins.toLocaleString("th-TH")} · อัปเดต ${upd.toLocaleString("th-TH")} แถว`, "ok");
+    Kit.call("fcpr_ca_log_update", { p_detail: `${fileName} · เพิ่ม ${ins} · อัปเดต ${upd}` }).catch(() => {});
+    stats();
+  } catch { log(`อัปเดตไม่สำเร็จ (ทำไปแล้ว: เพิ่ม ${ins} · อัปเดต ${upd}) ลองกดอัปเดตอีกครั้ง`, "err"); }
+  $("upBtn").disabled = false; $("file").disabled = false;
+});
+
+(async () => { await Kit.ready("data.html", "ข้อมูลผู้ใช้ไฟ (CA)", "ค้นหาและอัปเดตข้อมูลผู้ใช้ไฟ กฟส.จอมพระ จากเลข CA หรือ PEA มิเตอร์"); stats(); $("sq").focus(); })();
+}
+</script>
+</body>
+</html>
