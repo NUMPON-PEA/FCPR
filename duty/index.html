@@ -861,7 +861,7 @@ function fShow(q,locs,at){
       <div class="grid2">
         <a class="btn primary" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ll)}" target="_blank" rel="noopener">🧭 นำทาง</a>
         <a class="btn" href="https://www.google.com/maps?q=${encodeURIComponent(ll)}" target="_blank" rel="noopener">🗺️ Google Maps</a>
-        <button type="button" data-copy="${esc(ll)}">📋 คัดลอกพิกัด</button>
+        <button type="button" data-copy="${esc((l.title||q)+'\n'+(l.address?l.address+'\n':'')+'พิกัด: '+l.lat.toFixed(6)+','+l.lng.toFixed(6)+'\nhttps://www.google.com/maps?q='+l.lat.toFixed(6)+','+l.lng.toFixed(6))}">📋 คัดลอกข้อมูล</button>
         <a class="btn line" href="https://line.me/R/msg/text/?${encodeURIComponent((l.title||q)+'\n'+(l.address||'')+'\nhttps://www.google.com/maps?q='+ll)}" target="_blank" rel="noopener">💬 ส่ง LINE</a>
       </div></div>`}).join('');
 }
@@ -899,7 +899,7 @@ async function findGo(force){
 $('#fOut').onclick=async e=>{
   const rf=e.target.closest('[data-refind]');if(rf){$('#fQ').value=rf.dataset.refind;findGo(true);return}
   const b=e.target.closest('[data-copy]');if(!b)return;
-  try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกพิกัดแล้ว')}catch{toast(b.dataset.copy)}};
+  try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกข้อมูลแล้ว')}catch{const t=document.createElement('textarea');t.value=b.dataset.copy;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('คัดลอกข้อมูลแล้ว')}catch{toast('คัดลอกไม่ได้')}t.remove()}};
 
 /* ---------- แจ้งกระแสไฟฟ้าขัดข้อง (ส่งผ่าน LINE ของผู้แจ้ง) ---------- */
 let rLoc=null;
@@ -963,7 +963,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.50';
+const APP_VERSION='1.51';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
