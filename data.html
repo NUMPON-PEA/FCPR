@@ -19,6 +19,7 @@
   .up{display:grid;gap:12px;padding:16px 20px}
   .up input[type=file]{padding:8px}
   .up progress{width:100%;height:12px}
+  .mapx{display:block;width:100%;height:220px;border:0;border-radius:12px;margin-top:12px;background:var(--soft)}
   .log{font-size:14px;white-space:pre-wrap}.log .ok{color:#1b7f3b}.log .err{color:var(--red)}
 </style>
 </head>
@@ -71,17 +72,20 @@ async function stats() {
 }
 
 /* ---------- ค้นหา ---------- */
-const FIELDS = [["ca", "CA"], ["install", "INSTALL"], ["pea_meter", "PEA มิเตอร์"], ["peano", "PEANO"], ["phase_system", "ระบบเฟส"], ["install_phase", "เฟสที่ติดตั้ง"],
-  ["mobile_no", "เบอร์มือถือ"], ["village_building", "หมู่บ้าน/อาคาร"], ["updated_at", "อัปเดตเมื่อ"]];
-const addr = x => [x.address, x.address_no && "เลขที่ " + x.address_no, x.room_no && "ห้อง " + x.room_no, x.floor_no && "ชั้น " + x.floor_no, x.moo, x.tumbol, x.amphoe, x.changwat].filter(Boolean).join(" ");
+const FIELDS = [["ca", "CA"], ["install", "INSTALL"], ["pea_meter", "PEA มิเตอร์"], ["phase_system", "ระบบเฟส"], ["install_phase", "เฟสที่ติดตั้ง"],
+  ["address_no", "บ้านเลขที่"], ["mobile_no", "เบอร์มือถือ"], ["updated_at", "อัปเดตเมื่อ"]];
+/* ที่อยู่: ม.2 บ.สินไชยน้อย ต.จอมพระ อ.จอมพระ จ.สุรินทร์ */
+const addr = x => [x.address, x.room_no && "ห้อง " + x.room_no, x.floor_no && "ชั้น " + x.floor_no, x.moo, x.village_building, x.tumbol, x.amphoe, x.changwat].map(v => String(v || "").trim()).filter(Boolean).join(" ");
 function card(x) {
   const name = [x.prefix, x.customer_name, x.customer_surname].filter(Boolean).join(" ") || "-";
-  const map = x.latitude && x.longitude ? `<a class="btn sm" href="https://www.google.com/maps?q=${x.latitude},${x.longitude}" target="_blank" rel="noopener">เปิดแผนที่ ↗</a>` : "";
+  const ll = x.latitude && x.longitude ? `${Number(x.latitude)},${Number(x.longitude)}` : "";
+  const map = ll ? `<a class="btn sm" href="https://www.google.com/maps?q=${ll}" target="_blank" rel="noopener">เปิดแผนที่ ↗</a>` : "";
+  const mini = ll ? `<iframe class="mapx" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="แผนที่ตำแหน่งมิเตอร์" src="https://maps.google.com/maps?q=${ll}&z=16&output=embed"></iframe>` : "";
   return `<article class="rc"><h3>${esc(name)}</h3><div class="kv">
     ${FIELDS.map(([k, t]) => `<div><span>${t}</span><b>${esc(k === "updated_at" ? fmtTime(x[k]) : x[k] || "-")}</b></div>`).join("")}
     <div style="grid-column:1/-1"><span>ที่อยู่</span><b>${esc(addr(x) || "-")}</b></div>
     <div style="grid-column:1/-1"><span>พิกัด</span><b>${x.latitude ? esc(x.latitude.toFixed(6) + ", " + x.longitude.toFixed(6)) : "-"}</b> ${map}</div>
-  </div></article>`;
+  </div>${mini}</article>`;
 }
 $("sForm").addEventListener("submit", async e => {
   e.preventDefault();
