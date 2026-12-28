@@ -27,9 +27,9 @@
   <div class="tiles" id="tiles"></div>
 
   <section class="panel">
-    <div class="ph"><div><h2>ค้นหาข้อมูลผู้ใช้ไฟ</h2><p>พิมพ์เลข CA (12 หลัก) หรือหมายเลข PEA มิเตอร์ ไม่ต้องพิมพ์ * นำหน้า</p></div></div>
+    <div class="ph"><div><h2>ค้นหาข้อมูลผู้ใช้ไฟ</h2><p>พิมพ์เลข CA (12 หลัก), INSTALL (10 หลัก) หรือหมายเลข PEA มิเตอร์ ไม่ต้องพิมพ์ * นำหน้า</p></div></div>
     <form class="sbar" id="sForm">
-      <input id="sq" placeholder="เช่น 020014057164 หรือ 053199" autocomplete="off" inputmode="numeric" aria-label="เลข CA หรือ PEA มิเตอร์" required>
+      <input id="sq" placeholder="เช่น 020014057164 หรือ 053199" autocomplete="off" inputmode="numeric" aria-label="เลข CA, INSTALL หรือ PEA มิเตอร์" required>
       <button class="btn go" id="sBtn" type="submit">ค้นหา</button>
     </form>
     <div class="res" id="res"></div>
@@ -56,7 +56,7 @@ const MAP = { "CA": "ca", "ระบบเฟส": "phase_system", "PEA มิ�
   "PREFIX": "prefix", "CUSTOMERNAME": "customer_name", "CUSTOMERSIRNAME": "customer_surname", "ADDRESS": "address",
   "ADDRESSNO": "address_no", "ROOMNO": "room_no", "FLOORNO": "floor_no", "MOO": "moo", "TUMBOL": "tumbol",
   "AMPHOE": "amphoe", "CHANGWAT": "changwat", "PEANO": "peano", "VILLAGEBUILDING": "village_building",
-  "PEA.METER_DETAIL.MOBILE_NO": "mobile_no", "LATITUDE": "latitude", "LONGITUDE": "longitude" };
+  "PEA.METER_DETAIL.MOBILE_NO": "mobile_no", "LATITUDE": "latitude", "LONGITUDE": "longitude", "INSTALLATIONID": "install" };
 let rows = [], fileName = "";
 
 const log = (m, c) => { const d = document.createElement("div"); if (c) d.className = c; d.textContent = m; $("log").appendChild(d); };
@@ -71,7 +71,7 @@ async function stats() {
 }
 
 /* ---------- ค้นหา ---------- */
-const FIELDS = [["ca", "CA"], ["pea_meter", "PEA มิเตอร์"], ["peano", "PEANO"], ["phase_system", "ระบบเฟส"], ["install_phase", "เฟสที่ติดตั้ง"],
+const FIELDS = [["ca", "CA"], ["install", "INSTALL"], ["pea_meter", "PEA มิเตอร์"], ["peano", "PEANO"], ["phase_system", "ระบบเฟส"], ["install_phase", "เฟสที่ติดตั้ง"],
   ["mobile_no", "เบอร์มือถือ"], ["village_building", "หมู่บ้าน/อาคาร"], ["updated_at", "อัปเดตเมื่อ"]];
 const addr = x => [x.address, x.address_no && "เลขที่ " + x.address_no, x.room_no && "ห้อง " + x.room_no, x.floor_no && "ชั้น " + x.floor_no, x.moo, x.tumbol, x.amphoe, x.changwat].filter(Boolean).join(" ");
 function card(x) {
@@ -146,7 +146,7 @@ $("upBtn").addEventListener("click", async () => {
   $("upBtn").disabled = false; $("file").disabled = false;
 });
 
-(async () => { await Kit.ready("data.html", "ข้อมูลผู้ใช้ไฟ (CA)", "ค้นหาและอัปเดตข้อมูลผู้ใช้ไฟ กฟส.จอมพระ จากเลข CA หรือ PEA มิเตอร์"); stats(); $("sq").focus(); })();
+(async () => { await Kit.ready("data.html", "ข้อมูลผู้ใช้ไฟ (CA)", "ค้นหาและอัปเดตข้อมูลผู้ใช้ไฟ กฟส.จอมพระ จากเลข CA, INSTALL หรือ PEA มิเตอร์"); stats(); $("sq").focus(); })();
 }
 </script>
 </body>
