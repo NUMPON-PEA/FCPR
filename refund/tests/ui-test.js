@@ -130,12 +130,29 @@ const T={
     await p.waitForTimeout(400);
     const txt=async d=>{await p.click('#doc'+d); await p.waitForTimeout(400); return p.$eval('#pv',e=>e.textContent)};
     const t1=await txt(1), t2=await txt(2), t3=await txt(3);
-    if(!t1.includes('892423, 892500')) bad.push('แบบ 1 ไม่มีเลขที่ใบเสร็จครบ');
-    if(!t1.includes('500.00')) bad.push('แบบ 1 ไม่มียอดรวม 500.00');
-    if(!t2.includes('892423, 892500')) bad.push('แบบ 2 ไม่มีเลขที่ใบเสร็จครบ');
+    // แบบที่ 1: ใบละ 1 ชุด "มีประวัติเงินประกัน… ตามใบเสร็จเลขที่ … / ลงวันที่ … จำนวนเงิน … บาท"
+    const n1=(t1.match(/มีประวัติเงินประกันตามระบบทะเบียนเงินประกัน/g)||[]).length;
+    if(n1!==2) bad.push('แบบ 1 ชุดเงินประกัน '+n1+' ชุด (ควร 2)');
+    for(const x of ['892423','892500','300.00','200.00','4 พฤศจิกายน 2554','5 มกราคม 2555']) if(!t1.includes(x)) bad.push('แบบ 1 ไม่มี '+x);
+    if(t1.includes('892423, 892500')) bad.push('แบบ 1 ยังรวมเลขที่ไว้บรรทัดเดียว');
+    // แบบที่ 2: ใบละ 1 บรรทัด "ตามใบเสร็จรับเงิน เลขที่ … ลงวันที่ … เดือน … ปี …", จำนวนเงิน = ยอดรวม
+    const n2=(t2.match(/ตามใบเสร็จรับเงิน เลขที่/g)||[]).length;
+    if(n2!==2) bad.push('แบบ 2 บรรทัดใบเสร็จ '+n2+' บรรทัด (ควร 2)');
+    for(const x of ['892423','892500','พฤศจิกายน','มกราคม','2554','2555']) if(!t2.includes(x)) bad.push('แบบ 2 ไม่มี '+x);
     if(!t2.includes('500.00')) bad.push('แบบ 2 ไม่มียอดรวม');
     if(!t3.includes('500.00')) bad.push('แบบ 3 ไม่มียอดรวม');
     if(await p.$eval('#g_depRcpt2',e=>e.value).catch(()=>'')!=='892500') bad.push('ช่องใบเสร็จที่ 2 ในแบบที่ 2 ไม่ตรงกัน');
+    // 4 ใบ: ทุกแบบยังอยู่ในหน้าเดียว ไม่ตัดบรรทัด
+    await p.click('#doc1'); await p.waitForTimeout(200);
+    for(const n of [3,4]){ await p.click('#sections [data-depadd]'); await p.waitForTimeout(300); await set('#f_depRcpt'+n,'89'+n+'000'); await set('#f_depDate'+n,n+'/2/2556'); await set('#f_depAmt'+n,'100'); }
+    for(const d of [1,2]){ await p.click('#doc'+d); await p.waitForTimeout(400);
+      const r=await p.evaluate(()=>{const pg=document.querySelector('#pv .pg'), R=pg.getBoundingClientRect(); let bottom=0; [...pg.children].forEach(c=>{if(!c.classList.contains('ft')) bottom=Math.max(bottom,c.getBoundingClientRect().bottom)});
+        const ft=pg.querySelector('.ft'), lim=ft?ft.getBoundingClientRect().top:R.bottom; return {fits:bottom<=lim+1, text:pg.textContent}});
+      if(!r.fits) bad.push('แบบ '+d+' 4 ใบแล้วล้นหน้า'); if(!r.text.includes('894000')) bad.push('แบบ '+d+' ไม่มีใบที่ 4'); }
+    if(!(await txt(2)).includes('700.00')) bad.push('แบบ 2 ยอดรวม 4 ใบไม่ใช่ 700.00');
+    await p.click('#doc1'); await p.waitForTimeout(200);
+    await p.$eval('#sections [data-depdel="4"]',e=>e.click()); await p.waitForTimeout(300);
+    await p.$eval('#sections [data-depdel="3"]',e=>e.click()); await p.waitForTimeout(300);
     // ลบใบที่ 2
     await p.click('#doc1'); await p.waitForTimeout(300);
     await p.$eval('#sections [data-depdel="2"]',e=>e.click()); await p.waitForTimeout(400);

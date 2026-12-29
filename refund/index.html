@@ -585,7 +585,7 @@ function T(v){return {tab:arguments[0],v:arguments[1]}}
 function dParts(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(fixIsoYear(iso||"")); return m?[String(+m[3]),MONTHS[+m[2]-1],String(+m[1]+543)]:["","",""] }
 function form1(s){
   FORM_RIGHT=10106;
-  var d=dParts(s.date), ty=s.types||[], paid=s.mStat||"ชำระแล้ว", D=depPrint(s);
+  var d=dParts(s.date), ty=s.types||[], paid=s.mStat||"ชำระแล้ว", DL=depList(s);
   var cell=function(i,t){return '<td style="width:'+(i%2?4506:5600)/20+'pt">'+P({after:100,one:1,right:(i%2?4506:5600)-216},['<span class="cbw">'+CB(ty[i])+'</span>  '+t])+'</td>'};
   return '<div class="pg" style="padding:45pt 35pt 35pt 55pt;font-size:14pt">'+
    P({jc:"center",sz:16,b:1},["คำร้องขอถอนคืนค่าประกัน"])+
@@ -602,8 +602,8 @@ function form1(s){
    P({first:720},["2. มีหน่วยการใช้ไฟฟ้าค้างตามมิเตอร์",T(5144,s.mUnits),"หน่วย คิดเป็นเงิน",T(8417,money(s.mAmt)),"บาท "+fx(MSTAT_PRINT[paid]||paid)])+
    P({},["แล้ว ตามใบเสร็จเลขที่",T(4886,s.mRcpt),"ลงวันที่",T(8106,s.mDate==="-"?"-":thaiDate(s.mDate))])+
    P({first:720},["3. ตรวจสอบแล้ว(นาย,นาง,นางสาว)",T(8282,s.name),"ผู้ใช้ไฟหมายเลขดังกล่าว"])+
-   P({},["มีประวัติเงินประกันตามระบบทะเบียนเงินประกันจากการคืนเงิน , สมุดทะเบียนคุม , ตามใบเสร็จเลขที่",T(10026,D.r)])+
-   P({after:500},["ลงวันที่",T(2640,D.date),"จำนวนเงิน",T(5965,D.amt),"บาท"])+
+   DL.map(function(x,i){ return P({},["มีประวัติเงินประกันตามระบบทะเบียนเงินประกันจากการคืนเงิน , สมุดทะเบียนคุม , ตามใบเสร็จเลขที่",T(10026,x.r)])+
+     P({after:i===DL.length-1?500:0},["ลงวันที่",T(2640,thaiDate(x.d)),"จำนวนเงิน",T(5965,money(x.a)),"บาท"]) }).join("")+ /* ใบเสร็จเงินประกันใบละชุด */
    P({ind:6100},[T(9806,"")])+
    P({ind:5800},["(",T(10026,""),")"])+
    P({ind:7000,after:200},["หผ.บร. ",T(9506,"")])+
@@ -619,7 +619,7 @@ function form1(s){
 }
 function form2(s){
   FORM_RIGHT=9156;
-  var D=depPrint(s), d=D.parts, L={line:420}, sel=s.agIdType||IDTYPES[0], x=function(o){return Object.assign({line:420},o)};
+  var D=depPrint(s), L={line:420}, sel=s.agIdType||IDTYPES[0], x=function(o){return Object.assign({line:420},o)};
   return '<div class="pg" style="padding:42.5pt 62.5pt 45pt 75pt;font-size:14pt">'+
    P({jc:"center",after:560,sz:18,b:1},["หนังสือรับรองใบเสร็จรับเงินประกันการใช้ไฟฟ้าสูญหาย"])+
    P(x({first:1600}),["ข้าพเจ้า นาย/นาง/นางสาว(ผู้รับมอบอำนาจ)",T(9076,s.agName)])+
@@ -628,7 +628,7 @@ function form2(s){
    P(L,[IDT("ข้าราชการ",sel)+"/"+IDT("พนักงานองค์กรของรัฐ",sel)+"/"+IDT("ใบต่างด้าว",sel)+"/"+IDT("หนังสือเดินทาง",sel)+" เลขที่ ",T(9076,s.agId)])+
    P(L,["วันที่ออกบัตร ",T(2852,thaiDate(s.agIssue))," วันที่บัตรหมดอายุ ",T(6153,thaiDate(s.agExp))," โทรศัพท์ ",T(9076,s.agTel)])+
    P(L,["ผู้วางเงินประกันการใช้ไฟฟ้าของบ้านเลขที่",T(9076,s.houseAddr)])+
-   P(L,["ตามใบเสร็จรับเงิน เลขที่ ",T(4692,D.r)," ลงวันที่ ",T(6101,d[0])," เดือน ",T(8150,d[1])," ปี ",T(9076,d[2])])+
+   depList(s).map(function(x){ var q=dParts(x.d); return P(L,["ตามใบเสร็จรับเงิน เลขที่ ",T(4692,x.r)," ลงวันที่ ",T(6101,q[0])," เดือน ",T(8150,q[1])," ปี ",T(9076,q[2])]) }).join("")+ /* ใบละบรรทัด; จำนวนเงินบรรทัดถัดไป = ยอดรวม */
    P(L,["จำนวนเงิน ",T(2308,D.amt)," บาท ในนาม ",T(5920,s.name)," ได้ทำใบเสร็จรับเงินประกันฯ สูญหาย"])+
    P(x({first:720}),["ขอรับรองว่าเป็นความจริงทุกประการ หากมีความเสียหายใดๆ เกิดขึ้นภายหลัง ข้าพเจ้ายินยอมรับผิดชอบ โดยไม่มีข้อโต้แย้งแต่ประการใด"])+
    P(x({first:720,after:600}),["ทั้งนี้ เพื่อเป็นหลักฐานข้าพเจ้าได้ลงลายมือชื่อไว้เป็นสำคัญ"])+
@@ -739,7 +739,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-29.1", APP_VER_LABEL="29 ธ.ค. 2569";
+var APP_VER="2569-12-29.2", APP_VER_LABEL="29 ธ.ค. 2569 (2)";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
