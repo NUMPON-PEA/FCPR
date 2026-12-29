@@ -124,6 +124,7 @@ button:hover{filter:brightness(.96)}
 button:disabled{opacity:.5;cursor:default}
 /* พรีวิว */
 .sheet{background:var(--sheet);padding:14px;border-radius:var(--r);overflow:hidden}
+.srch{display:flex;gap:8px}.srch input{flex:1;min-width:0}.srch button{flex:none;white-space:nowrap}
 .depbar{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:8px;margin-top:2px;font-size:13.5px;color:var(--muted)}
 .pv{position:relative;width:100%;aspect-ratio:595.3/841.9;overflow:hidden;background:#fff;box-shadow:0 2px 12px rgba(30,10,60,.25)}#cv{display:none}.pv>.pg{position:absolute;left:0;top:0;transform-origin:0 0}
 #pgHost{position:fixed;left:-20000px;top:0;pointer-events:none}
@@ -208,6 +209,7 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 <div class="wrap">
   <div class="formcol" id="formcol">
     <div class="notice" id="sampleNote"><span>ตอนนี้เป็นข้อมูลตัวอย่าง กดล้างฟอร์มเพื่อเริ่มกรอกข้อมูลจริง</span><button type="button" id="clearBtn">ล้างฟอร์ม</button></div>
+    <fieldset id="custBox"><legend>ข้อมูลผู้ใช้ไฟ</legend><div class="grid" id="sections0"></div><p class="hint" id="custResult" aria-live="polite"></p></fieldset>
     <fieldset id="importBox"><legend>นำเข้าข้อมูล</legend>
       <div class="photorow"><button type="button" class="primary" id="photoBtn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg> ถ่ายรูป / เลือกรูป</button><input type="file" id="photoFile" accept="image/*" hidden>
         <span class="hint">บัตรประชาชน หรือทะเบียนบ้าน · ลากรูปมาวาง หรือกด Ctrl+V ได้ · อ่านในเครื่องนี้ ไม่ส่งรูปออก ไม่เก็บรูป</span></div>
@@ -276,6 +278,9 @@ input:disabled,select:disabled{opacity:.55;cursor:not-allowed}
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
+<div class="cropdlg" id="msgDlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="msgTitle" aria-describedby="msgText"><div class="croppanel" style="max-width:min(92vw,440px)">
+  <h3 id="msgTitle" style="margin:0"></h3><p id="msgText" style="margin:0;line-height:1.6"></p>
+  <div class="bar" style="justify-content:flex-end"><button type="button" class="primary" id="msgOk">ตกลง</button></div></div></div>
 <div id="updBar" role="status" hidden><span>มีเวอร์ชันใหม่ของหน้าเว็บ <b id="updLabel"></b></span><button type="button" id="updBtn">อัปเดตเลย</button></div>
 
 <script>
@@ -284,13 +289,15 @@ var MONTHS=["มกราคม","กุมภาพันธ์","มีนา�
 var TYPES=["เลิกใช้ไฟฟ้าและถอนคืนค่าประกันการใช้ไฟ","เลิกใช้ไฟฟ้า ไม่มี/ไม่ถอนคืนค่าประกันการใช้ไฟ","โอนเปลี่ยนชื่อผู้ใช้ไฟและขอถอนคืนค่าประกันการใช้ไฟ","ไม่มีค่าไฟค้างชำระในระบบ","ถอนคืนค่าประกันการใช้ไฟ","โอนเปลี่ยนชื่อผู้ใช้ไฟ ไม่มี/ไม่ถอน ค่าประกันการใช้ไฟ"];
 
 /* ช่องข้อมูล: key, ป้ายกำกับ, ชนิด, ตำแหน่งบนแบบฟอร์ม (EMU จากไฟล์ PPTX) */
-var SECTIONS=[
+var SECTIONS0=[
  {t:"ข้อมูลผู้ใช้ไฟ",f:[
-  {k:"date",l:"วันที่ยื่นคำร้อง",ty:"date",req:1,full:1,d:{x:3184725,y:1204750,w:1423800,al:"c",sz:12}},
-  {k:"cust",l:"หมายเลขผู้ใช้ไฟ",ty:"text",d:[{x:2705100,y:2845550,w:1191000,al:"c"},{x:2740825,y:4273913,w:1191000,al:"c"},{x:6000000,y:0,skip:1}]},
-  {k:"name",l:"ชื่อผู้ใช้ไฟ (นาย/นาง/นางสาว)",ty:"text",d:{x:3013650,y:5200588,w:2394000,al:"l"}},
+  {k:"cust",l:"หมายเลขผู้ใช้ไฟ",ty:"cust",full:1,d:[{x:2705100,y:2845550,w:1191000,al:"c"},{x:2740825,y:4273913,w:1191000,al:"c"},{x:6000000,y:0,skip:1}]},
+  {k:"name",l:"ชื่อผู้ใช้ไฟ (นาย/นาง/นางสาว)",ty:"text",full:1,d:{x:3013650,y:5200588,w:2394000,al:"l"}},
+  {k:"date",l:"วันที่ยื่นคำร้อง",ty:"date",req:1,d:{x:3184725,y:1204750,w:1423800,al:"c",sz:12}},
   {k:"sameName",l:"ผู้ร้องขอ (\"ข้าพเจ้า\") เป็นคนเดียวกับผู้ใช้ไฟ ใช้ชื่อชุดเดียวกัน",ty:"same",full:1}
- ]},
+ ]}
+];
+var SECTIONS=[
  {t:"ใบสั่งงาน",f:[
   {k:"wo",l:"ใบสั่งงานเลขที่",ty:"text",d:{x:5929250,y:2845550,w:1191000,al:"c"}},
   {k:"woDate",l:"ลงวันที่ใบสั่งงาน",ty:"date",d:{x:1081725,y:3168650,w:1324500,al:"l"}},
@@ -332,13 +339,10 @@ var MSTAT_PRINT={"ชำระแล้ว":"ได้ชำระเรีย�
 var IDTYPES=["บัตรประจำตัวประชาชน","ข้าราชการ","พนักงานองค์กรของรัฐ","ใบต่างด้าว","หนังสือเดินทาง"];
 var SECTIONS2=[
  {t:"ข้อมูลที่ใช้ร่วมกับแบบที่ 1 (แก้ที่ไหนก็ได้ ค่าเดียวกัน)",f:[
-  {k:"cust",l:"หมายเลขผู้ใช้ไฟ (ใช้ค้นหาและบันทึกข้อมูล)",ty:"text",full:1},
-  {k:"name",l:"ในนาม (ชื่อผู้ใช้ไฟ)",ty:"text",full:1},
   {k:"depRcpt",l:"ใบเสร็จรับเงินประกัน เลขที่",ty:"text",full:1},
   {k:"depDate",l:"ลงวันที่ใบเสร็จ",ty:"date"},
   {k:"depAmt",l:"จำนวนเงิน (บาท)",ty:"money"},
   {k:"deps",ty:"deps",l:"ใบเสร็จเงินประกันเพิ่มเติม"},
-  {k:"date",l:"วันที่ลงนาม (ตามวันที่ยื่นคำร้อง)",ty:"date"},
   {k:"emp",l:"ผู้รับเรื่อง (พชง.)",ty:"emp"}
  ]},
  {t:"ผู้ให้คำรับรอง (ผู้รับมอบอำนาจ)",f:[
@@ -358,9 +362,7 @@ var SECTIONS2=[
 ];
 var SECTIONS3=[
  {t:"ข้อมูลที่ใช้ร่วมกับแบบอื่น",f:[
-  {k:"cust",l:"หมายเลขผู้ใช้ไฟ",ty:"text",full:1},
   {k:"depAmt",l:"จำนวนเงินประกัน (บาท)",ty:"money"},
-  {k:"date",l:"วันที่",ty:"date"},
   {k:"wrAt",l:"เขียนที่",ty:"text",full:1}
  ]},
  {t:"ผู้ร้องขอ (ข้อมูลชุดเดียวกับผู้รับมอบอำนาจในแบบที่ 2)",f:[
@@ -421,7 +423,7 @@ document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.
 /* ---------- สร้างฟอร์ม ---------- */
 function opt(arr,v,blank){return (blank?'<option value=""></option>':'')+arr.map(function(a){return '<option'+(a===v?' selected':'')+'>'+esc(a)+'</option>'}).join('')}
 function fieldHTML(f,pre){
-  var id=(pre||"f_")+f.k, v=state[f.k]==null?"":state[f.k], lab=esc(f.l)+(f.req?' <b>*</b>':'');
+  var id=(pre||"f_")+f.k, v=state[f.k]==null?"":state[f.k], lab='<span>'+esc(f.l)+(f.req?' <b>*</b>':'')+'</span>';
   var cls=f.full?' class="full"':'', c;
   if(f.ty==="acctsame"){
     var on2=!!state.acctSame;
@@ -448,6 +450,7 @@ function fieldHTML(f,pre){
   else if(f.ty==="idtype") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(IDTYPES,v||IDTYPES[0],false)+'</select>';
   else if(f.ty==="mstat") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(MSTAT,v||MSTAT[0],false)+'</select>';
   else if(f.ty==="stat") c='<select id="'+id+'" data-k="'+f.k+'">'+opt(STAT,v,true)+'</select>';
+  else if(f.ty==="cust") c='<span class="srch"><input id="'+id+'" data-k="'+f.k+'" value="'+esc(v)+'" inputmode="numeric" autocomplete="off" placeholder="12 หลัก แล้วกดค้นหา"><button type="button" class="primary" id="custSearch">ค้นหา</button></span>';
   else if(f.ty==="bank") c='<input id="'+id+'" data-k="'+f.k+'" value="'+esc(v)+'" list="bankList" autocomplete="off" placeholder="คลิกเพื่อเลือกธนาคาร">';
   else if(f.ty==="date") c='<span class="thd"><input class="thdate" id="'+id+'" data-k="'+f.k+'" data-iso="'+esc(v)+'" inputmode="numeric" autocomplete="off" placeholder="วว/ดด/ปปปป (พ.ศ.)"><button type="button" class="thpick" tabindex="-1" aria-label="เลือกจากปฏิทิน" title="เลือกจากปฏิทิน">&#128197;</button><input type="date" class="thnative" tabindex="-1" aria-hidden="true"></span>';
   else if(f.ty==="mgr"||f.ty==="emp") c='<select id="'+id+'" data-k="'+f.k+'" data-people="'+f.ty+'">'+opt(people[f.ty].concat(v&&people[f.ty].indexOf(v)<0?[v]:[]),v,true)+'</select>';
@@ -526,6 +529,7 @@ function mirrorName(k){
 function build(){
   if(state.sameName===undefined) state.sameName=!(state.name&&state.agName&&state.name!==state.agName);
   $("types").innerHTML=TYPES.map(function(t,i){var on=state.types[i];return '<label class="chk'+(on?' on':'')+'"><input type="checkbox" data-t="'+i+'"'+(on?' checked':'')+'><span>'+esc(t)+'</span></label>'}).join('');
+  $("sections0").innerHTML=SECTIONS0[0].f.map(function(f){return fieldHTML(f,"f_")}).join('');
   $("sections2").innerHTML=SECTIONS2.map(function(s){return '<fieldset><legend>'+esc(s.t)+'</legend><div class="grid">'+s.f.map(function(f){return fieldHTML(f,"g_")}).join('')+'</div></fieldset>'}).join('');
   $("sections3").innerHTML=SECTIONS3.map(function(s){return '<fieldset><legend>'+esc(s.t)+'</legend><div class="grid">'+s.f.map(function(f){return fieldHTML(f,"h_")}).join('')+'</div></fieldset>'}).join('');
   $("sections").innerHTML=SECTIONS.map(function(s){return '<fieldset><legend>'+esc(s.t)+'</legend><div class="grid">'+s.f.map(function(f){return fieldHTML(f,"f_")}).join('')+'</div></fieldset>'}).join('');
@@ -739,7 +743,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-29.2", APP_VER_LABEL="29 ธ.ค. 2569 (2)";
+var APP_VER="2569-12-29.3", APP_VER_LABEL="29 ธ.ค. 2569 (3)";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
@@ -848,16 +852,38 @@ function caAddr(x){
   return [t(x.address_no),t(x.address),moo,t(x.village),pre(x.tumbol,"ต."),pre(x.amphoe,"อ."),pre(x.changwat,"จ.")].filter(function(v){return v&&v!=="-"}).join(" ");
 }
 function caShow(c,x){
-  if((state.cust||"").trim()!==c||recs[rid(c)]) return; var h=$("saveHint");
-  if(!x){ h.textContent="หมายเลข "+c+" ยังไม่เคยบันทึก · ไม่พบในฐานข้อมูลผู้ใช้ไฟ"; return }
+  if((state.cust||"").trim()!==c||recs[rid(c)]) return; var h=$("custResult");
+  if(!x){ h.textContent="ไม่พบหมายเลข "+c+" ในฐานข้อมูลผู้ใช้ไฟ กรอกชื่อและที่อยู่เอง"; return }
   var nm=x.name||"", ad=caAddr(x), filled=[];
   if(nm&&!state.name){ state.name=nm; setVal("name"); mirrorName("name"); filled.push("ชื่อ") }
   if(ad&&!state.houseAddr){ state.houseAddr=ad; setVal("houseAddr"); filled.push("สถานที่ใช้ไฟ") }
   if(filled.length){ persist(); redraw(); toast("ดึง"+filled.join("และ")+"จากฐานข้อมูลผู้ใช้ไฟแล้ว") }
   var diff=(nm&&state.name!==nm)||(ad&&state.houseAddr!==ad);
-  h.innerHTML='หมายเลข '+esc(c)+' ยังไม่เคยบันทึก · ฐานข้อมูลผู้ใช้ไฟ: <b>'+esc(nm||"-")+'</b> '+esc(ad)+(diff?' <button type="button" id="useCa">ใช้ข้อมูลนี้</button>':'');
+  h.innerHTML='ฐานข้อมูลผู้ใช้ไฟ: <b>'+esc(nm||"-")+'</b> '+esc(ad)+(diff?' <button type="button" id="useCa">ใช้ข้อมูลนี้</button>':'');
   if(diff) $("useCa").onclick=function(){ if(nm){state.name=nm; setVal("name"); mirrorName("name")} if(ad){state.houseAddr=ad; setVal("houseAddr")} persist(); redraw(); caShow(c,x); toast("ใช้ชื่อและสถานที่ใช้ไฟจากฐานข้อมูลแล้ว") };
 }
+var msgBack=null;
+function showMsg(title,text){ msgBack=document.activeElement; $("msgTitle").textContent=title; $("msgText").textContent=text; $("msgDlg").hidden=false; $("msgOk").focus() }
+function hideMsg(){ if($("msgDlg").hidden) return; $("msgDlg").hidden=true; if(msgBack&&msgBack.focus) msgBack.focus() }
+$("msgOk").onclick=hideMsg; $("msgDlg").addEventListener("click",function(e){ if(e.target===this) hideMsg() });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&!$("msgDlg").hidden){ e.preventDefault(); hideMsg() }
+  else if(e.key==="Enter"&&e.target&&e.target.id==="f_cust"){ e.preventDefault(); custSearch() } });
+/* ค้นหา: ข้อมูลที่บันทึกไว้ในแอปก่อน (เปิดข้อมูลนั้น) แล้วจึงฐานข้อมูลผู้ใช้ไฟ (เติมชื่อและสถานที่ใช้ไฟ) ไม่พบ → หน้าต่างแจ้ง */
+function custSearch(){
+  var c=String(state.cust||"").replace(/\D/g,""), b=$("custSearch");
+  if(c!==String(state.cust||"").trim()&&c.length===12){ state.cust=c; setVal("cust"); persist(); redraw() }
+  if(c.length!==12){ showMsg("หมายเลขผู้ใช้ไฟไม่ครบ","กรอกหมายเลขผู้ใช้ไฟให้ครบ 12 หลัก แล้วกดค้นหาอีกครั้ง"); return }
+  if(recs[rid(c)]){ openRec(rid(c)); return }
+  var notFound=function(){ showMsg("ไม่พบหมายเลข "+c,"ไม่มีในข้อมูลที่บันทึกไว้ และไม่มีในฐานข้อมูลผู้ใช้ไฟ กรอกชื่อและที่อยู่เอง") };
+  if(!window.fetch||window.claude||(window.google&&google.script)){ notFound(); return }
+  if(c in caCache){ caShow(c,caCache[c]); if(!caCache[c]) notFound(); return }
+  clearTimeout(caTimer); if(b){ b.disabled=true; b.textContent="กำลังค้นหา…" }
+  var done=function(){ var e=$("custSearch"); if(e){ e.disabled=false; e.textContent="ค้นหา" } };
+  sbFetch("rpc/duty_ca_find",{method:"POST",body:JSON.stringify({p_emp:null,p_q:c})}).then(function(d){
+    done(); var rows=(d&&d.ok&&d.rows)||[], x=rows.filter(function(r){return r.ca===c})[0]||null; caCache[c]=x; caShow(c,x); if(!x) notFound();
+  }).catch(function(){ done(); showMsg("ค้นหาไม่สำเร็จ","เชื่อมต่อฐานข้อมูลผู้ใช้ไฟไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่") });
+}
+document.addEventListener("click",function(e){ if(e.target&&e.target.id==="custSearch") custSearch() });
 function caLookup(c){
   clearTimeout(caTimer); if(!/^\d{12}$/.test(c)||!window.fetch||window.claude||(window.google&&google.script)) return;
   if(c in caCache){ caShow(c,caCache[c]); return }

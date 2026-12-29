@@ -113,7 +113,7 @@ const T={
     // ไม่พบ → ไม่เปลี่ยนอะไร, หมายเลขไม่ครบ 12 หลัก → ไม่ค้น
     const calls=p.caCalls; await fillCust(p,'02009999'); await p.waitForTimeout(900); if(p.caCalls!==calls) bad.push('ค้นทั้งที่หมายเลขไม่ครบ');
     await fillCust(p,'020011112222'); await p.waitForTimeout(900);
-    if(!(await p.textContent('#saveHint')).includes('ไม่พบ')) bad.push('ไม่บอกว่าไม่พบในฐานข้อมูล');
+    if(!(await p.textContent('#custResult')).includes('ไม่พบ')) bad.push('ไม่บอกว่าไม่พบในฐานข้อมูล');
     if(p.errors.length) bad.push('JS error: '+p.errors[0]);
     if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
   },
@@ -166,6 +166,35 @@ const T={
     const v=await p.evaluate(()=>['f_depRcpt','f_depRcpt2','f_depAmt2'].map(i=>(document.getElementById(i)||{}).value));
     if(v[0]!=='1100012345'||v[1]!=='1100067890'||v[2]!=='200.00') bad.push('นำเข้าจากหน้า CA '+JSON.stringify(v));
     if((await p.textContent('#cardResult')).includes('ใช้รายการแรก')) bad.push('ยังบอกว่าใช้รายการแรก');
+    if(p.errors.length) bad.push('JS error: '+p.errors[0]);
+    if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
+  },
+  async custTop(b){
+    // กล่อง "ข้อมูลผู้ใช้ไฟ" อยู่บนสุด (ทุกแบบ) มีปุ่มค้นหา ไม่พบ → หน้าต่างแจ้งเด้งขึ้น
+    const p=await open(b), bad=[]; await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
+    const first=await p.$eval('#formcol',e=>{const f=[...e.querySelectorAll('fieldset')].find(x=>x.offsetParent!==null); return f&&f.id});
+    if(first!=='custBox') bad.push('กล่องแรกคือ '+first);
+    for(const d of [1,2,3]){ await p.click('#doc'+d); await p.waitForTimeout(200);
+      if(!(await p.$eval('#custBox',e=>e.offsetParent!==null&&!!e.querySelector('#f_cust')&&!!e.querySelector('#custSearch')))) bad.push('แบบ '+d+' ไม่เห็นกล่องข้อมูลผู้ใช้ไฟ/ปุ่มค้นหา');
+      const dup=await p.$$eval('[data-k="cust"]',es=>es.filter(e=>e.offsetParent!==null).length); if(dup!==1) bad.push('แบบ '+d+' ช่องหมายเลขผู้ใช้ไฟ '+dup+' ช่อง'); }
+    await p.click('#doc1');
+    const dlg=()=>p.$eval('#msgDlg',e=>e.hidden?'':e.textContent).catch(()=>'');
+    // ไม่ครบ 12 หลัก
+    await p.fill('#f_cust','0200'); await p.dispatchEvent('#f_cust','input'); await p.click('#custSearch'); await p.waitForTimeout(400);
+    if(!(await dlg()).includes('12 หลัก')) bad.push('หมายเลขสั้นไม่แจ้ง');
+    await p.click('#msgOk'); await p.waitForTimeout(200); if(await dlg()) bad.push('กดตกลงแล้วไม่ปิด');
+    // ไม่พบทั้งในข้อมูลที่บันทึกและฐานข้อมูล
+    await p.fill('#f_cust','020055556666'); await p.dispatchEvent('#f_cust','input'); await p.click('#custSearch'); await p.waitForTimeout(900);
+    const t=await dlg(); if(!t.includes('ไม่พบ')||!t.includes('020055556666')) bad.push('ไม่พบแล้วไม่เด้งแจ้ง '+JSON.stringify(t.slice(0,60)));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200); if(await dlg()) bad.push('Esc ไม่ปิด');
+    // พบในฐานข้อมูลผู้ใช้ไฟ (กด Enter ในช่องก็ค้น)
+    await p.fill('#f_cust','020099990001'); await p.press('#f_cust','Enter'); await p.waitForTimeout(900);
+    if(await p.$eval('#f_name',e=>e.value)!=='นายทดสอบ ฐานข้อมูล') bad.push('พบในฐานข้อมูลแต่ชื่อไม่ขึ้น'); if(await dlg()) bad.push('พบแล้วยังเด้งแจ้ง');
+    // พบในข้อมูลที่บันทึก → เปิดข้อมูลนั้น
+    await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
+    await fillCust(p,'020011112222'); await p.fill('#f_name','นางบันทึก ไว้แล้ว'); await p.dispatchEvent('#f_name','input'); await p.click('#saveBtn'); await p.waitForTimeout(1200);
+    await p.fill('#f_cust','020011112222'); await p.dispatchEvent('#f_cust','input'); await p.click('#custSearch'); await p.waitForTimeout(600);
+    if(await p.$eval('#f_name',e=>e.value)!=='นางบันทึก ไว้แล้ว') bad.push('ไม่เปิดข้อมูลที่บันทึกไว้');
     if(p.errors.length) bad.push('JS error: '+p.errors[0]);
     if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
   },
