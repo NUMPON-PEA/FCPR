@@ -743,7 +743,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-29.5", APP_VER_LABEL="V1.33 · 29 ธ.ค. 2569";
+var APP_VER="2569-12-29.6", APP_VER_LABEL="V1.34 · 29 ธ.ค. 2569";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
@@ -1570,10 +1570,11 @@ $("bkFile").onchange=function(){
 /* ---------- ส่งออก ---------- */
 var dl=null;
 var DOCNAME={1:"คำร้องขอถอนคืนค่าประกัน",2:"หนังสือรับรองใบเสร็จสูญหาย",3:"ขอให้จ่ายเงินโดยโอนเข้าบัญชี"};
-function fname(ext,label){ /* หมายเลขผู้ใช้ไฟ_ชื่อผู้ใช้ไฟ[_แบบที่N].ext */
+var FILE_TITLE={1:"คำร้องขอถอนคืนค่าประกัน",2:"หนังสือรับรองใบเสร็จรับเงินประกันการใช้ไฟฟ้าสูญหาย",3:"ขอให้จ่ายเงินโดยโอนเข้าบัญชีเงินฝาก"};
+function fname(ext,label){ /* หมายเลขผู้ใช้ไฟ_ชื่อผู้ใช้ไฟ[_ชื่อแบบฟอร์ม].ext */
   var clean=function(x){return String(x||"").replace(/[\\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim()};
   var c=clean(state.cust).replace(/\s/g,""), n=clean(state.name).slice(0,60), base=[c,n].filter(Boolean).join("_")||"คำร้องขอถอนคืนค่าประกัน";
-  return base+(label?"":"_แบบที่"+curDoc)+"."+ext;
+  return base+(label?"":"_"+FILE_TITLE[curDoc])+"."+ext;
 }
 var STANDALONE=!(window.claude&&claude.use);
 function saveFile(name,data,action){

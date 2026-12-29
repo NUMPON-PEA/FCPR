@@ -203,9 +203,9 @@ const T={
     const p=await open(b,null,{acceptDownloads:true}), bad=[]; await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
     await fillCust(p,'020011112222'); await p.fill('#f_name','นายสมทศ  ดวงศรี/ทดสอบ'); await p.dispatchEvent('#f_name','input'); await p.waitForTimeout(300);
     const get=async sel=>{const [d]=await Promise.all([p.waitForEvent('download',{timeout:15000}),p.click(sel)]); return d.suggestedFilename()};
-    const want={'#bothBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ.pdf','#pdfBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ_แบบที่1.pdf','#pngBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ_แบบที่1.png'};
+    const want={'#bothBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ.pdf','#pdfBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ_คำร้องขอถอนคืนค่าประกัน.pdf','#pngBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ_คำร้องขอถอนคืนค่าประกัน.png'};
     for(const [sel,w] of Object.entries(want)){ const got=await get(sel); if(got!==w) bad.push(sel+' → '+got+' (ควร '+w+')'); await p.waitForTimeout(500) }
-    await p.click('#doc3'); await p.waitForTimeout(300); const g3=await get('#pdfBtn'); if(g3!=='020011112222_นายสมทศ ดวงศรี ทดสอบ_แบบที่3.pdf') bad.push('แบบ 3 → '+g3);
+    for(const [d,t] of [[2,'หนังสือรับรองใบเสร็จรับเงินประกันการใช้ไฟฟ้าสูญหาย'],[3,'ขอให้จ่ายเงินโดยโอนเข้าบัญชีเงินฝาก']]){ await p.click('#doc'+d); await p.waitForTimeout(300); const g=await get('#pdfBtn'); if(g!=='020011112222_นายสมทศ ดวงศรี ทดสอบ_'+t+'.pdf') bad.push('แบบ '+d+' → '+g); await p.waitForTimeout(400) }
     await p.click('#doc1'); await p.fill('#f_name',''); await p.dispatchEvent('#f_name','input'); await p.waitForTimeout(300);
     const g0=await get('#bothBtn'); if(g0!=='020011112222.pdf') bad.push('ไม่มีชื่อ → '+g0);
     if(p.errors.length) bad.push('JS error: '+p.errors[0]);
