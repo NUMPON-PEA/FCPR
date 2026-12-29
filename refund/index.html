@@ -743,7 +743,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-29.3", APP_VER_LABEL="29 ธ.ค. 2569 (3)";
+var APP_VER="2569-12-29.4", APP_VER_LABEL="V1.32 · 29 ธ.ค. 2569";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;

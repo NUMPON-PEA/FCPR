@@ -561,6 +561,7 @@ const T={
     const vj=JSON.parse(fs.readFileSync(path.join(__dirname,'..','version.json'),'utf8'));
     const p=await open(b); const shown=await p.textContent('#appVer');
     if(!shown.includes(vj.label)) throw new Error('เวอร์ชันบนหน้าไม่ตรง version.json: '+shown+' / '+vj.label);
+    if(!/^V\d+\.\d+ · \d{1,2} \S+ 25\d\d$/.test(vj.label)) throw new Error('รูปแบบเวอร์ชันควรเป็น "V1.32 · 29 ธ.ค. 2569": '+vj.label);
     if(!(await p.$eval('#updBar',e=>e.hidden))) throw new Error('ขึ้นแถบอัปเดตทั้งที่เป็นเวอร์ชันล่าสุด');
     await p.route('**/version.json*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({v:'9999-99-99.9',label:'ทดสอบ'})}));
     await p.evaluate(()=>window.dispatchEvent(new Event('focus'))); await p.waitForTimeout(800);
