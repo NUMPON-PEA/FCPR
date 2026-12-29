@@ -117,6 +117,41 @@ const T={
     if(p.errors.length) bad.push('JS error: '+p.errors[0]);
     if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
   },
+  async multiDeposit(b){
+    // เงินประกันมีใบเสร็จมากกว่า 1 ใบ: ปุ่มเพิ่มใบเสร็จ, แบบฟอร์มพิมพ์เลขที่ทุกใบ + ยอดรวม, ลบได้, นำเข้าจากหน้า CA ได้ทุกใบ
+    const p=await open(b), bad=[]; await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
+    await fillCust(p,'020011112222');
+    const set=async(sel,v)=>{await p.fill(sel,v); await p.dispatchEvent(sel,'input'); await p.press(sel,'Tab')};
+    await set('#f_depRcpt','892423'); await set('#f_depDate','4/11/2554'); await set('#f_depAmt','300');
+    const add=await p.$('#sections [data-depadd]'); if(!add) throw new Error('ไม่มีปุ่มเพิ่มใบเสร็จเงินประกัน');
+    await add.click(); await p.waitForTimeout(300);
+    if(!(await p.$('#f_depRcpt2'))) throw new Error('กดเพิ่มแล้วไม่มีช่องใบเสร็จที่ 2');
+    await set('#f_depRcpt2','892500'); await set('#f_depDate2','5/1/2555'); await set('#f_depAmt2','200');
+    await p.waitForTimeout(400);
+    const txt=async d=>{await p.click('#doc'+d); await p.waitForTimeout(400); return p.$eval('#pv',e=>e.textContent)};
+    const t1=await txt(1), t2=await txt(2), t3=await txt(3);
+    if(!t1.includes('892423, 892500')) bad.push('แบบ 1 ไม่มีเลขที่ใบเสร็จครบ');
+    if(!t1.includes('500.00')) bad.push('แบบ 1 ไม่มียอดรวม 500.00');
+    if(!t2.includes('892423, 892500')) bad.push('แบบ 2 ไม่มีเลขที่ใบเสร็จครบ');
+    if(!t2.includes('500.00')) bad.push('แบบ 2 ไม่มียอดรวม');
+    if(!t3.includes('500.00')) bad.push('แบบ 3 ไม่มียอดรวม');
+    if(await p.$eval('#g_depRcpt2',e=>e.value).catch(()=>'')!=='892500') bad.push('ช่องใบเสร็จที่ 2 ในแบบที่ 2 ไม่ตรงกัน');
+    // ลบใบที่ 2
+    await p.click('#doc1'); await p.waitForTimeout(300);
+    await p.$eval('#sections [data-depdel="2"]',e=>e.click()); await p.waitForTimeout(400);
+    const t1b=await p.$eval('#pv',e=>e.textContent);
+    if(await p.$('#f_depRcpt2')) bad.push('ลบแล้วช่องยังอยู่');
+    if(t1b.includes('892500')||!t1b.includes('300.00')) bad.push('ลบแล้วแบบฟอร์มไม่เปลี่ยน');
+    // นำเข้าจากหน้า CA 2 ใบ
+    await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
+    await p.fill('#cardText','หมายเลข CA : 020027391654\nรายละเอียดเงินประกัน\n1  1100012345  04/11/2554  300.00\n2  1100067890  05/01/2555  200.00');
+    await p.$eval('#cardGo',e=>e.click()); await p.waitForTimeout(400);
+    const v=await p.evaluate(()=>['f_depRcpt','f_depRcpt2','f_depAmt2'].map(i=>(document.getElementById(i)||{}).value));
+    if(v[0]!=='1100012345'||v[1]!=='1100067890'||v[2]!=='200.00') bad.push('นำเข้าจากหน้า CA '+JSON.stringify(v));
+    if((await p.textContent('#cardResult')).includes('ใช้รายการแรก')) bad.push('ยังบอกว่าใช้รายการแรก');
+    if(p.errors.length) bad.push('JS error: '+p.errors[0]);
+    if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
+  },
   async saveDelete(b){
     const p=await open(b); await fillCust(p,'020011112222'); await p.click('#saveBtn'); await p.waitForTimeout(1200);
     if(!p.store['records|020011112222']) throw new Error('ไม่ได้บันทึกขึ้น Supabase');

@@ -124,6 +124,7 @@ button:hover{filter:brightness(.96)}
 button:disabled{opacity:.5;cursor:default}
 /* พรีวิว */
 .sheet{background:var(--sheet);padding:14px;border-radius:var(--r);overflow:hidden}
+.depbar{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:8px;margin-top:2px;font-size:13.5px;color:var(--muted)}
 .pv{position:relative;width:100%;aspect-ratio:595.3/841.9;overflow:hidden;background:#fff;box-shadow:0 2px 12px rgba(30,10,60,.25)}#cv{display:none}.pv>.pg{position:absolute;left:0;top:0;transform-origin:0 0}
 #pgHost{position:fixed;left:-20000px;top:0;pointer-events:none}
 canvas{display:block;width:100%;height:auto;aspect-ratio:210/297;background:#fff;box-shadow:0 2px 12px rgba(30,10,60,.25)}
@@ -310,7 +311,8 @@ var SECTIONS=[
  {t:"3. เงินประกันการใช้ไฟ",f:[
   {k:"depRcpt",l:"ใบเสร็จเลขที่เงินประกัน",ty:"text",d:{x:5483850,y:5421800,w:1703400,al:"l"}},
   {k:"depDate",l:"ลงวันที่ใบเสร็จเงินประกัน",ty:"date",d:{x:1096900,y:5671263,w:1256900,al:"c"}},
-  {k:"depAmt",l:"จำนวนเงินประกัน (บาท)",ty:"money",d:{x:2799025,y:5671275,w:1324500,al:"c"}}
+  {k:"depAmt",l:"จำนวนเงินประกัน (บาท)",ty:"money",d:{x:2799025,y:5671275,w:1324500,al:"c"}},
+  {k:"deps",ty:"deps",l:"ใบเสร็จเงินประกันเพิ่มเติม"}
  ]},
  {t:"ผลตรวจสอบมิเตอร์",f:[
   {k:"amps",l:"ขนาดมิเตอร์ (แอมป์)",ty:"text",d:{x:5587050,y:8200000,w:1191000,al:"l",sz:12}},
@@ -335,6 +337,7 @@ var SECTIONS2=[
   {k:"depRcpt",l:"ใบเสร็จรับเงินประกัน เลขที่",ty:"text",full:1},
   {k:"depDate",l:"ลงวันที่ใบเสร็จ",ty:"date"},
   {k:"depAmt",l:"จำนวนเงิน (บาท)",ty:"money"},
+  {k:"deps",ty:"deps",l:"ใบเสร็จเงินประกันเพิ่มเติม"},
   {k:"date",l:"วันที่ลงนาม (ตามวันที่ยื่นคำร้อง)",ty:"date"},
   {k:"emp",l:"ผู้รับเรื่อง (พชง.)",ty:"emp"}
  ]},
@@ -393,6 +396,28 @@ var state=freshState(), sample=false;
 var $=function(id){return document.getElementById(id)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
+/* ---------- ใบเสร็จเงินประกันหลายใบ: depRcpt/depDate/depAmt = ใบที่ 1, depRcpt2…/depDate2…/depAmt2… = ใบที่ 2–4, depN = จำนวนใบ ---------- */
+var DEP_MAX=4, MON_S=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+function depList(s){ var a=[], nd=Math.min(DEP_MAX,s.depN||1);
+  for(var n=1;n<=nd;n++){ var x=n===1?"":n, r={r:String(s["depRcpt"+x]||"").trim(),d:s["depDate"+x]||"",a:String(s["depAmt"+x]||"").trim()}; if(n===1||r.r||r.d||r.a) a.push(r) }
+  return a }
+function depPrint(s){ // ข้อความที่พิมพ์บนแบบฟอร์ม: เลขที่ทุกใบคั่นด้วย ", " · วันที่ (ซ้ำกันพิมพ์ครั้งเดียว) · ยอดรวม
+  var L=depList(s);
+  if(L.length<=1) return {r:s.depRcpt||"",date:thaiDate(s.depDate),parts:dParts(s.depDate),amt:money(s.depAmt)};
+  var ds=L.map(function(x){return fixIsoYear(x.d)}).filter(function(d,i,a){return d&&a.indexOf(d)===i});
+  var sh=function(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||""); return m?(+m[3])+" "+MON_S[+m[2]-1]+" "+(+m[1]+543):iso};
+  var nums=L.map(function(x){return x.a.replace(/,/g,"")}).filter(Boolean), allNum=nums.every(function(v){return /^\d+(\.\d+)?$/.test(v)});
+  var amt=!nums.length?"":allNum?money(nums.reduce(function(t,v){return t+Number(v)},0).toFixed(2)):L.map(function(x){return x.a}).filter(Boolean).join(" + ");
+  return {r:L.map(function(x){return x.r}).filter(Boolean).join(", "),
+          date:ds.length===1?thaiDate(ds[0]):ds.map(sh).join(", "),
+          parts:ds.length===1?dParts(ds[0]):ds.length?[ds.map(sh).join(", "),"-","-"]:["","",""], amt:amt};
+}
+function depAdd(){ var n=Math.min(DEP_MAX,(state.depN||1)+1); state.depN=n; build(); persist(); redraw(); var e=$((curDoc===2?"g_":"f_")+"depRcpt"+n); if(e) e.focus() }
+function depDel(n){ var nd=state.depN||1;
+  for(var i=n;i<nd;i++){ ["depRcpt","depDate","depAmt"].forEach(function(k){ state[k+i]=state[k+(i+1)]||"" }) }
+  ["depRcpt","depDate","depAmt"].forEach(function(k){ delete state[k+nd] }); state.depN=Math.max(1,nd-1); build(); persist(); redraw() }
+document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-depadd],[data-depdel]"); if(!b) return;
+  if(b.dataset.depadd) depAdd(); else depDel(+b.dataset.depdel) });
 /* ---------- สร้างฟอร์ม ---------- */
 function opt(arr,v,blank){return (blank?'<option value=""></option>':'')+arr.map(function(a){return '<option'+(a===v?' selected':'')+'>'+esc(a)+'</option>'}).join('')}
 function fieldHTML(f,pre){
@@ -405,6 +430,15 @@ function fieldHTML(f,pre){
   if(f.ty==="same"){
     var on=state.sameName!==false;
     return '<label class="chk full'+(on?' on':'')+'"><input type="checkbox" data-same="1"'+(on?' checked':'')+'><span>'+lab+'</span></label>';
+  }
+  if(f.ty==="deps"){ // ใบเสร็จเงินประกันใบที่ 2–4 (เงินประกันมากกว่า 1 เลข)
+    var nd=Math.min(DEP_MAX,state.depN||1), h="";
+    for(var n=2;n<=nd;n++){
+      h+='<div class="full depbar"><span>ใบเสร็จเงินประกัน ใบที่ '+n+'</span><button type="button" class="ghost" data-depdel="'+n+'">ลบใบนี้</button></div>'+
+        fieldHTML({k:"depRcpt"+n,l:"ใบเสร็จเลขที่ (ใบที่ "+n+")",ty:"text"},pre)+fieldHTML({k:"depDate"+n,l:"ลงวันที่ (ใบที่ "+n+")",ty:"date"},pre)+fieldHTML({k:"depAmt"+n,l:"จำนวนเงิน (บาท) (ใบที่ "+n+")",ty:"money"},pre);
+    }
+    if(nd<DEP_MAX) h+='<div class="full"><button type="button" class="ghost" data-depadd="1">+ เพิ่มใบเสร็จเงินประกัน (มีมากกว่า 1 ใบ)</button></div>';
+    return h;
   }
   if(f.ty==="cond"){
     return '<div class="full"><div style="font-size:13px;color:var(--muted);margin-bottom:4px">'+lab+'</div><div class="checks" style="grid-template-columns:1fr 1fr">'+
@@ -551,7 +585,7 @@ function T(v){return {tab:arguments[0],v:arguments[1]}}
 function dParts(iso){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(fixIsoYear(iso||"")); return m?[String(+m[3]),MONTHS[+m[2]-1],String(+m[1]+543)]:["","",""] }
 function form1(s){
   FORM_RIGHT=10106;
-  var d=dParts(s.date), ty=s.types||[], paid=s.mStat||"ชำระแล้ว";
+  var d=dParts(s.date), ty=s.types||[], paid=s.mStat||"ชำระแล้ว", D=depPrint(s);
   var cell=function(i,t){return '<td style="width:'+(i%2?4506:5600)/20+'pt">'+P({after:100,one:1,right:(i%2?4506:5600)-216},['<span class="cbw">'+CB(ty[i])+'</span>  '+t])+'</td>'};
   return '<div class="pg" style="padding:45pt 35pt 35pt 55pt;font-size:14pt">'+
    P({jc:"center",sz:16,b:1},["คำร้องขอถอนคืนค่าประกัน"])+
@@ -568,8 +602,8 @@ function form1(s){
    P({first:720},["2. มีหน่วยการใช้ไฟฟ้าค้างตามมิเตอร์",T(5144,s.mUnits),"หน่วย คิดเป็นเงิน",T(8417,money(s.mAmt)),"บาท "+fx(MSTAT_PRINT[paid]||paid)])+
    P({},["แล้ว ตามใบเสร็จเลขที่",T(4886,s.mRcpt),"ลงวันที่",T(8106,s.mDate==="-"?"-":thaiDate(s.mDate))])+
    P({first:720},["3. ตรวจสอบแล้ว(นาย,นาง,นางสาว)",T(8282,s.name),"ผู้ใช้ไฟหมายเลขดังกล่าว"])+
-   P({},["มีประวัติเงินประกันตามระบบทะเบียนเงินประกันจากการคืนเงิน , สมุดทะเบียนคุม , ตามใบเสร็จเลขที่",T(10026,s.depRcpt)])+
-   P({after:500},["ลงวันที่",T(2640,thaiDate(s.depDate)),"จำนวนเงิน",T(5965,money(s.depAmt)),"บาท"])+
+   P({},["มีประวัติเงินประกันตามระบบทะเบียนเงินประกันจากการคืนเงิน , สมุดทะเบียนคุม , ตามใบเสร็จเลขที่",T(10026,D.r)])+
+   P({after:500},["ลงวันที่",T(2640,D.date),"จำนวนเงิน",T(5965,D.amt),"บาท"])+
    P({ind:6100},[T(9806,"")])+
    P({ind:5800},["(",T(10026,""),")"])+
    P({ind:7000,after:200},["หผ.บร. ",T(9506,"")])+
@@ -585,7 +619,7 @@ function form1(s){
 }
 function form2(s){
   FORM_RIGHT=9156;
-  var d=dParts(s.depDate), L={line:420}, sel=s.agIdType||IDTYPES[0], x=function(o){return Object.assign({line:420},o)};
+  var D=depPrint(s), d=D.parts, L={line:420}, sel=s.agIdType||IDTYPES[0], x=function(o){return Object.assign({line:420},o)};
   return '<div class="pg" style="padding:42.5pt 62.5pt 45pt 75pt;font-size:14pt">'+
    P({jc:"center",after:560,sz:18,b:1},["หนังสือรับรองใบเสร็จรับเงินประกันการใช้ไฟฟ้าสูญหาย"])+
    P(x({first:1600}),["ข้าพเจ้า นาย/นาง/นางสาว(ผู้รับมอบอำนาจ)",T(9076,s.agName)])+
@@ -594,8 +628,8 @@ function form2(s){
    P(L,[IDT("ข้าราชการ",sel)+"/"+IDT("พนักงานองค์กรของรัฐ",sel)+"/"+IDT("ใบต่างด้าว",sel)+"/"+IDT("หนังสือเดินทาง",sel)+" เลขที่ ",T(9076,s.agId)])+
    P(L,["วันที่ออกบัตร ",T(2852,thaiDate(s.agIssue))," วันที่บัตรหมดอายุ ",T(6153,thaiDate(s.agExp))," โทรศัพท์ ",T(9076,s.agTel)])+
    P(L,["ผู้วางเงินประกันการใช้ไฟฟ้าของบ้านเลขที่",T(9076,s.houseAddr)])+
-   P(L,["ตามใบเสร็จรับเงิน เลขที่ ",T(4692,s.depRcpt)," ลงวันที่ ",T(6101,d[0])," เดือน ",T(8150,d[1])," ปี ",T(9076,d[2])])+
-   P(L,["จำนวนเงิน ",T(2308,money(s.depAmt))," บาท ในนาม ",T(5920,s.name)," ได้ทำใบเสร็จรับเงินประกันฯ สูญหาย"])+
+   P(L,["ตามใบเสร็จรับเงิน เลขที่ ",T(4692,D.r)," ลงวันที่ ",T(6101,d[0])," เดือน ",T(8150,d[1])," ปี ",T(9076,d[2])])+
+   P(L,["จำนวนเงิน ",T(2308,D.amt)," บาท ในนาม ",T(5920,s.name)," ได้ทำใบเสร็จรับเงินประกันฯ สูญหาย"])+
    P(x({first:720}),["ขอรับรองว่าเป็นความจริงทุกประการ หากมีความเสียหายใดๆ เกิดขึ้นภายหลัง ข้าพเจ้ายินยอมรับผิดชอบ โดยไม่มีข้อโต้แย้งแต่ประการใด"])+
    P(x({first:720,after:600}),["ทั้งนี้ เพื่อเป็นหลักฐานข้าพเจ้าได้ลงลายมือชื่อไว้เป็นสำคัญ"])+
    P(x({ind:4250}),["ลงชื่อ ",T(7918,"")," ผู้ให้คำรับรอง"])+P(x({ind:4820}),["( ",T(7721,s.agName)," )"])+P(x({ind:4820,after:800}),["วันที่ ",T(7856,thaiDate(s.date))])+
@@ -615,7 +649,7 @@ function form3(s){
    P({},[IDT("บัตรประจำตัวประชาชน",sel)+"/บัตร"+IDT("ข้าราชการ",sel)+"/บัตร"+IDT("พนักงานองค์กรของรัฐ",sel)+" /เลขที่",T(10126,s.agId)])+
    P({after:240},["วันที่ออกบัตร",T(2808,thaiDate(s.agIssue)),"วันที่บัตรหมดอายุ",T(6488,thaiDate(s.agExp)),"หมายเลขโทรศัพท์",T(10126,s.agTel)])+
    P({first:1440},["มีความประสงค์ให้  การไฟฟ้าส่วนภูมิภาคจังหวัดสุรินทร์  โอนเงินค่าประกันการใช้ไฟฟ้า หมายเลขผู้ใช้ไฟ"])+
-   P({after:240},[T(2903,s.cust),"จำนวนเงินประกัน",T(7364,money(s.depAmt)),"บาท ดังรายละเอียดต่อไปนี้"])+
+   P({after:240},[T(2903,s.cust),"จำนวนเงินประกัน",T(7364,depPrint(s).amt),"บาท ดังรายละเอียดต่อไปนี้"])+
    P({ind:720},["ธนาคาร",T(4781,s.bank),"สาขา",T(8606,s.branch)])+
    P({ind:720,after:240},["ชื่อบัญชี",T(4886,s.acctName),"เลขที่บัญชี",T(9606,s.acctNo)])+
    P({first:1440,after:1800},["พร้อมนี้ ข้าพเจ้าได้แนบสำเนาหน้าสมุดธนาคารแล้ว และหากมีค่าธรรมเนียมอื่นใดที่ธนาคารเรียกเก็บ ข้าพเจ้ายินดีให้หักเงินดังกล่าว"])+
@@ -705,7 +739,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-28.4", APP_VER_LABEL="28 ธ.ค. 2569 (4)";
+var APP_VER="2569-12-29.1", APP_VER_LABEL="29 ธ.ค. 2569";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
@@ -976,7 +1010,8 @@ function parseCard(raw,asId){
   // ใบเสร็จเงินประกัน
   var rows=[], rr=/(?<![\d\/])(\d{1,3})\s+(\d{8,20})\s+(\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{4})\s+([\d,]+(?:\.\d{1,2})?)(?![\d\/])/g, mr;
   while((mr=rr.exec(text))) rows.push([mr[0],mr[2],mr[3].replace(/\s+/g,""),mr[4]]);
-  if(rows.length){ out.depRcpt=rows[0][1]; out.depDate=parseDateStr(rows[0][2]); out.depAmt=rows[0][3]; out._rows=rows.length }
+  if(rows.length){ out.depRcpt=rows[0][1]; out.depDate=parseDateStr(rows[0][2]); out.depAmt=rows[0][3]; out._rows=rows.length; out.depN=Math.min(DEP_MAX,rows.length);
+    for(var ri=1;ri<out.depN;ri++){ out["depRcpt"+(ri+1)]=rows[ri][1]; out["depDate"+(ri+1)]=parseDateStr(rows[ri][2]); out["depAmt"+(ri+1)]=rows[ri][3] } }
   else {
     // ไม่เจอแถวตาราง: หาทีละค่า (ใต้หัวตาราง "เงินประกัน" หรือตามป้าย)
     var seg=text, hi=text.search(/รายละเอียดเงินประกัน|เลขที่ใบเสร็จเงินประกัน/); if(hi>=0) seg=text.slice(hi);
@@ -1063,11 +1098,14 @@ function importCard(pre){
   var AK=["agNo","agMoo","agSoi","agRoad","agTambon","agAmphoe","agProv"];
   if(AK.some(function(k){return r[k]})) AK.forEach(function(k){if(!r[k]) r[k]=""});
   if(r.cust){["agTel","agIssue","agExp"].forEach(function(k){if(!r[k]) r[k]=""})}
+  if(r.depRcpt){ if(!r.depN) r.depN=1; for(var dn=r.depN+1;dn<=DEP_MAX;dn++) ["depRcpt","depDate","depAmt"].forEach(function(k){r[k+dn]=""}) } // ใบเสร็จชุดใหม่แทนชุดเดิม
+  var depChanged=r.depN!==undefined&&r.depN!==(state.depN||1);
   Object.keys(r).forEach(function(k){state[k]=r[k]; setVal(k)});
+  if(depChanged) build();
   if(r.agId){state.agIdType=IDTYPES[0]; setVal("agIdType")}
   if(r.name) mirrorName("name"); else if(r.agName) mirrorName("agName"); sample=false; $("sampleNote").hidden=true; persist(); redraw(); updateHint();
   ta.value="";
-  $("cardResult").textContent="กรอกให้แล้ว: "+got.join(", ")+(miss.length?" · ไม่พบ: "+miss.join(", "):"")+(rows>1?" · พบใบเสร็จ "+rows+" รายการ ใช้รายการแรก ตรวจสอบก่อนใช้":"");
+  $("cardResult").textContent="กรอกให้แล้ว: "+got.join(", ")+(miss.length?" · ไม่พบ: "+miss.join(", "):"")+(rows>1?" · พบใบเสร็จเงินประกัน "+rows+" ใบ"+(rows>DEP_MAX?" กรอก "+DEP_MAX+" ใบแรก":" กรอกครบทุกใบ")+" ตรวจสอบก่อนใช้":"");
   if(r.agId&&thaiIdOk(r.agId)===false) $("cardResult").textContent+=" · ⚠ เลขบัตรไม่ผ่านการตรวจหลักสุดท้าย อาจอ่านผิดบางหลัก ตรวจกับบัตรจริง";
   markId(); toast("นำเข้าข้อมูลแล้ว");
 }
