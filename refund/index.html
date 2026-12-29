@@ -743,7 +743,7 @@ function syncAcct(){ // ติ๊ก "ชื่อบัญชีเดียว
   document.querySelectorAll("input[data-acctsame]").forEach(function(c){c.checked=on; c.closest(".chk").classList.toggle("on",on)});
 }
 // เวอร์ชัน: แก้ทั้งตรงนี้และ version.json ทุกครั้งที่ขึ้นเว็บ (ทดสอบ appVersion ตรวจให้ว่าตรงกัน)
-var APP_VER="2569-12-29.4", APP_VER_LABEL="V1.32 · 29 ธ.ค. 2569";
+var APP_VER="2569-12-29.5", APP_VER_LABEL="V1.33 · 29 ธ.ค. 2569";
 $("appVer").textContent="เวอร์ชัน "+APP_VER_LABEL;
 function checkUpdate(){ // หน้าเปิดค้างไว้ที่เคาน์เตอร์: มีเวอร์ชันใหม่ขึ้นเว็บ → ขึ้นแถบให้กดอัปเดต
   if(!window.fetch||location.protocol==="file:") return;
@@ -1570,11 +1570,10 @@ $("bkFile").onchange=function(){
 /* ---------- ส่งออก ---------- */
 var dl=null;
 var DOCNAME={1:"คำร้องขอถอนคืนค่าประกัน",2:"หนังสือรับรองใบเสร็จสูญหาย",3:"ขอให้จ่ายเงินโดยโอนเข้าบัญชี"};
-var ASCII_NAME={"คำร้องขอถอนคืนค่าประกัน":"refund-request","หนังสือรับรองใบเสร็จสูญหาย":"lost-receipt-certificate","ขอให้จ่ายเงินโดยโอนเข้าบัญชี":"bank-transfer-request","ชุดเอกสารถอนคืนค่าประกัน":"refund-document-set"};
-function fname(ext,label){
-  var l=label||DOCNAME[curDoc], c=(state.cust||"").replace(/[\\\/:*?"<>|\s]+/g,"");
-  if(typeof STANDALONE!=="undefined"&&STANDALONE){ return (ASCII_NAME[l]||"form")+"_"+(c.replace(/[^A-Za-z0-9._-]/g,"")||"form")+"."+ext }
-  return l+"_"+(c||"ฟอร์ม")+"."+ext;
+function fname(ext,label){ /* หมายเลขผู้ใช้ไฟ_ชื่อผู้ใช้ไฟ[_แบบที่N].ext */
+  var clean=function(x){return String(x||"").replace(/[\\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim()};
+  var c=clean(state.cust).replace(/\s/g,""), n=clean(state.name).slice(0,60), base=[c,n].filter(Boolean).join("_")||"คำร้องขอถอนคืนค่าประกัน";
+  return base+(label?"":"_แบบที่"+curDoc)+"."+ext;
 }
 var STANDALONE=!(window.claude&&claude.use);
 function saveFile(name,data,action){
@@ -1620,7 +1619,7 @@ function exportPdf(docs,label,action){
     saveFile(fname("pdf",label),makePdf(urls,cv.width,cv.height),action);
   }catch(e){draw();toast("สร้าง PDF ไม่สำเร็จ ลองบันทึกเป็นรูป PNG")}
 }
-$("pdfBtn").onclick=function(){exportPdf([curDoc],DOCNAME[curDoc],"ส่งออก PDF แบบที่ "+curDoc)};
+$("pdfBtn").onclick=function(){exportPdf([curDoc],"","ส่งออก PDF แบบที่ "+curDoc)};
 $("bothBtn").onclick=function(){exportPdf([1,2,3],"ชุดเอกสารถอนคืนค่าประกัน","ส่งออก PDF ทั้ง 3 แบบ")};
 $("pngBtn").onclick=function(){draw();cv.toBlob(function(b){if(b) saveFile(fname("png"),b,"ส่งออก PNG แบบที่ "+curDoc)},"image/png")};
 function switchDoc(n){

@@ -198,6 +198,19 @@ const T={
     if(p.errors.length) bad.push('JS error: '+p.errors[0]);
     if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
   },
+  async exportName(b){
+    // ชื่อไฟล์ส่งออก = หมายเลขผู้ใช้ไฟ_ชื่อผู้ใช้ไฟ (แบบเดียวเติม _แบบที่N)
+    const p=await open(b,null,{acceptDownloads:true}), bad=[]; await p.$eval('#clearBtn',e=>e.click()); await p.$eval('#clearBtn',e=>e.click()); await p.waitForTimeout(300);
+    await fillCust(p,'020011112222'); await p.fill('#f_name','นายสมทศ  ดวงศรี/ทดสอบ'); await p.dispatchEvent('#f_name','input'); await p.waitForTimeout(300);
+    const get=async sel=>{const [d]=await Promise.all([p.waitForEvent('download',{timeout:15000}),p.click(sel)]); return d.suggestedFilename()};
+    const want={'#bothBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ.pdf','#pdfBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ_แบบที่1.pdf','#pngBtn':'020011112222_นายสมทศ ดวงศรี ทดสอบ_แบบที่1.png'};
+    for(const [sel,w] of Object.entries(want)){ const got=await get(sel); if(got!==w) bad.push(sel+' → '+got+' (ควร '+w+')'); await p.waitForTimeout(500) }
+    await p.click('#doc3'); await p.waitForTimeout(300); const g3=await get('#pdfBtn'); if(g3!=='020011112222_นายสมทศ ดวงศรี ทดสอบ_แบบที่3.pdf') bad.push('แบบ 3 → '+g3);
+    await p.click('#doc1'); await p.fill('#f_name',''); await p.dispatchEvent('#f_name','input'); await p.waitForTimeout(300);
+    const g0=await get('#bothBtn'); if(g0!=='020011112222.pdf') bad.push('ไม่มีชื่อ → '+g0);
+    if(p.errors.length) bad.push('JS error: '+p.errors[0]);
+    if(bad.length) throw new Error(bad.join(' · ')); return 'ok';
+  },
   async saveDelete(b){
     const p=await open(b); await fillCust(p,'020011112222'); await p.click('#saveBtn'); await p.waitForTimeout(1200);
     if(!p.store['records|020011112222']) throw new Error('ไม่ได้บันทึกขึ้น Supabase');
@@ -572,7 +585,7 @@ const T={
 };
 (async()=>{
   await new Promise(r=>server.listen(0,'127.0.0.1',r)); URL='http://127.0.0.1:'+server.address().port+'/index.html';
-  const b=await chromium.launch(); let fail=0;
+  const b=await chromium.launch({env:Object.assign({},process.env,{LANG:'C.UTF-8',LC_ALL:'C.UTF-8'})}) /* ชื่อไฟล์ดาวน์โหลดภาษาไทย ต้องมี locale UTF-8 */; let fail=0;
   for(const [n,f] of Object.entries(T)){ if(only.length&&!only.includes(n)) continue;
     try{console.log('PASS',n,await f(b))}catch(e){fail++;console.log('FAIL',n,e.message.split('\n')[0])} }
   await b.close(); server.close(); console.log(fail?fail+' failed':'all passed'); process.exit(fail?1:0);
