@@ -213,6 +213,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <div id="rosNote"></div>
 <div class="two" style="grid-template-columns:minmax(0,1fr) 340px;align-items:start"><div class="scroll"><table class="formtbl" id="tblRos"></table></div>
 <div><table class="formtbl" id="tblRosSum" style="min-width:0"></table><div id="rosHol" style="margin-top:10px;font-size:14px"></div></div></div>
+<h3 style="margin:18px 0 6px">ตัวอย่างไฟล์รูป <span style="font-weight:400;color:var(--muted);font-size:14px">(ไฟล์เดียวกับที่ส่งออก JPEG/PDF · กดค้างที่รูปเพื่อบันทึกได้)</span></h3><div style="text-align:center"><img id="rosImg" alt="ตัวอย่างตารางเวรเป็นรูป" style="max-width:100%;width:760px;border:1px solid var(--line);border-radius:8px;background:#fff"></div>
 </div></section>
 
 <!-- STEP 4 -->
@@ -563,25 +564,30 @@ $('#btnPlanAuto').onclick=async()=>{if(!S.staff.length)return;const has=Object.v
 async function drawFormCanvas(o={}){const W=1654,H=2339,sc=W/210;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  const F='Sarabun, "TH Sarabun New", Tahoma, sans-serif';try{await Promise.all(['400','700'].map(w=>document.fonts.load(`${w} 30px Sarabun`)))}catch(e){}
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.textBaseline='middle';
- const txt=(t,x,y,o={})=>{g.font=`${o.b?'700':'400'} ${o.sz||30}px ${F}`;g.fillStyle=o.color||'#000';g.textAlign=o.al||'center';
-  let s=String(t??'');if(o.max)while(s.length>1&&g.measureText(s).width>o.max)s=s.slice(0,-1);g.fillText(s,x,y)};
- const mx=14*sc,top=16*sc;txt('ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง '+S.office,W/2,top,{sz:44,b:true});
- txt(o.sub||(`ประจำเดือน${monthName()}`+(S.docNum?`  (แนบท้ายบันทึกเลขที่ ${S.docNo})`:'')),W/2,top+58,{sz:32});
+ // วางตำแหน่งข้อความเอง (วัดความกว้างแล้วคำนวณ x) ไม่พึ่ง textAlign ซึ่ง Safari บน iPhone จัดไม่ตรงกลาง
+ // ข้อความยาวเกินช่องจะลดขนาดตัวอักษรลงจนพอดีช่อง
+ g.direction='ltr';g.textAlign='left';
+ const txt=(t,x,y,o={})=>{const wt=o.b?'700':'400';let sz=o.sz||30;const s=String(t??'');g.font=`${wt} ${sz}px ${F}`;
+  if(o.max)while(sz>14&&g.measureText(s).width>o.max){sz-=1;g.font=`${wt} ${sz}px ${F}`}
+  const mw=g.measureText(s).width,al=o.al||'center';g.fillStyle=o.color||'#000';g.textAlign='left';
+  g.fillText(s,al==='center'?x-mw/2:al==='right'?x-mw:x,y)};
+ const mx=14*sc,top=16*sc;txt('ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง '+S.office,W/2,top,{sz:44,b:true,max:W-2*mx});
+ txt(o.sub||(`ประจำเดือน${monthName()}`+(S.docNum?`  (แนบท้ายบันทึกเลขที่ ${S.docNo})`:'')),W/2,top+58,{sz:32,max:W-2*mx});
  const cols=[9,18,26,26,26,26];cols.push(210-28-cols.reduce((a,b)=>a+b,0));const xs=[mx];cols.forEach(w=>xs.push(xs[xs.length-1]+w*sc));
  const rows=o.rows||formRows(),hh=46,rh=Math.min(56,Math.floor((H-top-100-2*hh-330)/rows.length));let y=top+100;
  g.lineWidth=2;g.strokeStyle='#555';
  // header
  g.fillStyle='#e3edf2';g.fillRect(xs[0],y,xs[7]-xs[0],hh*2);
  const hd=[['วันที่',0,2],['วัน',1,2],['00.30-08.30 น.',2,1],['08.30-16.30 น.',3,1],['16.30-00.30 น.',4,1],['ผู้ตรวจเวรฯ',5,2],['หมายเหตุ',6,2]];
- hd.forEach(([t,i,r])=>{g.strokeRect(xs[i],y,xs[i+1]-xs[i],hh*r);txt(t,(xs[i]+xs[i+1])/2,y+hh*r/2,{sz:26,b:true})});
- ['เตรียมพร้อม','Standby','Standby'].forEach((t,k)=>{const i=k+2;g.strokeRect(xs[i],y+hh,xs[i+1]-xs[i],hh);txt(t,(xs[i]+xs[i+1])/2,y+hh*1.5,{sz:27,b:true})});
+ hd.forEach(([t,i,r])=>{g.strokeRect(xs[i],y,xs[i+1]-xs[i],hh*r);txt(t,(xs[i]+xs[i+1])/2,y+hh*r/2,{sz:26,b:true,max:xs[i+1]-xs[i]-12})});
+ ['เตรียมพร้อม','Standby','Standby'].forEach((t,k)=>{const i=k+2;g.strokeRect(xs[i],y+hh,xs[i+1]-xs[i],hh);txt(t,(xs[i]+xs[i+1])/2,y+hh*1.5,{sz:27,b:true,max:xs[i+1]-xs[i]-12})});
  y+=hh*2;
  rows.forEach(r=>{if(r.off){g.fillStyle='#fdf1cf';g.fillRect(xs[0],y,xs[7]-xs[0],rh)}
   const v=[r.d,r.dow,r.prep,r.day,r.eve,r.chk,r.note];v.forEach((t,i)=>{g.strokeRect(xs[i],y,xs[i+1]-xs[i],rh);
    const w=xs[i+1]-xs[i];txt(t,i===6?xs[i]+10:(xs[i]+xs[i+1])/2,y+rh/2+1,{sz:i===6?24:28,b:r.off,color:r.off?'#c4161c':'#000',al:i===6?'left':'center',max:w-16})});y+=rh});
  y+=110;{g.font=`400 30px ${F}`;const lab=(o.lab||'ลงชื่อ')+' ',dots='.'.repeat(58);const lw=g.measureText(lab).width,dw=g.measureText(dots).width;
   const x0=W-mx-lw-dw-20,cx=x0+lw+dw/2;txt(lab,x0,y,{sz:30,al:'left'});txt(dots,x0+lw,y,{sz:30,al:'left'});
-  txt('( '+S.sup+' )',cx,y+54,{sz:30});txt(supFullTitle(),cx,y+102,{sz:30})}
+  txt('( '+S.sup+' )',cx,y+54,{sz:30});txt(supFullTitle(),cx,y+102,{sz:30,max:W-mx-cx>0?2*(W-mx-cx):600})}
  return c}
 const formFileBase=()=>`Standby_Roster_${S.yearBE}-${String(S.month).padStart(2,'0')}`;
 function jpegBlob(c){return new Promise(r=>c.toBlob(r,'image/jpeg',0.92))}
@@ -608,6 +614,7 @@ $('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>expo
 /* ---------- เวอร์ชัน และแจ้งอัปเดต ----------
  ขึ้นเว็บทุกครั้ง: เพิ่มรายการบนสุดใน CHANGELOG และแก้ standby/version.json ให้ v กับ label ตรงกับรายการบนสุด */
 const CHANGELOG=[
+ {v:'2570-01-02.8',label:'V1.11 · 2 ม.ค. 2570',items:['แท็บ 6 แสดงตัวอย่างไฟล์รูปบนหน้าเว็บ','ไฟล์ JPEG/PDF: ตัวหนังสืออยู่กึ่งกลางช่องบน iPhone ด้วย และลดขนาดอัตโนมัติเมื่อยาวเกินช่อง']},
  {v:'2570-01-02.7',label:'V1.10 · 2 ม.ค. 2570',items:['เปลี่ยนชื่อแท็บ 6 เป็น ตารางเวรปฏิบัติงานจริง']},
  {v:'2570-01-02.6',label:'V1.9 · 2 ม.ค. 2570',items:['เพิ่มแท็บ 6 ตารางเวรปฏิบัติงานจริง จัดอัตโนมัติทุกเดือนตั้งแต่ พ.ย. 2569 พร้อมตารางสรุปรายคน','ส่งออกตารางเวรเป็น Excel (เดือนละชีต ตามแบบไฟล์ตัวอย่าง) PDF และ JPEG']},
  {v:'2570-01-02.5',label:'V1.8 · 2 ม.ค. 2570',items:['ผู้ควบคุมการปฏิบัติงาน (ชื่อและตำแหน่ง) ดึงจากพนักงานหมวดสิทธิ์ ผู้จัดการ ในฐานข้อมูล']},
@@ -666,7 +673,11 @@ function renderRoster(){const ms=rosMonths();const opt=ms.map(o=>`<option value=
  $('#tblRos').innerHTML=h+'</tbody>';
  $('#tblRosSum').innerHTML='<thead><tr><th>ลำดับ</th><th>ชื่อ</th><th>เวร 16.30-00.30</th><th>Standby 08.30-16.30</th></tr></thead><tbody>'+rosSummary(rows).map(x=>`<tr><td>${x.i}</td><td>${esc(x.name)}</td><td>${x.eve}</td><td>${x.day}</td></tr>`).join('')+'</tbody>';
  const inDoc=rosCur.y+543===+S.yearBE&&rosCur.m===+S.month;
+ rosPreview(rows);
  $('#rosHol').innerHTML=inDoc?'<span style="color:var(--muted)">วันหยุดของเดือนนี้ใช้ตามขั้นตอน 3/4 (รวมวันหยุดพิเศษที่เพิ่มเอง)</span>':'<span style="color:var(--muted)">วันหยุดใช้วันหยุดนักขัตฤกษ์และวันชดเชยในระบบ · วันหยุดพิเศษที่เพิ่มเอง เปิดเดือนนั้นที่ขั้นตอน 1 ก่อนจึงจะนับ</span>'}
+let rosPrevTok=0,rosPrevUrl='';
+async function rosPreview(rows){const tok=++rosPrevTok;const c=await drawFormCanvas({rows,sub:'ประจำเดือน'+rosLabel(rosCur),lab:'อนุมัติ'});if(tok!==rosPrevTok)return;
+ const b=await jpegBlob(c);if(tok!==rosPrevTok||!b)return;if(rosPrevUrl)URL.revokeObjectURL(rosPrevUrl);rosPrevUrl=URL.createObjectURL(b);$('#rosImg').src=rosPrevUrl}
 $('#rosMonth').onchange=()=>{const [y,m]=$('#rosMonth').value.split('-').map(Number);rosCur={y,m};renderRoster()};
 async function exportRoster(kind){const rows=rosterRows(rosCur.y,rosCur.m);if(!rows.length){note('ยังไม่ได้ตั้งลำดับเวรในฐานข้อมูล');return}
  const c=await drawFormCanvas({rows,sub:'ประจำเดือน'+rosLabel(rosCur),lab:'อนุมัติ'}),jb=await jpegBlob(c);
