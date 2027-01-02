@@ -195,7 +195,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <div id="planRule" class="note info" style="margin:6px 0"></div>
 <div class="scroll" style="max-height:70vh"><table class="sched" id="tblPlan"></table></div>
 <div id="planNote"></div>
-<h3 style="margin:18px 0 6px">ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (รายวัน)</h3><div class="scroll"><table class="formtbl" id="tblForm"></table></div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 6px"><h3 style="margin:0;flex:1;min-width:220px">ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (รายวัน)</h3><button class="sm primary" id="btnFormPdf">⬇ ส่งออก PDF</button><button class="sm" id="btnFormJpg">⬇ ส่งออก JPEG</button></div><div class="scroll"><table class="formtbl" id="tblForm"></table></div>
 <div id="holPlan"></div>
 </div></section>
 
@@ -537,6 +537,53 @@ $('#btnPlanAuto').onclick=async()=>{if(!S.staff.length)return;const has=Object.v
   prev=today}
  save();renderPlan();toast(warn?'จัดเวรแล้ว แต่คนไม่พอ มีบางวันที่ต้องอยู่เวรติดกัน':'จัดเวรวนตามลำดับแล้ว')};
 
+
+/* ---------- ส่งออกตารางเวรรายวันเป็นรูป JPEG / PDF (วาดลง canvas ขนาด A4 แนวตั้ง) ---------- */
+async function drawFormCanvas(){const W=1654,H=2339,sc=W/210;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const F='Sarabun, "TH Sarabun New", Tahoma, sans-serif';try{await Promise.all(['400','700'].map(w=>document.fonts.load(`${w} 30px Sarabun`)))}catch(e){}
+ g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.textBaseline='middle';
+ const txt=(t,x,y,o={})=>{g.font=`${o.b?'700':'400'} ${o.sz||30}px ${F}`;g.fillStyle=o.color||'#000';g.textAlign=o.al||'center';
+  let s=String(t??'');if(o.max)while(s.length>1&&g.measureText(s).width>o.max)s=s.slice(0,-1);g.fillText(s,x,y)};
+ const mx=14*sc,top=16*sc;txt('ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง '+S.office,W/2,top,{sz:44,b:true});
+ txt(`ประจำเดือน${monthName()}`+(S.docNum?`  (แนบท้ายบันทึกเลขที่ ${S.docNo})`:''),W/2,top+58,{sz:32});
+ const cols=[9,18,26,26,26,26];cols.push(210-28-cols.reduce((a,b)=>a+b,0));const xs=[mx];cols.forEach(w=>xs.push(xs[xs.length-1]+w*sc));
+ const rows=formRows(),hh=46,rh=Math.min(56,Math.floor((H-top-100-2*hh-330)/rows.length));let y=top+100;
+ g.lineWidth=2;g.strokeStyle='#555';
+ // header
+ g.fillStyle='#e3edf2';g.fillRect(xs[0],y,xs[7]-xs[0],hh*2);
+ const hd=[['วันที่',0,2],['วัน',1,2],['00.30-08.30 น.',2,1],['08.30-16.30 น.',3,1],['16.30-00.30 น.',4,1],['ผู้ตรวจเวรฯ',5,2],['หมายเหตุ',6,2]];
+ hd.forEach(([t,i,r])=>{g.strokeRect(xs[i],y,xs[i+1]-xs[i],hh*r);txt(t,(xs[i]+xs[i+1])/2,y+hh*r/2,{sz:26,b:true})});
+ ['เตรียมพร้อม','Standby','Standby'].forEach((t,k)=>{const i=k+2;g.strokeRect(xs[i],y+hh,xs[i+1]-xs[i],hh);txt(t,(xs[i]+xs[i+1])/2,y+hh*1.5,{sz:27,b:true})});
+ y+=hh*2;
+ rows.forEach(r=>{if(r.off){g.fillStyle='#fdf1cf';g.fillRect(xs[0],y,xs[7]-xs[0],rh)}
+  const v=[r.d,r.dow,r.prep,r.day,r.eve,r.chk,r.note];v.forEach((t,i)=>{g.strokeRect(xs[i],y,xs[i+1]-xs[i],rh);
+   const w=xs[i+1]-xs[i];txt(t,i===6?xs[i]+10:(xs[i]+xs[i+1])/2,y+rh/2+1,{sz:i===6?24:28,b:r.off,color:r.off?'#c4161c':'#000',al:i===6?'left':'center',max:w-16})});y+=rh});
+ y+=90;const sx=W*0.52;
+ txt('ลงชื่อ ................................................ ผู้จัดตารางเวร',sx,y,{sz:30,al:'left'});txt('( ................................................ )',sx+70,y+50,{sz:30,al:'left'});
+ y+=130;txt('ลงชื่อ ................................................ ผู้ควบคุมการปฏิบัติงาน',sx,y,{sz:30,al:'left'});
+ txt('( '+S.sup+' )',sx+70,y+50,{sz:30,al:'left'});txt(S.supPosShort||'',sx+70,y+96,{sz:30,al:'left'});
+ return c}
+const formFileBase=()=>`Standby_Roster_${S.yearBE}-${String(S.month).padStart(2,'0')}`;
+function jpegBlob(c){return new Promise(r=>c.toBlob(r,'image/jpeg',0.92))}
+// PDF 1 หน้า A4 ที่มีรูป JPEG เต็มหน้า (เขียนโครงสร้าง PDF เอง ไม่ใช้ไลบรารี)
+async function pdfFromJpeg(jb,w,h){const img=new Uint8Array(await jb.arrayBuffer());const enc=new TextEncoder();const parts=[];let len=0;const off=[];
+ const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+ const PW=595.28,PH=841.89,cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+ add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+ const obj=(n,body)=>{off[n]=len;add(`${n} 0 obj\n`);body();add('\nendobj\n')};
+ obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));
+ obj(2,()=>add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+ obj(3,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+ obj(4,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`);add(img);add('\nendstream')});
+ obj(5,()=>add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+ const xref=len;add(`xref\n0 6\n0000000000 65535 f \n${[1,2,3,4,5].map(n=>String(off[n]).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'})}
+async function exportForm(kind){if(!S.staff.length){note('ยังไม่มีรายชื่อผู้อยู่เวร');return}
+ if(!Object.values(S.plan||{}).some(o=>Object.keys(o).length)){note('ยังไม่ได้จัดตารางเวรอนุมัติ — กด "จัดเวรวนตามลำดับ" ก่อน');return}
+ const c=await drawFormCanvas(),jb=await jpegBlob(c);
+ const ok=kind==='pdf'?await dl(await pdfFromJpeg(jb,c.width,c.height),formFileBase()+'.pdf'):await dl(jb,formFileBase()+'.jpg');
+ if(ok)toast('ส่งออก '+(kind==='pdf'?'PDF':'JPEG')+' แล้ว')}
+$('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>exportForm('jpg');
 /* ---------- STEP 4 ---------- */
 function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th></tr></thead><tbody>';
  S.staff.forEach((p,i)=>{const c=T.per[i];h+=`<tr><td>${esc(p.name)}</td><td class="num">${c.shifts}</td><td class="num">${fmt(c.hr)}</td><td class="num">${fmt(c.rate)}</td><td class="num">${fmt(c.rounded)}</td></tr>`});
