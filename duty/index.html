@@ -1020,7 +1020,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.61';
+const APP_VERSION='1.62';
 $('#appVer').textContent='v'+APP_VERSION;
 
 /* ---------- ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (ดูอย่างเดียว ข้อมูลจากระบบ Standby) ---------- */
@@ -1120,14 +1120,14 @@ const ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.te
 let deferred=null;
 const instBars=()=>document.querySelectorAll('[data-install]');
 function instUI(){
-  const dismissed=lsGet('instX',0)>Date.now();
+  const dismissed=lsGet('instX',0)>Date.now(),done=standalone||!!lsGet('instDone',0);
   let tip='',can=false,label='ติดตั้ง';
-  if(standalone){can=false}
+  if(done){can=false}
   else if(deferred){can=true;tip='เปิดจากหน้าจอโฮมได้เหมือนแอป ไม่ต้องพิมพ์ลิงก์'}
   else if(inLine){can=true;label='เปิด';tip='เปิดใน Chrome/Safari ก่อน แล้วจึงติดตั้งแอปได้'}
   else if(isIOS){can=true;label='วิธีติดตั้ง';tip='กดปุ่มแชร์ ⬆︎ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"'}
   for(const b of instBars()){b.hidden=!can||dismissed;b.querySelector('[data-install-tip]').textContent=tip;b.querySelector('[data-install-go]').textContent=label}
-  $('#btnInstallSet').hidden=standalone;$('#installHelp').hidden=standalone;$('#btnIosGuide').hidden=standalone&&!isIOS;
+  $('#btnInstallSet').hidden=done;$('#installHelp').hidden=done;$('#btnIosGuide').hidden=done&&!isIOS;
 }
 async function doInstall(){
   if(deferred){deferred.prompt();const r=await deferred.userChoice.catch(()=>null);deferred=null;if(r&&r.outcome==='accepted')toast('ติดตั้งแล้ว เปิดจากหน้าจอโฮมได้เลย');instUI();return}
@@ -1157,7 +1157,9 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-install-x]')){lsSet('instX',Date.now()+14*864e5);instUI()}
 });
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;instUI()});
-addEventListener('appinstalled',()=>{deferred=null;instUI()});
+addEventListener('appinstalled',()=>{deferred=null;lsSet('instDone',1);instUI()});
+if(standalone)lsSet('instDone',1); // เปิดจากแอปที่ติดตั้งแล้ว จำไว้ว่าเครื่องนี้ติดตั้งแล้ว
+if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(a=>{if(a&&a.length){lsSet('instDone',1);instUI()}}).catch(()=>{}); // เปิดในเบราว์เซอร์แต่เครื่องมีแอปแล้ว (Android Chrome)
 instUI();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
