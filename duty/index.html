@@ -156,6 +156,7 @@ nav.tabs button.on{color:var(--pea);font-weight:700}
 .quota i{display:block;height:100%;background:var(--pea)}
 dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:16px}
 dialog::backdrop{background:#0007}
+#updDlg{width:min(380px,90vw);text-align:center;box-shadow:0 20px 60px #0008}#updDlg::backdrop{background:#000b;backdrop-filter:blur(3px)}:root[data-theme=dark] #updDlg h3{color:#d58ac6}
 .who2{margin:12px 0 6px;font-size:14px;font-weight:600;color:var(--mute)}.who2:first-of-type{margin-top:4px}
 #empWrap{margin:0 0 10px}
 .etebtn{background:var(--gold);border-color:var(--gold);color:#1d1320;font-weight:700;text-decoration:none}
@@ -430,6 +431,12 @@ dialog::backdrop{background:#0007}
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
 </nav>
 
+<dialog id="updDlg" aria-labelledby="updT" aria-describedby="updD"><div style="text-align:center;padding:6px 4px 2px">
+  <div style="font-size:54px;line-height:1">🔄</div>
+  <h3 id="updT" style="margin:10px 0 6px;color:var(--pea);font-size:21px">มีเวอร์ชันใหม่</h3>
+  <p id="updD" style="margin:0 0 4px"></p>
+  <p class="muted" style="margin:0 0 16px;font-size:14px">ต้องอัปเดตก่อนใช้งานต่อ · ข้อมูลและการเข้าสู่ระบบจะไม่หาย</p>
+  <button class="primary full" id="updGo" type="button" style="min-height:54px;font-size:18px">อัปเดตตอนนี้</button></div></dialog>
 <dialog id="vGuide" aria-label="วิดีโอคู่มือ"><div class="vgHead"><b>🎬 วิดีโอคู่มือ <span class="muted" style="font-weight:400;font-size:13px">มีเสียงบรรยาย</span></b><button type="button" id="vgClose" aria-label="ปิด">✕</button></div><div class="seg vgTabs" id="vgTabs" role="tablist"><button type="button" data-g="android">🤖 Android</button><button type="button" data-g="ios">🍎 iPhone</button><button type="button" data-g="usage">📘 วิธีใช้งาน</button><button type="button" data-g="ete">⏱️ ลงเวลา ETE</button></div><video id="vgVideo" controls playsinline preload="none"></video><p class="muted" id="vgNote" style="margin:8px 12px 12px"></p></dialog>
 <dialog id="iosGuide" aria-labelledby="gTitle">
   <div class="gHead"><img src="icons/icon-192.png" alt=""><div><b id="gTitle">เพิ่มแอป Standby ไปหน้าจอโฮม</b><span>สำหรับ iPhone / iPad (Safari)</span></div><button type="button" id="gClose" aria-label="ปิด">✕</button></div>
@@ -989,25 +996,44 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.54';
+const APP_VERSION='1.55';
 $('#appVer').textContent='v'+APP_VERSION;
 /* ---------- อัปเดตแอปด้วยมือ: ตรวจเวอร์ชันล่าสุด ล้างแคช/Service Worker แล้วโหลดใหม่ (ข้อมูลและการเข้าสู่ระบบไม่หาย) ---------- */
 let updating=false;
+const verNum=v=>String(v).split('.').map(Number);
+const verGt=(a,b)=>{const x=verNum(a),y=verNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false};
+async function fetchLatest(){const r=await fetch('index.html?_='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('http');const m=(await r.text()).match(/const APP_VERSION='([\d.]+)'/);if(!m)throw new Error('nover');return m[1]}
+async function doRefresh(latest){
+  try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch{}
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch{}
+  try{sessionStorage.setItem('duty_upd',APP_VERSION+'>'+latest)}catch{}
+  location.reload();
+}
 async function manualUpdate(){
   if(updating)return;
   if(renderSet.dirty&&!confirm('มีข้อมูลส่วนตัวที่ยังไม่ได้บันทึก ถ้าอัปเดตตอนนี้ข้อมูลที่กรอกจะหาย ต้องการอัปเดตต่อหรือไม่?'))return;
   updating=true;busy('กำลังตรวจสอบเวอร์ชัน…');
-  try{
-    let latest=APP_VERSION;
-    try{const r=await fetch('index.html?_='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const m=(await r.text()).match(/const APP_VERSION='([\d.]+)'/);if(m)latest=m[1]}
-    catch{busy();toast('ตรวจเวอร์ชันไม่ได้ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',4500);updating=false;return}
-    busy('กำลังอัปเดตแอป…');
-    try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch{}
-    try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch{}
-    try{sessionStorage.setItem('duty_upd',APP_VERSION+'>'+latest)}catch{}
-    location.reload();
-  }catch(e){busy();updating=false;toast('อัปเดตไม่สำเร็จ ลองใหม่อีกครั้ง',4000)}
+  let latest;try{latest=await fetchLatest()}catch{busy();toast('ตรวจเวอร์ชันไม่ได้ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',4500);updating=false;return}
+  busy('กำลังอัปเดตแอป…');await doRefresh(latest);
 }
+/* ---------- บังคับอัปเดต: พบเวอร์ชันใหม่ → หน้าต่างกลางจอ ปิดไม่ได้ ต้องกดอัปเดตเท่านั้น ---------- */
+let forced=false;
+function showForceUpdate(latest){
+  if(forced)return;forced=true;
+  $('#updD').innerHTML='เวอร์ชันปัจจุบัน <b>v'+esc(APP_VERSION)+'</b> → เวอร์ชันใหม่ <b>v'+esc(latest)+'</b>';
+  const d=$('#updDlg');if(!d.open)d.showModal();
+  $('#updGo').onclick=()=>{$('#updGo').disabled=true;$('#updGo').textContent='กำลังอัปเดต…';doRefresh(latest)};
+}
+$('#updDlg').addEventListener('cancel',e=>e.preventDefault());
+let lastChk=0;
+async function checkNewVersion(){
+  if(forced||updating||document.hidden||Date.now()-lastChk<30000)return;lastChk=Date.now();
+  try{const latest=await fetchLatest();if(verGt(latest,APP_VERSION))showForceUpdate(latest)}catch{}
+}
+addEventListener('load',()=>setTimeout(checkNewVersion,1500));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});
+setInterval(checkNewVersion,10*60*1000);
+addEventListener('online',()=>checkNewVersion());
 for(const b of document.querySelectorAll('[data-update]'))b.onclick=manualUpdate;
 for(const e of document.querySelectorAll('[data-ver-n]'))e.textContent='v'+APP_VERSION;
 try{const u=sessionStorage.getItem('duty_upd');if(u){sessionStorage.removeItem('duty_upd');const [a,b]=u.split('>');
