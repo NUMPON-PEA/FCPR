@@ -258,6 +258,7 @@ dialog::backdrop{background:#0007}
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
       <button class="full findbtn" id="btnFind" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="7" fill="#74045f"/><rect x="12" y="9" width="24" height="10" rx="2.5" fill="#fff"/><path d="M15 14h2m3 0h2m3 0h2m3 0h2" stroke="#74045f" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="31" r="9" fill="#fff"/><path d="M26 23.5 20 32h4.5l-2 7.5L29 30h-4.6z" fill="#f2b705" stroke="#c48f00" stroke-width=".8" stroke-linejoin="round"/></svg><span>ค้นหาอุปกรณ์<small>และแจ้งกระแสไฟฟ้าขัดข้อง</small></span></button>
       <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ (Android · iPhone · วิธีใช้งาน · ETE)</button>
+      <button class="linkbtn" data-update type="button" style="margin-top:14px">🔄 อัปเดตแอป</button>
       <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
     </div>
   </section>
@@ -409,7 +410,8 @@ dialog::backdrop{background:#0007}
         <div id="admOn" hidden><span class="muted">โหมดผู้ดูแลระบบเปิดอยู่</span>
           <button class="full" id="btnAdminOff" style="margin-top:8px">ออกจากโหมด Admin</button></div>
       </div>
-      <button class="full" id="btnLogout">ออกจากระบบ</button>
+      <button class="full" data-update type="button">🔄 อัปเดตแอป (เวอร์ชันปัจจุบัน <span data-ver-n></span>)</button>
+      <button class="full" id="btnLogout" style="margin-top:8px">ออกจากระบบ</button>
       <a class="btn full" href="https://numpon-pea.github.io/FCPR/" style="margin-top:8px">← กลับหน้าหลัก FCPR</a>
       <button class="full" data-install-go style="margin-top:8px" id="btnInstallSet">📲 ติดตั้งเป็นแอปบนมือถือ</button>
       <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ (Android · iPhone · วิธีใช้งาน · ETE)</button>
@@ -987,8 +989,30 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.53';
+const APP_VERSION='1.54';
 $('#appVer').textContent='v'+APP_VERSION;
+/* ---------- อัปเดตแอปด้วยมือ: ตรวจเวอร์ชันล่าสุด ล้างแคช/Service Worker แล้วโหลดใหม่ (ข้อมูลและการเข้าสู่ระบบไม่หาย) ---------- */
+let updating=false;
+async function manualUpdate(){
+  if(updating)return;
+  if(renderSet.dirty&&!confirm('มีข้อมูลส่วนตัวที่ยังไม่ได้บันทึก ถ้าอัปเดตตอนนี้ข้อมูลที่กรอกจะหาย ต้องการอัปเดตต่อหรือไม่?'))return;
+  updating=true;busy('กำลังตรวจสอบเวอร์ชัน…');
+  try{
+    let latest=APP_VERSION;
+    try{const r=await fetch('index.html?_='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const m=(await r.text()).match(/const APP_VERSION='([\d.]+)'/);if(m)latest=m[1]}
+    catch{busy();toast('ตรวจเวอร์ชันไม่ได้ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',4500);updating=false;return}
+    busy('กำลังอัปเดตแอป…');
+    try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch{}
+    try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch{}
+    try{sessionStorage.setItem('duty_upd',APP_VERSION+'>'+latest)}catch{}
+    location.reload();
+  }catch(e){busy();updating=false;toast('อัปเดตไม่สำเร็จ ลองใหม่อีกครั้ง',4000)}
+}
+for(const b of document.querySelectorAll('[data-update]'))b.onclick=manualUpdate;
+for(const e of document.querySelectorAll('[data-ver-n]'))e.textContent='v'+APP_VERSION;
+try{const u=sessionStorage.getItem('duty_upd');if(u){sessionStorage.removeItem('duty_upd');const [a,b]=u.split('>');
+  setTimeout(()=>toast(a===APP_VERSION&&a===b?'✅ เป็นเวอร์ชันล่าสุดแล้ว (v'+APP_VERSION+')':'✅ อัปเดตเป็นเวอร์ชัน v'+APP_VERSION+' แล้ว',4500),600)}}catch{}
+
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
 
