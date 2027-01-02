@@ -62,7 +62,7 @@ table.t tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .formtbl th,.formtbl td{border:1px solid var(--line);padding:4px 6px}
 .formtbl thead th{background:var(--panel);font-weight:700}
 .formtbl tr.off td{background:#fdf1cf;color:#c4161c;font-weight:600}
-.formtbl td.nt{text-align:left;font-size:13.5px}
+.formtbl td.nt{text-align:left;font-size:13.5px}#tblRosSum td,#tblRosSum th{white-space:nowrap;font-size:13.5px;padding:4px}
 /* ตารางเวร */
 .sched{border-collapse:separate;border-spacing:0;font-size:13.5px}
 .sched th,.sched td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;padding:0}
@@ -132,6 +132,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
   <button data-s="5"><span class="n">3</span>ตารางเวรอนุมัติ</button>
   <button data-s="3"><span class="n">4</span>บันทึกการอยู่เวร</button>
   <button data-s="4"><span class="n">5</span>ตรวจสอบ & ส่งออก</button>
+  <button data-s="6"><span class="n">6</span>ตารางเวร</button>
 </nav></header>
 
 <section id="gate" class="hidden"><div class="card" style="max-width:420px;margin:40px auto"><h2>เข้าสู่ระบบผู้ดูแล</h2><p class="sub">ใช้รหัสพนักงานและรหัสผ่านเดียวกับหน้า Admin ของระบบงาน กฟส.จอมพระ (ข้อมูลเงินเดือนดูได้เฉพาะผู้ดูแล)</p>
@@ -201,6 +202,17 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <div id="planNote"></div>
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0 6px"><h3 style="margin:0;flex:1;min-width:220px">ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (รายวัน)</h3><button class="sm primary" id="btnFormPdf">⬇ ส่งออก PDF</button><button class="sm" id="btnFormJpg">⬇ ส่งออก JPEG</button></div><div class="scroll"><table class="formtbl" id="tblForm"></table></div>
 <div id="holPlan"></div>
+</div></section>
+
+<!-- STEP 6: ตารางเวรปฏิบัติงานจริง -->
+<section data-p="6" class="hidden">
+<div class="card"><h2>6. ตารางเวรปฏิบัติงานจริง</h2>
+<p class="sub">จัดให้อัตโนมัติทุกเดือนตั้งแต่ พฤศจิกายน 2569 · 16.30-00.30 หมุนตามลำดับทีละคนวันจันทร์-ศุกร์ (1 พ.ย. 2569 เริ่มจากคนแรกในลำดับ) เสาร์-อาทิตย์เป็นคนเดียวกับวันศุกร์ · 08.30-16.30 วันเสาร์-อาทิตย์และวันหยุดราชการ คือคนที่อยู่ 16.30-00.30 ของวันนั้น · 00.30-08.30 เตรียมพร้อม คือคนที่อยู่ 16.30-00.30 ของวันก่อนหน้า</p>
+<div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">เดือน <select id="rosMonth" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></select></label><button class="sm primary" id="btnRosPdf">⬇ PDF</button><button class="sm" id="btnRosJpg">⬇ JPEG</button></div>
+<div class="tools" style="align-items:center;border-top:1px dashed var(--line);padding-top:8px"><span style="font-size:14px">Excel หลายเดือน (เดือนละชีต) ตั้งแต่</span><select id="rosFrom" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></select><span style="font-size:14px">ถึง</span><select id="rosTo" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></select><button class="sm primary" id="btnRosXlsx">⬇ Excel (.xlsx)</button></div>
+<div id="rosNote"></div>
+<div class="two" style="grid-template-columns:minmax(0,1fr) 340px;align-items:start"><div class="scroll"><table class="formtbl" id="tblRos"></table></div>
+<div><table class="formtbl" id="tblRosSum" style="min-width:0"></table><div id="rosHol" style="margin-top:10px;font-size:14px"></div></div></div>
 </div></section>
 
 <!-- STEP 4 -->
@@ -548,15 +560,15 @@ $('#btnPlanAuto').onclick=async()=>{if(!S.staff.length)return;const has=Object.v
 
 
 /* ---------- ส่งออกตารางเวรรายวันเป็นรูป JPEG / PDF (วาดลง canvas ขนาด A4 แนวตั้ง) ---------- */
-async function drawFormCanvas(){const W=1654,H=2339,sc=W/210;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+async function drawFormCanvas(o={}){const W=1654,H=2339,sc=W/210;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
  const F='Sarabun, "TH Sarabun New", Tahoma, sans-serif';try{await Promise.all(['400','700'].map(w=>document.fonts.load(`${w} 30px Sarabun`)))}catch(e){}
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle='#000';g.textBaseline='middle';
  const txt=(t,x,y,o={})=>{g.font=`${o.b?'700':'400'} ${o.sz||30}px ${F}`;g.fillStyle=o.color||'#000';g.textAlign=o.al||'center';
   let s=String(t??'');if(o.max)while(s.length>1&&g.measureText(s).width>o.max)s=s.slice(0,-1);g.fillText(s,x,y)};
  const mx=14*sc,top=16*sc;txt('ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง '+S.office,W/2,top,{sz:44,b:true});
- txt(`ประจำเดือน${monthName()}`+(S.docNum?`  (แนบท้ายบันทึกเลขที่ ${S.docNo})`:''),W/2,top+58,{sz:32});
+ txt(o.sub||(`ประจำเดือน${monthName()}`+(S.docNum?`  (แนบท้ายบันทึกเลขที่ ${S.docNo})`:'')),W/2,top+58,{sz:32});
  const cols=[9,18,26,26,26,26];cols.push(210-28-cols.reduce((a,b)=>a+b,0));const xs=[mx];cols.forEach(w=>xs.push(xs[xs.length-1]+w*sc));
- const rows=formRows(),hh=46,rh=Math.min(56,Math.floor((H-top-100-2*hh-330)/rows.length));let y=top+100;
+ const rows=o.rows||formRows(),hh=46,rh=Math.min(56,Math.floor((H-top-100-2*hh-330)/rows.length));let y=top+100;
  g.lineWidth=2;g.strokeStyle='#555';
  // header
  g.fillStyle='#e3edf2';g.fillRect(xs[0],y,xs[7]-xs[0],hh*2);
@@ -567,7 +579,7 @@ async function drawFormCanvas(){const W=1654,H=2339,sc=W/210;const c=document.cr
  rows.forEach(r=>{if(r.off){g.fillStyle='#fdf1cf';g.fillRect(xs[0],y,xs[7]-xs[0],rh)}
   const v=[r.d,r.dow,r.prep,r.day,r.eve,r.chk,r.note];v.forEach((t,i)=>{g.strokeRect(xs[i],y,xs[i+1]-xs[i],rh);
    const w=xs[i+1]-xs[i];txt(t,i===6?xs[i]+10:(xs[i]+xs[i+1])/2,y+rh/2+1,{sz:i===6?24:28,b:r.off,color:r.off?'#c4161c':'#000',al:i===6?'left':'center',max:w-16})});y+=rh});
- y+=110;{g.font=`400 30px ${F}`;const lab='ลงชื่อ ',dots='.'.repeat(58);const lw=g.measureText(lab).width,dw=g.measureText(dots).width;
+ y+=110;{g.font=`400 30px ${F}`;const lab=(o.lab||'ลงชื่อ')+' ',dots='.'.repeat(58);const lw=g.measureText(lab).width,dw=g.measureText(dots).width;
   const x0=W-mx-lw-dw-20,cx=x0+lw+dw/2;txt(lab,x0,y,{sz:30,al:'left'});txt(dots,x0+lw,y,{sz:30,al:'left'});
   txt('( '+S.sup+' )',cx,y+54,{sz:30});txt(supFullTitle(),cx,y+102,{sz:30})}
  return c}
@@ -596,6 +608,7 @@ $('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>expo
 /* ---------- เวอร์ชัน และแจ้งอัปเดต ----------
  ขึ้นเว็บทุกครั้ง: เพิ่มรายการบนสุดใน CHANGELOG และแก้ standby/version.json ให้ v กับ label ตรงกับรายการบนสุด */
 const CHANGELOG=[
+ {v:'2570-01-02.6',label:'V1.9 · 2 ม.ค. 2570',items:['เพิ่มแท็บ 6 ตารางเวรปฏิบัติงานจริง จัดอัตโนมัติทุกเดือนตั้งแต่ พ.ย. 2569 พร้อมตารางสรุปรายคน','ส่งออกตารางเวรเป็น Excel (เดือนละชีต ตามแบบไฟล์ตัวอย่าง) PDF และ JPEG']},
  {v:'2570-01-02.5',label:'V1.8 · 2 ม.ค. 2570',items:['ผู้ควบคุมการปฏิบัติงาน (ชื่อและตำแหน่ง) ดึงจากพนักงานหมวดสิทธิ์ ผู้จัดการ ในฐานข้อมูล']},
  {v:'2570-01-02.4',label:'V1.7 · 2 ม.ค. 2570',items:['ตารางเวรรายวัน (PDF, JPEG, Word): เอาช่องผู้จัดตารางเวรออก','ชื่อและตำแหน่งเต็มของผู้จัดการอยู่กึ่งกลางใต้เส้นลงชื่อ']},
  {v:'2570-01-02.3',label:'V1.6 · 2 ม.ค. 2570',items:['จัดเวรตามตารางเวร กฟส. (ศุกร์-เสาร์-อาทิตย์คนเดียวกัน) ต่อเนื่องข้ามเดือน','ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (รายวัน) บนหน้าเว็บ และแนบท้ายบันทึกใน Word','ส่งออกตารางรายวันเป็น PDF และ JPEG','แสดงเวอร์ชัน และแจ้งเมื่อมีเวอร์ชันใหม่']},
@@ -620,6 +633,78 @@ $('#updBtn').onclick=async()=>{if(dirty){if(await ask('มีการแก้�
  dirty=false;location.reload()};
 $('#updNew').onclick=()=>showChangelog(newVer?'มีเวอร์ชันใหม่ '+(newVer.label||newVer.v)+' กด "อัปเดตเลย" เพื่อใช้':'');
 window.addEventListener('focus',checkUpdate);setInterval(checkUpdate,10*60*1000);setTimeout(checkUpdate,3000);
+
+/* ---------- ตารางเวรปฏิบัติงานจริง (ขั้นตอน 6) ----------
+ อ่านลำดับและวันตั้งต้นจาก duty_config (rotOrder, rotAnchor) ใช้รายชื่อจาก fcpr_employees ทั้งหมด ไม่ขึ้นกับเอกสารเดือนที่เปิด */
+const ROS_START={y:2026,m:11};
+function rosRot(){const c=DB.cfg||{};const emps=DB.employees||[];
+ const order=(Array.isArray(c.rotOrder)?c.rotOrder:[]).map(id=>emps.find(e=>e.id===id)).filter(Boolean);
+ const [y,m,d]=String(c.rotAnchor||'2026-11-01').split('-').map(Number);return{order,anchor:dayNo(y,m,d)}}
+const rosName=e=>e?String(e.name||'').replace(/^(นางสาว|นาย|นาง|น\.ส\.)/,''):'';
+function holAt(y,m,d){if(y+543===+S.yearBE&&m===+S.month)return{off:isHoliday(d),name:isHoliday(d)?holName(d):''};
+ const dow=new Date(y,m-1,d).getDay(),n=yearHolidays(y)[m*100+d]||'';return{off:dow===0||dow===6||!!n,name:n}}
+function rosterRows(y,m){const R=rosRot(),N=R.order.length,nd=new Date(y,m,0).getDate(),rows=[];if(!N)return rows;
+ const who=n=>R.order[(((wkIdx(n)-wkIdx(R.anchor))%N)+N)%N];
+ for(let d=1;d<=nd;d++){const n=dayNo(y,m,d),h=holAt(y,m,d),e=who(n);
+  rows.push({d,dow:TH_DOW_FULL[new Date(y,m-1,d).getDay()],off:h.off,prep:rosName(who(n-1)),day:h.off?rosName(e):'/',eve:rosName(e),chk:'ผจก.'+String(S.office).replace(/^กฟส\./,''),note:h.name,eveId:e.id,dayId:h.off?e.id:''})}
+ return rows}
+function rosSummary(rows){const R=rosRot();return R.order.map((e,i)=>({i:i+1,name:rosName(e),eve:rows.filter(r=>r.eveId===e.id).length,day:rows.filter(r=>r.dayId===e.id).length}))}
+const rosMonths=()=>{const out=[],t=new Date();const endIdx=Math.max(t.getFullYear()*12+t.getMonth()+12,(S.yearBE-543)*12+S.month-1+1);
+ for(let i=ROS_START.y*12+ROS_START.m-1;i<=endIdx;i++)out.push({y:Math.floor(i/12),m:i%12+1});return out};
+const rosLabel=o=>TH_MONTHS[o.m-1]+' '+(o.y+543);
+let rosCur=null;
+function renderRoster(){const ms=rosMonths();const opt=ms.map(o=>`<option value="${o.y}-${o.m}">${rosLabel(o)}</option>`).join('');
+ if(!rosCur){const y=S.yearBE-543,m=+S.month;rosCur=ms.some(o=>o.y===y&&o.m===m)?{y,m}:ROS_START}
+ for(const id of ['rosMonth','rosFrom','rosTo']){const el=$('#'+id),keep=el.value;el.innerHTML=opt;el.value=keep||''}
+ $('#rosMonth').value=rosCur.y+'-'+rosCur.m;if(!$('#rosFrom').value)$('#rosFrom').value=ROS_START.y+'-'+ROS_START.m;if(!$('#rosTo').value)$('#rosTo').value=rosCur.y+'-'+rosCur.m;
+ const rows=rosterRows(rosCur.y,rosCur.m);
+ if(!rows.length){$('#tblRos').innerHTML='';$('#tblRosSum').innerHTML='';$('#rosNote').innerHTML='<div class="note warn">ยังไม่ได้ตั้งลำดับเวรในฐานข้อมูล (duty_config → standby.rotOrder)</div>';return}
+ $('#rosNote').innerHTML='';
+ let h=`<thead><tr><th colspan="7" style="font-size:16px">ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง ${esc(S.office)}<br>ประจำเดือน ${rosLabel(rosCur)}</th></tr><tr><th rowspan="2">วันที่</th><th rowspan="2">วัน</th><th>00.30-08.30 น.</th><th>08.30-16.30 น.</th><th>16.30-00.30 น.</th><th rowspan="2">ผู้ตรวจเวรฯ</th><th rowspan="2">หมายเหตุ</th></tr><tr><th>เตรียมพร้อม</th><th>Standby</th><th>Standby</th></tr></thead><tbody>`;
+ rows.forEach(r=>{h+=`<tr class="${r.off?'off':''}"><td>${r.d}</td><td>${r.dow}</td><td>${esc(r.prep)}</td><td>${esc(r.day)}</td><td>${esc(r.eve)}</td><td>${esc(r.chk)}</td><td class="nt">${esc(r.note)}</td></tr>`});
+ $('#tblRos').innerHTML=h+'</tbody>';
+ $('#tblRosSum').innerHTML='<thead><tr><th>ลำดับ</th><th>ชื่อ</th><th>เวร 16.30-00.30</th><th>Standby 08.30-16.30</th></tr></thead><tbody>'+rosSummary(rows).map(x=>`<tr><td>${x.i}</td><td>${esc(x.name)}</td><td>${x.eve}</td><td>${x.day}</td></tr>`).join('')+'</tbody>';
+ const inDoc=rosCur.y+543===+S.yearBE&&rosCur.m===+S.month;
+ $('#rosHol').innerHTML=inDoc?'<span style="color:var(--muted)">วันหยุดของเดือนนี้ใช้ตามขั้นตอน 3/4 (รวมวันหยุดพิเศษที่เพิ่มเอง)</span>':'<span style="color:var(--muted)">วันหยุดใช้วันหยุดนักขัตฤกษ์และวันชดเชยในระบบ · วันหยุดพิเศษที่เพิ่มเอง เปิดเดือนนั้นที่ขั้นตอน 1 ก่อนจึงจะนับ</span>'}
+$('#rosMonth').onchange=()=>{const [y,m]=$('#rosMonth').value.split('-').map(Number);rosCur={y,m};renderRoster()};
+async function exportRoster(kind){const rows=rosterRows(rosCur.y,rosCur.m);if(!rows.length){note('ยังไม่ได้ตั้งลำดับเวรในฐานข้อมูล');return}
+ const c=await drawFormCanvas({rows,sub:'ประจำเดือน'+rosLabel(rosCur),lab:'อนุมัติ'}),jb=await jpegBlob(c);
+ const base=`Standby_Roster_${rosCur.y+543}-${String(rosCur.m).padStart(2,'0')}`;
+ const ok=kind==='pdf'?await dl(await pdfFromJpeg(jb,c.width,c.height),base+'.pdf'):await dl(jb,base+'.jpg');if(ok)toast('ส่งออก '+(kind==='pdf'?'PDF':'JPEG')+' แล้ว')}
+$('#btnRosPdf').onclick=()=>exportRoster('pdf');$('#btnRosJpg').onclick=()=>exportRoster('jpg');
+// Excel: เดือนละชีต รูปแบบตามไฟล์ตัวอย่าง (TH Sarabun New 16, หัวตารางสีฟ้า, วันหยุดพื้นเหลืองตัวแดง, ตารางสรุปด้านขวา)
+async function exportRosterXlsx(){const [fy,fm]=$('#rosFrom').value.split('-').map(Number),[ty,tm]=$('#rosTo').value.split('-').map(Number);
+ const a=fy*12+fm-1,b=ty*12+tm-1;if(b<a){note('เดือนเริ่มต้องไม่หลังเดือนสุดท้าย');return}if(b-a>23){note('ส่งออกได้ครั้งละไม่เกิน 24 เดือน');return}
+ const months=[];for(let i=a;i<=b;i++)months.push({y:Math.floor(i/12),m:i%12+1});if(!rosRot().order.length){note('ยังไม่ได้ตั้งลำดับเวรในฐานข้อมูล');return}
+ const SH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+ const col=i=>String.fromCharCode(65+i);
+ const cellX=(r,ci,v,st)=>{const ref=col(ci)+r;if(v===''||v==null)return `<c r="${ref}" s="${st}"/>`;
+  return typeof v==='number'?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`};
+ const sheets=months.map(({y,m})=>{const rows=rosterRows(y,m),sum=rosSummary(rows);const R=[];
+  const row=(r,cells,ht)=>R.push(`<row r="${r}"${ht?` ht="${ht}" customHeight="1"`:''}>${cells.join('')}</row>`);
+  const sumCells=r=>{const k=r-3;if(r===2)return[cellX(2,8,'ลำดับ',7),cellX(2,9,'ชื่อ',7),cellX(2,10,'เวร 16.30-00.30',7),cellX(2,11,'Standby 08.30-16.30',7)];
+   const x=sum[k];return x?[cellX(r,8,x.i,8),cellX(r,9,x.name,8),cellX(r,10,x.eve,8),cellX(r,11,x.day,8)]:[]};
+  row(1,[cellX(1,0,`ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง ${S.office}\nประจำเดือน ${TH_MONTHS[m-1]} ${y+543}`,1),...[1,2,3,4,5,6].map(i=>cellX(1,i,'',1))],48);
+  row(2,[cellX(2,0,'วันที่',2),cellX(2,1,'วัน',2),cellX(2,2,'00.30-08.30 น.',2),cellX(2,3,'08.30-16.30 น.',2),cellX(2,4,'16.30-00.30 น.',2),cellX(2,5,'ผู้ตรวจเวรฯ',2),cellX(2,6,'หมายเหตุ',2),...sumCells(2)]);
+  row(3,[cellX(3,0,'',2),cellX(3,1,'',2),cellX(3,2,'เตรียมพร้อม',2),cellX(3,3,'Standby',2),cellX(3,4,'Standby',2),cellX(3,5,'',2),cellX(3,6,'',2),...sumCells(3)]);
+  rows.forEach((x,i)=>{const r=4+i,st=x.off?4:3;row(r,[cellX(r,0,x.d,st),cellX(r,1,x.dow,st),cellX(r,2,x.prep,st),cellX(r,3,x.day,st),cellX(r,4,x.eve,st),cellX(r,5,x.chk,st),cellX(r,6,x.note,st),...sumCells(r)],24)});
+  const s0=4+rows.length+1;
+  row(s0,[cellX(s0,4,'อนุมัติ...............................................',6)]);row(s0+1,[cellX(s0+1,4,'( '+S.sup+' )',6)]);row(s0+2,[cellX(s0+2,4,S.supPosShort||'',6)]);
+  const last=s0+2;
+  return{name:SH[m-1]+String(y+543).slice(-2),xml:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><sheetFormatPr defaultRowHeight="24"/><cols>${[7,11,16,16,16,16,40,3,8,14,18,22].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${R.join('')}</sheetData><mergeCells count="5"><mergeCell ref="A1:G1"/><mergeCell ref="A2:A3"/><mergeCell ref="B2:B3"/><mergeCell ref="F2:F3"/><mergeCell ref="G2:G3"/></mergeCells><pageMargins left="0.5" right="0.4" top="0.5" bottom="0.4" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/></worksheet>`,last}});
+ const z=new JSZip();
+ z.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+ z.file('_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+ z.file('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${X(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${sheets.map((s,i)=>`<definedName name="_xlnm.Print_Area" localSheetId="${i}">'${X(s.name)}'!$A$1:$G$${s.last}</definedName>`).join('')}</definedNames></workbook>`);
+ z.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+ const B='<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>';
+ const AL='<alignment horizontal="center" vertical="center" wrapText="1"/>';
+ z.file('xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="16"/><name val="TH Sarabun New"/><family val="2"/></font><font><b/><sz val="16"/><name val="TH Sarabun New"/><family val="2"/></font><font><sz val="16"/><color rgb="FFFF0000"/><name val="TH Sarabun New"/><family val="2"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${B}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${AL}</xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">${AL}</xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+ sheets.forEach((sh,i)=>z.file(`xl/worksheets/sheet${i+1}.xml`,sh.xml));
+ const blob=await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ const name=`Standby_Roster_${fy+543}-${String(fm).padStart(2,'0')}_to_${ty+543}-${String(tm).padStart(2,'0')}.xlsx`;
+ if(await dl(blob,name))toast('ส่งออก Excel แล้ว ('+months.length+' เดือน)')}
+$('#btnRosXlsx').onclick=exportRosterXlsx;
 /* ---------- STEP 4 ---------- */
 function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th></tr></thead><tbody>';
  S.staff.forEach((p,i)=>{const c=T.per[i];h+=`<tr><td>${esc(p.name)}</td><td class="num">${c.shifts}</td><td class="num">${fmt(c.hr)}</td><td class="num">${fmt(c.rate)}</td><td class="num">${fmt(c.rounded)}</td></tr>`});
@@ -641,7 +726,7 @@ function memoPreview(T){const wt=['ปฏิบัติงานให้หน
  <p style="margin:4px 0">โดยให้ ${esc(S.sup)} ${esc(S.supPos)} เป็นผู้ควบคุมการปฏิบัติงาน</p><div class="c" style="margin-top:20px">(${esc(S.sup)})<br>${esc(S.supPosShort)}</div>`}
 
 function updBar(){const T=totals();$('#barTotal').textContent=fmt(T.grand)+' ฿';$('#barSub').textContent=`${S.office} · ${monthName()} · ${S.staff.length} คน · ${T.sh} กะ`}
-function render(s){if(s==1)bindForm();if(s==2)renderStaff();if(s==3)renderSched();if(s==4)renderCalc();if(s==5)renderPlan();updBar()}
+function render(s){if(s==1)bindForm();if(s==2)renderStaff();if(s==3)renderSched();if(s==4)renderCalc();if(s==5)renderPlan();if(s==6)renderRoster();updBar()}
 
 /* ---------- JSON / reset / theme ---------- */
 const DLP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
