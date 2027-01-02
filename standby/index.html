@@ -57,6 +57,12 @@ table.t tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .holi.off{opacity:.6;text-decoration:line-through}
 .holi .x{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:15px;padding:0 4px;min-height:0}
 .holadd{display:flex;gap:6px;flex-wrap:wrap}.holadd select,.holadd input{font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)}.holadd input{flex:1;min-width:180px}
+/* ตารางเวรรายวันแบบฟอร์ม */
+.formtbl{border-collapse:collapse;width:100%;min-width:640px;text-align:center;font-size:14.5px}
+.formtbl th,.formtbl td{border:1px solid var(--line);padding:4px 6px}
+.formtbl thead th{background:var(--panel);font-weight:700}
+.formtbl tr.off td{background:#fdf1cf;color:#c4161c;font-weight:600}
+.formtbl td.nt{text-align:left;font-size:13.5px}
 /* ตารางเวร */
 .sched{border-collapse:separate;border-spacing:0;font-size:13.5px}
 .sched th,.sched td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;padding:0}
@@ -185,9 +191,11 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <div class="card"><h2>3. ตารางเวรอนุมัติ <span id="planTitle" style="color:var(--muted);font-weight:500"></span></h2>
 <p class="sub">ตารางเวรที่จัดไว้ล่วงหน้า แยกจากบันทึกการอยู่เวรและยอดเงิน · จัดเวรวนตามลำดับรายชื่อ: วันทำงาน 1 คน (กะ ๓) วันหยุดและเสาร์-อาทิตย์แยก 2 คน (กะ ๒ กับกะ ๓) และไม่ให้คนเดิมอยู่เวรวันติดกัน · คลิกช่องเพื่อแก้ได้ (ว่าง → กะ ๓ → กะ ๒+๓ → กะ ๒ → ว่าง)</p>
 <div class="legend"><span><i style="background:#5b2a86"></i>กะ ๓ 16:30-00:30</span><span><i style="background:#d9a441"></i>กะ ๒ 08:30-16:30</span><span><i style="background:linear-gradient(135deg,#d9a441 50%,#5b2a86 50%)"></i>กะ ๒+๓ (วันหยุด)</span><span><i style="background:var(--hol);border:1px solid var(--line)"></i>วันหยุด</span></div>
-<div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">เริ่มวันที่ 1 จาก <select id="planStart" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></select></label><button class="sm primary" id="btnPlanAuto">จัดเวรวนตามลำดับ</button><button class="sm" id="btnPlanClear">ล้างตารางเวรอนุมัติ</button></div>
+<div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">รูปแบบ <select id="planMode" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"><option value="form">ตามตารางเวร กฟส. (ศุกร์-เสาร์-อาทิตย์คนเดียวกัน)</option><option value="split">แยกคนวันหยุด ไม่อยู่เวรวันติดกัน</option></select></label><label id="planStartL" style="display:flex;align-items:center;gap:6px;font-size:14px">เริ่มวันที่ 1 จาก <select id="planStart" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></select></label><button class="sm primary" id="btnPlanAuto">จัดเวรวนตามลำดับ</button><button class="sm" id="btnPlanClear">ล้างตารางเวรอนุมัติ</button></div>
+<div id="planRule" class="note info" style="margin:6px 0"></div>
 <div class="scroll" style="max-height:70vh"><table class="sched" id="tblPlan"></table></div>
 <div id="planNote"></div>
+<h3 style="margin:18px 0 6px">ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (รายวัน)</h3><div class="scroll"><table class="formtbl" id="tblForm"></table></div>
 <div id="holPlan"></div>
 </div></section>
 
@@ -204,7 +212,8 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <p class="big" id="sumBig" style="margin:12px 0 0">0.00</p><p class="baht" id="sumText"></p>
 <h3>ส่งออก</h3>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optMemo" checked> บันทึกขออนุมัติ</label>
-<label style="display:flex;gap:8px;font-size:15px;padding-left:24px"><input type="checkbox" id="optPlan" checked> แนบตารางเวรอนุมัติท้ายบันทึก (หน้าแนวนอน)</label>
+<label style="display:flex;gap:8px;font-size:15px;padding-left:24px"><input type="checkbox" id="optPlan" checked> แนบตารางเวรอนุมัติท้ายบันทึก</label>
+<label style="display:flex;gap:8px;font-size:15px;padding-left:48px;align-items:center">แบบ <select id="optPlanLayout" style="font:inherit;font-size:14px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"><option value="form">ตารางเวรรายวัน (แนวตั้ง)</option><option value="grid">ตารางคน × วัน (แนวนอน)</option></select></label>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optVoucher" checked> ใบสำคัญจ่ายเงิน</label>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optPerson" checked> รายละเอียดรายคน (กพ.35 - ร.32)</label>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optLogo" checked> ใส่ตราสัญลักษณ์จากไฟล์เดิม</label>
@@ -245,7 +254,7 @@ const SAMPLE={
  month:11,yearBE:2569,region:'กฟฉ.3',tWork:'16.30น.  ถึง  00.30น.',tHoliday:'08.30น. ถึง 16.30น.',wt:1,wtRef:'',
  sup:'นายอำนาจ เกษรบัว',supPos:'ผจก.กฟส.จอมพระ',supPosShort:'ผจก.กฟส.จพ.',claimant:'',account:'520100080',
  accountName:'เงินค่าอยู่เวรปฏิบัติการระบบไฟฟ้าแบบเฝ้าระวัง(Standby) ของ กฟส.จอมพระ',costCenter:'F304104001',budget:'ทำการ',
- divisor:210,hrs:8,totalMode:'rounded',holAdd:[],holRemove:[],holNames:{},plan:{},planStart:'',
+ divisor:210,hrs:8,totalMode:'rounded',holAdd:[],holRemove:[],holNames:{},plan:{},planStart:'',planMode:'form',
  staff:[]};
 const HOSTED=/^https?:$/.test(location.protocol);
 let S;
@@ -309,7 +318,7 @@ function applyFixed(){const c=DB.cfg||{};S.docPrefix=c.docNo||S.docPrefix||DOC_P
  if(c.manager)S.sup=c.manager;if(c.managerTitle){S.supPosShort=c.managerTitle;S.supPos=c.managerTitle.replace(S.officeAbbr,S.office)}
  S.docNum=String(S.docNum??'').trim();S.docNo=S.docPrefix+' '+(S.docNum||'            /'+S.yearBE)}
 function newDoc(cfg,month,yearBE){const keep=S||SAMPLE;const n=structuredClone(SAMPLE);
- for(const k of ['office','officeAbbr','to','dear','region','tWork','tHoliday','wt','wtRef','sup','supPos','supPosShort','account','accountName','costCenter','budget','divisor','hrs','totalMode'])if(keep[k]!==undefined)n[k]=keep[k];
+ for(const k of ['planMode','office','officeAbbr','to','dear','region','tWork','tHoliday','wt','wtRef','sup','supPos','supPosShort','account','accountName','costCenter','budget','divisor','hrs','totalMode'])if(keep[k]!==undefined)n[k]=keep[k];
  n.month=month;n.yearBE=yearBE;
  if(cfg.manager)n.sup=cfg.manager;if(cfg.managerTitle)n.supPosShort=cfg.managerTitle;if(cfg.account)n.account=cfg.account;if(cfg.costCenter)n.costCenter=cfg.costCenter;
  n.docNum='';
@@ -478,14 +487,45 @@ function renderPlan(){const nd=daysIn(),t=$('#tblPlan');if(!S.plan||typeof S.pla
  h+=`<td class="tot"><b>${all}</b></td></tr></tbody>`;t.innerHTML=S.staff.length?h:'';
  let n='';if(!S.staff.length)n='<div class="note warn">ยังไม่มีรายชื่อผู้อยู่เวร — เพิ่มได้ที่ขั้นตอน 2</div>';
  else{if(miss.length)n+=`<div class="note bad">ยังไม่มีผู้อยู่เวรครบในวันที่: ${miss.join(', ')}</div>`;if(dup.length)n+=`<div class="note warn">มีผู้อยู่เวรซ้ำกะเดียวกันในวันที่: ${dup.join(', ')}</div>`;if(!miss.length&&!dup.length)n='<div class="note ok">ครอบคลุมครบทุกวัน ไม่มีเวรซ้ำ</div>'}
- $('#planNote').innerHTML=n;bindHol($('#holPlan'),renderPlan)}
+ $('#planNote').innerHTML=n;bindHol($('#holPlan'),renderPlan);renderRule();renderForm()}
 $('#planStart').onchange=()=>{S.planStart=$('#planStart').value;save()};
 $('#tblPlan').onclick=e=>{const th=e.target.closest('th.dh');if(th){toggleHol(+th.dataset.d);save();renderPlan();updBar();return}const td=e.target.closest('td.c');if(!td)return;const pl=planOf(S.staff[+td.dataset.i]),d=+td.dataset.d,cur=pl[d]||'';
  const nx=CYCLE[(CYCLE.indexOf(cur)+1)%CYCLE.length];if(nx)pl[d]=nx;else delete pl[d];save();renderPlan()};
 $('#btnPlanClear').onclick=async()=>{if(await ask('ล้างตารางเวรอนุมัติของทุกคน?')){S.plan={};save();renderPlan()}};
+/* ---------- รูปแบบตามตารางเวร กฟส.จอมพระ ----------
+ 16.30-00.30 หมุนทีละคนในวันจันทร์-ศุกร์ เสาร์-อาทิตย์เป็นคนเดียวกับวันศุกร์ · วันหยุดคนเดียวกันอยู่ 08.30-00.30
+ 00.30-08.30 (เตรียมพร้อม) คือคนที่อยู่ 16.30 ของวันก่อน · ลำดับและวันตั้งต้นอยู่ใน duty_config (rotOrder, rotAnchor) */
+const dayNo=(y,m,d)=>Math.floor(Date.UTC(y,m-1,d)/864e5);
+const wkIdx=n=>{const w=(n+3)%7;return 5*Math.floor((n+3)/7)+Math.min(w,4)}; // เสาร์/อาทิตย์ นับเป็นวันศุกร์
+function rotCfg(){const c=DB.cfg||{};const ids=S.staff.map(p=>p.id);
+ if(Array.isArray(c.rotOrder)&&c.rotAnchor){const order=c.rotOrder.filter(id=>ids.includes(id));const [y,m,d]=String(c.rotAnchor).split('-').map(Number);
+  if(order.length)return{order,anchor:dayNo(y,m,d),label:`ลำดับจากฐานข้อมูล ตั้งต้น ${d} ${TH_MONTHS[m-1]} ${y+543}`,fixed:true}}
+ const st=S.staff.findIndex(p=>(p.id||p.name)===S.planStart);const order=S.staff.map(p=>p.id||p.name);if(st>0)order.push(...order.splice(0,st));
+ return{order,anchor:dayNo(S.yearBE-543,S.month,1),label:'ลำดับตามขั้นตอน 2 เริ่มวันที่ 1 จากคนที่เลือก',fixed:false}}
+function rotPersonAt(n,R){const N=R.order.length;const i=(((wkIdx(n)-wkIdx(R.anchor))%N)+N)%N;return S.staff.find(p=>(p.id||p.name)===R.order[i])}
+const firstName=p=>p?String(p.name||'').split(/\s+/)[0].replace(/^(นางสาว|นาย|นาง|น\.ส\.)/,''):'';
+const TH_DOW_FULL=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+function planWho(d,code){return S.staff.find(p=>{const v=planOf(p)[d]||'';return v.includes(code)})}
+function formRows(){const nd=daysIn(),y=S.yearBE-543,rows=[];const R=S.planMode==='form'?rotCfg():null;
+ for(let d=1;d<=nd;d++){const off=isHoliday(d),dow=new Date(y,S.month-1,d).getDay();
+  let prep;if(d>1)prep=firstName(planWho(d-1,'3'));else prep=R?firstName(rotPersonAt(dayNo(y,S.month,1)-1,R)):'';
+  rows.push({d,dow:TH_DOW_FULL[dow],off,prep:prep||'-',day:off?(firstName(planWho(d,'2'))||'-'):'/',eve:firstName(planWho(d,'3'))||'-',chk:'ผจก.'+String(S.office).replace(/^กฟส\./,''),note:holName(d)})}
+ return rows}
+function renderForm(){const t=$('#tblForm');if(!t)return;if(!S.staff.length){t.innerHTML='';return}
+ let h='<thead><tr><th rowspan="2">วันที่</th><th rowspan="2">วัน</th><th>00.30-08.30 น.</th><th>08.30-16.30 น.</th><th>16.30-00.30 น.</th><th rowspan="2">ผู้ตรวจเวรฯ</th><th rowspan="2">หมายเหตุ</th></tr><tr><th>เตรียมพร้อม</th><th>Standby</th><th>Standby</th></tr></thead><tbody>';
+ formRows().forEach(r=>{h+=`<tr class="${r.off?'off':''}"><td>${r.d}</td><td>${r.dow}</td><td>${esc(r.prep)}</td><td>${esc(r.day)}</td><td>${esc(r.eve)}</td><td>${esc(r.chk)}</td><td class="nt">${esc(r.note)}</td></tr>`});
+ t.innerHTML=h+'</tbody>'}
+function renderRule(){const f=S.planMode==='form';$('#planMode').value=f?'form':'split';const R=rotCfg();
+ $('#planStartL').style.display=f&&R.fixed?'none':'';
+ $('#planRule').innerHTML=f?`<b>ตามตารางเวร กฟส.</b> · 16.30-00.30 หมุนทีละคนวันจันทร์-ศุกร์ เสาร์-อาทิตย์เป็นคนเดียวกับวันศุกร์ · วันหยุดคนเดียวกันอยู่ 08.30-00.30 · 00.30-08.30 เตรียมพร้อมคือคนที่อยู่ 16.30 ของวันก่อน<br>${esc(R.label)}: ${R.order.map((id,i)=>(i+1)+'.'+esc(firstName(S.staff.find(p=>(p.id||p.name)===id)))).join('  ')}`
+  :'<b>แยกคนวันหยุด</b> · วันทำงาน 1 คน (กะ ๓) · วันหยุดและเสาร์-อาทิตย์แยก 2 คน (กะ ๒ กับกะ ๓) · ไม่ให้คนเดิมอยู่เวรวันติดกัน'}
+$('#planMode').onchange=()=>{S.planMode=$('#planMode').value;save();renderPlan()};
+function autoForm(){const R=rotCfg(),y=S.yearBE-543;S.plan={};
+ for(let d=1;d<=daysIn();d++){const p=rotPersonAt(dayNo(y,S.month,d),R);if(p)planOf(p)[d]=isHoliday(d)?'23':'3'}}
 $('#btnPlanAuto').onclick=async()=>{if(!S.staff.length)return;const has=Object.values(S.plan||{}).some(o=>Object.keys(o).length);
  if(has&&!await ask('จัดเวรวนตามลำดับรายชื่อทั้งเดือนใหม่ (ทับตารางเวรอนุมัติเดิม)?'))return;
- S.planStart=$('#planStart').value;S.plan={};let k=Math.max(0,S.staff.findIndex(p=>(p.id||p.name)===S.planStart));
+ S.planStart=$('#planStart').value;if(S.planMode==='form'){autoForm();save();renderPlan();toast('จัดเวรตามตารางเวร กฟส. แล้ว');return}
+ S.plan={};let k=Math.max(0,S.staff.findIndex(p=>(p.id||p.name)===S.planStart));
  // วันทำงาน: 1 คน (กะ ๓) · วันหยุด/เสาร์-อาทิตย์: แยก 2 คน (กะ ๒ และกะ ๓) · ไม่ให้คนเดิมอยู่เวรวันติดกัน
  const N=S.staff.length;let prev=new Set(),warn=false;
  for(let d=1;d<=daysIn();d++){const slots=isHoliday(d)?['2','3']:['3'];const today=new Set();
@@ -549,7 +589,7 @@ $('#btnTheme').onclick=()=>{const r=document.documentElement;const dark=r.datase
 const X=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const FONT='TH Sarabun New';
 function run(t,o={}){const sz=(o.sz||16)*2;const f=o.font||FONT;
- return `<w:r><w:rPr>${f!==FONT?`<w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:cs="${f}"/>`:''}${o.b?'<w:b/><w:bCs/>':''}${o.u?'<w:u w:val="single"/>':''}${sz!==32?`<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`:''}</w:rPr>${String(t).split('\t').map((s,i)=>(i?'<w:tab/>':'')+(s?`<w:t xml:space="preserve">${X(s)}</w:t>`:'')).join('')}</w:r>`}
+ return `<w:r><w:rPr>${f!==FONT?`<w:rFonts w:ascii="${f}" w:hAnsi="${f}" w:cs="${f}"/>`:''}${o.b?'<w:b/><w:bCs/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}${o.u?'<w:u w:val="single"/>':''}${sz!==32?`<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`:''}</w:rPr>${String(t).split('\t').map((s,i)=>(i?'<w:tab/>':'')+(s?`<w:t xml:space="preserve">${X(s)}</w:t>`:'')).join('')}</w:r>`}
 function para(runs,o={}){if(typeof runs==='string'&&!runs.startsWith('<w:r>'))runs=run(runs,o);
  const tabs=o.tabs?`<w:tabs>${o.tabs.map(t=>`<w:tab w:val="${t.a||'left'}" w:pos="${t.p}"/>`).join('')}</w:tabs>`:'';
  return `<w:p><w:pPr>${o.keep?'<w:keepNext/>':''}${o.pb?'<w:pageBreakBefore/>':''}${o.border?'<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr>':''}${tabs}${o.before||o.after||o.line?`<w:spacing w:before="${o.before||0}" w:after="${o.after||0}" w:line="${o.line||240}" w:lineRule="auto"/>`:''}${o.ind?`<w:ind w:left="${o.ind}" ${o.first?`w:firstLine="${o.first}"`:''}/>`:(o.first?`<w:ind w:firstLine="${o.first}"/>`:'')}${o.al&&o.al!=='left'?`<w:jc w:val="${o.al}"/>`:''}</w:pPr>${runs}</w:p>`}
@@ -566,6 +606,23 @@ const sect=(last)=>`<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="$
 const TW=11906-Math.round(2.8*CM); // text width
 const sectP=(land)=>`<w:p><w:pPr><w:sectPr>${land?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${Math.round((land?1.2:1.5)*CM)}" w:right="${Math.round(1.0*CM)}" w:bottom="${Math.round(1.0*CM)}" w:left="${Math.round((land?1.2:1.8)*CM)}" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr></w:pPr></w:p>`;
 function planHas(){return S.staff.some(p=>Object.keys((S.plan||{})[p.id||p.name||'']||{}).length)}
+
+// ตารางเวรรายวัน แบบฟอร์มตารางเวร กฟส. (A4 แนวตั้ง)
+function docPlanForm(){const o=[];const tw=TW;const g=[650,1150,1650,1650,1650,1400];g.push(tw-g.reduce((a,b)=>a+b,0));
+ o.push(para(run('ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง '+S.office,{sz:16,b:true}),{al:'center',pb:true}));
+ o.push(para(run(`ประจำเดือน${monthName()}  (แนบท้ายบันทึกเลขที่ ${S.docNo})`,{sz:14}),{al:'center',after:100}));
+ const H={fill:'E3EDF2'};const T=(t,b)=>para(run(t,{sz:12,b}),{al:'center'});
+ const rows=[{c:[cell(T('วันที่',1),g[0],{...H,vm:'r'}),cell(T('วัน',1),g[1],{...H,vm:'r'}),cell(T('00.30-08.30 น.',1),g[2],H),cell(T('08.30-16.30 น.',1),g[3],H),cell(T('16.30-00.30 น.',1),g[4],H),cell(T('ผู้ตรวจเวรฯ',1),g[5],{...H,vm:'r'}),cell(T('หมายเหตุ',1),g[6],{...H,vm:'r'})]},
+  {c:[cell('',g[0],{...H,vm:'c'}),cell('',g[1],{...H,vm:'c'}),cell(T('เตรียมพร้อม',1),g[2],H),cell(T('Standby',1),g[3],H),cell(T('Standby',1),g[4],H),cell('',g[5],{...H,vm:'c'}),cell('',g[6],{...H,vm:'c'})]}];
+ formRows().forEach(r=>{const f=r.off?{fill:'FDF1CF'}:{};const R=(t,al)=>para(run(t,{sz:12,b:r.off,color:r.off?'C4161C':''}),{al:al||'center'});
+  rows.push({h:330,c:[cell(R(String(r.d)),g[0],f),cell(R(r.dow),g[1],f),cell(R(r.prep),g[2],f),cell(R(r.day),g[3],f),cell(R(r.eve),g[4],f),cell(R(r.chk),g[5],f),cell(R(r.note,'left'),g[6],f)]})});
+ o.push(table(g,rows));
+ o.push(para('',{after:300}));
+ o.push(para(run('ลงชื่อ ..................................................... ผู้จัดตารางเวร',{sz:14}),{ind:4200}));
+ o.push(para(run('( ..................................................... )',{sz:14}),{ind:4700,after:120}));
+ o.push(para(run('ลงชื่อ ..................................................... ผู้ควบคุมการปฏิบัติงาน',{sz:14}),{ind:4200,before:120}));
+ o.push(para(run('( '+S.sup+' )',{sz:14}),{ind:4700}));o.push(para(run(S.supPosShort||'',{sz:14}),{ind:4700}));
+ return o.join('')}
 // ตารางเวรอนุมัติ แนบท้ายบันทึก (หน้า A4 แนวนอน)
 function docPlan(){const o=[];const nd=daysIn();const tw=16838-Math.round(2.2*CM);const nmW=2500,totW=560,dW=Math.floor((tw-nmW-totW-400)/nd);
  o.push(para(run('ตารางเวรอนุมัติ การอยู่เวรปฏิบัติการระบบไฟฟ้าแบบเฝ้าระวัง (Standby)',{sz:16,b:true}),{al:'center'}));
@@ -680,7 +737,7 @@ async function exportDocx(){if(!S.staff.length){note('ยังไม่มี�
  const T=totals();const logo=$('#optLogo').checked;imgId=0;
  const parts=[];let first=true;
  if($('#optMemo').checked){const wp=$('#optPlan').checked&&planHas();parts.push(docMemo(T,logo,wp));first=false;
-  if(wp){parts.push(sectP(false)+docPlan()+sectP(true));first=true}}
+  if(wp){if($('#optPlanLayout').value==='grid'){parts.push(sectP(false)+docPlan()+sectP(true));first=true}else parts.push(docPlanForm())}}
  if($('#optVoucher').checked){parts.push(docVoucher(T,logo,first));first=false}
  if($('#optPerson').checked)S.staff.forEach((p,i)=>{parts.push(docPerson(p,T.per[i],first));first=false});
  if(!parts.length){note('เลือกอย่างน้อย 1 ส่วนเพื่อส่งออก');return}
