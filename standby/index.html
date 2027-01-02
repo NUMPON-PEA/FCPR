@@ -321,7 +321,10 @@ async function refreshLogs(manual){if(!HOSTED||!ADMIN||!loaded)return;const mk=m
  catch(e){setSync('ดึงเวรไม่สำเร็จ: '+e.message,'bad')}}
 const DOC_PREFIX_DEFAULT='ฉ.3 กฟส.จพ.';
 function applyFixed(){const c=DB.cfg||{};S.docPrefix=c.docNo||S.docPrefix||DOC_PREFIX_DEFAULT;
- if(c.manager)S.sup=c.manager;if(c.managerTitle){S.supPosShort=c.managerTitle;S.supPos=c.managerTitle.replace(S.officeAbbr,S.office)}
+ // ผู้ควบคุมการปฏิบัติงาน = พนักงานหมวดสิทธิ์ ผู้จัดการ (role manager) ในตาราง fcpr_employees · ไม่มีจึงใช้ค่าใน duty_config
+ const mg=(DB.employees||[]).find(e=>e.role==='manager');
+ if(mg){S.sup=[mg.name,mg.surname].filter(Boolean).join(' ');const pos=mg.position||c.managerTitle||'';S.supPos=pos.replace(S.officeAbbr,S.office);S.supPosShort=S.supPos.replace(S.office,S.officeAbbr)}
+ else{if(c.manager)S.sup=c.manager;if(c.managerTitle){S.supPosShort=c.managerTitle;S.supPos=c.managerTitle.replace(S.officeAbbr,S.office)}}
  S.docNum=String(S.docNum??'').trim();S.docNo=S.docPrefix+' '+(S.docNum||'            /'+S.yearBE)}
 function newDoc(cfg,month,yearBE){const keep=S||SAMPLE;const n=structuredClone(SAMPLE);
  for(const k of ['planMode','office','officeAbbr','to','dear','region','tWork','tHoliday','wt','wtRef','sup','supPos','supPosShort','account','accountName','costCenter','budget','divisor','hrs','totalMode'])if(keep[k]!==undefined)n[k]=keep[k];
@@ -429,7 +432,7 @@ const selM=document.querySelector('[data-k=month]');TH_MONTHS.forEach((m,i)=>sel
 function fillClaimant(){const s=$('#selClaimant');s.innerHTML='';S.staff.forEach(p=>s.add(new Option(p.name+' ('+p.id+')',p.id)));if(!S.staff.some(p=>p.id===S.claimant))S.claimant=(S.staff[0]||{}).id||'';s.value=S.claimant}
 function bindForm(){fillClaimant();if(HOSTED){applyFixed();$('#docPrefix').textContent=S.docPrefix;$('#docNum').value=S.docNum||'';
   $('#docNum').oninput=()=>{S.docNum=$('#docNum').value;applyFixed();save()};
-  $('#supView').textContent=S.sup?`${S.sup} · ${S.supPos}`:'ยังไม่ได้ตั้งค่าผู้จัดการในฐานข้อมูล (duty_config → standby.manager)'}$$('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';
+  $('#supView').textContent=S.sup?`${S.sup} · ${S.supPos}`:'ยังไม่มีพนักงานหมวดสิทธิ์ ผู้จัดการ ในฐานข้อมูล (ตั้งได้ที่หน้า Admin → พนักงานและสิทธิ์เข้าถึง)'}$$('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';
   el.oninput=el.onchange=ev=>{if(el.dataset.k==='yearBE'&&(ev.type==='input'||!(+el.value>=2500&&+el.value<=2700)))return;S[el.dataset.k]=el.dataset.num?Number(el.value):el.value;
    if(el.dataset.k==='month'||el.dataset.k==='yearBE'){S.holAdd=[];S.holRemove=[];S.holNames={};
     if(HOSTED&&ADMIN){const m=S.month,y=S.yearBE;S.month=+loadedMonth.m;S.yearBE=+loadedMonth.y;if((m!==loadedMonth.m||y!==loadedMonth.y)&&!switching)switchMonth(m,y);return}}
@@ -593,6 +596,7 @@ $('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>expo
 /* ---------- เวอร์ชัน และแจ้งอัปเดต ----------
  ขึ้นเว็บทุกครั้ง: เพิ่มรายการบนสุดใน CHANGELOG และแก้ standby/version.json ให้ v กับ label ตรงกับรายการบนสุด */
 const CHANGELOG=[
+ {v:'2570-01-02.5',label:'V1.8 · 2 ม.ค. 2570',items:['ผู้ควบคุมการปฏิบัติงาน (ชื่อและตำแหน่ง) ดึงจากพนักงานหมวดสิทธิ์ ผู้จัดการ ในฐานข้อมูล']},
  {v:'2570-01-02.4',label:'V1.7 · 2 ม.ค. 2570',items:['ตารางเวรรายวัน (PDF, JPEG, Word): เอาช่องผู้จัดตารางเวรออก','ชื่อและตำแหน่งเต็มของผู้จัดการอยู่กึ่งกลางใต้เส้นลงชื่อ']},
  {v:'2570-01-02.3',label:'V1.6 · 2 ม.ค. 2570',items:['จัดเวรตามตารางเวร กฟส. (ศุกร์-เสาร์-อาทิตย์คนเดียวกัน) ต่อเนื่องข้ามเดือน','ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (รายวัน) บนหน้าเว็บ และแนบท้ายบันทึกใน Word','ส่งออกตารางรายวันเป็น PDF และ JPEG','แสดงเวอร์ชัน และแจ้งเมื่อมีเวอร์ชันใหม่']},
  {v:'2570-01-02.2',label:'V1.5 · 2 ม.ค. 2570',items:['วันหยุดนักขัตฤกษ์ และวันหยุดชดเชยคิดให้อัตโนมัติ','เพิ่มหรือลบวันหยุดพิเศษเองได้ (16 ธ.ค. 2569 เป็นวันหยุดพิเศษ)','จัดเวรแบบแยกคนวันหยุด และไม่ให้อยู่เวรวันติดกัน']},
