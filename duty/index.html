@@ -1020,7 +1020,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.58';
+const APP_VERSION='1.59';
 $('#appVer').textContent='v'+APP_VERSION;
 
 /* ---------- ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (ดูอย่างเดียว ข้อมูลจากระบบ Standby) ---------- */
@@ -1048,10 +1048,10 @@ function rosterRows(R,y,m){const N=R.order.length;if(!N)return[];const [ay,am,ad
  return rows}
 const ROS_FIRST={y:2026,m:11};let rosCur=null;const rosCache={};
 function rosMonths(){const t=new Date(),end=t.getFullYear()*12+t.getMonth()+12,out=[];for(let i=ROS_FIRST.y*12+ROS_FIRST.m-1;i<=end;i++)out.push({y:Math.floor(i/12),m:i%12+1});return out}
-async function rosLoad(y,m){const k=y+'-'+String(m).padStart(2,'0'),ck=rosWho+'|'+k;const b=$('#rosBody');
+async function rosLoad(y,m){const k=y+'-'+String(m).padStart(2,'0'),ck=k;const b=$('#rosBody');
  $('#rosT').textContent='ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง กฟส.จอมพระ';$('#rosSub').textContent='ประจำเดือน'+TH_MON[m-1]+' '+(y+543);$('#rosSign').innerHTML='';
  $('#rosTbl').innerHTML='<p class="rosMsg">⏳ กำลังโหลดตาราง…</p>';
- try{let R=rosCache[ck];if(!R){R=await rpc('duty_roster',{p_id:rosWho,p_month:k});rosCache[ck]=R}
+ try{let R=rosCache[ck];if(!R){R=await rpc('duty_roster_public',{p_month:k});rosCache[ck]=R}
   if(rosCur.y!==y||rosCur.m!==m)return;
   const rows=rosterRows(R,y,m);if(!rows.length){$('#rosTbl').innerHTML='<p class="rosMsg">ยังไม่ได้ตั้งลำดับเวร ติดต่อผู้ดูแลระบบ</p>';return}
   const t=new Date(),isNow=t.getFullYear()===y&&t.getMonth()+1===m,td=isNow?t.getDate():0;
@@ -1062,8 +1062,7 @@ async function rosLoad(y,m){const k=y+'-'+String(m).padStart(2,'0'),ck=rosWho+'|
  }catch(e){if(rosCur.y!==y||rosCur.m!==m)return;const m2=String(e&&e.message||e);$('#rosTbl').innerHTML='<p class="rosMsg">'+(ERR[m2]?esc(ERR[m2]):'โหลดตารางไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')+'</p>'}}
 function rosGo(y,m){const ms=rosMonths();if(!ms.some(o=>o.y===y&&o.m===m))return;rosCur={y,m};$('#rosMonth').value=y+'-'+m;
  const i=ms.findIndex(o=>o.y===y&&o.m===m);$('#rosPrev').disabled=i<=0;$('#rosNext').disabled=i>=ms.length-1;rosLoad(y,m)}
-let rosWho='';
-function openRoster(){rosWho=me?emp:idVal();if(!rosWho){const m=$('#loginMsg');if(m)m.textContent='กรอกรหัสพนักงานก่อนดูตารางเวร';toast('กรอกรหัสพนักงานก่อนดูตารางเวร');const f=$('#empId');if(f)f.focus();return}const ms=rosMonths();$('#rosMonth').innerHTML=ms.map(o=>`<option value="${o.y}-${o.m}">${TH_MON[o.m-1]} ${o.y+543}</option>`).join('');
+function openRoster(){const ms=rosMonths();$('#rosMonth').innerHTML=ms.map(o=>`<option value="${o.y}-${o.m}">${TH_MON[o.m-1]} ${o.y+543}</option>`).join('');
  const t=new Date(),cur={y:t.getFullYear(),m:t.getMonth()+1},ok=ms.some(o=>o.y===cur.y&&o.m===cur.m);const d=$('#rosDlg');if(!d.open)d.showModal();
  rosCur=ok?cur:ms[0];rosGo(rosCur.y,rosCur.m);$('#rosBody').scrollTop=0}
 for(const b of document.querySelectorAll('[data-roster]'))b.onclick=openRoster;
