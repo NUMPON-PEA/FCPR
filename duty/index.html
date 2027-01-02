@@ -156,6 +156,22 @@ nav.tabs button.on{color:var(--pea);font-weight:700}
 .quota i{display:block;height:100%;background:var(--pea)}
 dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);width:min(560px,94vw);padding:16px}
 dialog::backdrop{background:#0007}
+/* ตารางอยู่เวร (ดูอย่างเดียว) หน้าตาเหมือนไฟล์รูปจากระบบ Standby */
+.rosbtn{justify-content:flex-start;gap:12px;padding:10px 14px;min-height:60px;text-align:left;margin-bottom:12px;color:var(--pea);border-color:var(--pea)}
+.rosbtn svg{flex:none}#v-app .rosbtn{margin-bottom:92px}.rosbtn span{font-weight:700;font-size:16px;line-height:1.3}.rosbtn small{display:block;font-weight:500;font-size:13px;color:var(--mute)}
+:root[data-theme=dark] .rosbtn{color:#d58ac6}
+#rosDlg{width:min(760px,100vw);max-width:100vw;height:min(94dvh,1000px);padding:0;display:none;flex-direction:column;overflow:hidden}#rosDlg[open]{display:flex}
+.rosHead{display:flex;gap:8px;align-items:center;padding:10px 10px 8px;border-bottom:1px solid var(--line);flex:none}
+.rosHead select{flex:1;min-height:44px;font-size:16px}.rosHead button{min-height:44px;min-width:44px;padding:0 10px;font-size:22px;line-height:1}#rosClose{font-size:18px}
+.rosBody{flex:1;overflow:auto;padding:14px 8px calc(20px + env(safe-area-inset-bottom));background:#fff;color:#111;-webkit-user-select:text;user-select:text}
+.rosBody h3{margin:0;text-align:center;font-size:17px;line-height:1.35}.rosSub{margin:2px 0 10px;text-align:center;font-size:14px}
+#rosTbl table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed;letter-spacing:-.2px}
+#rosTbl th,#rosTbl td{border:1px solid #555;padding:5px 2px;text-align:center;line-height:1.25;word-break:break-word}
+#rosTbl th{background:#e3edf2;font-weight:700}#rosTbl td.nt{text-align:left;padding-left:5px;font-size:11.5px}
+#rosTbl tr.off td{background:#fdf1cf;color:#c4161c;font-weight:700}#rosTbl tr.today td{outline:2px solid #74045f;outline-offset:-2px}
+#rosTbl col.c1{width:7%}#rosTbl col.c2{width:15%}#rosTbl col.c3,#rosTbl col.c4,#rosTbl col.c5{width:16.5%}#rosTbl col.c6{width:16%}#rosTbl td.ck{white-space:nowrap;font-size:11px;padding:5px 0;letter-spacing:-.3px}
+.rosSign{margin:22px 6px 0 auto;width:max-content;max-width:100%;text-align:center;font-size:14px;line-height:1.7}
+.rosMsg{padding:30px 10px;text-align:center;color:#555}
 #updDlg{width:min(380px,90vw);text-align:center;box-shadow:0 20px 60px #0008}#updDlg::backdrop{background:#000b;backdrop-filter:blur(3px)}:root[data-theme=dark] #updDlg h3{color:#d58ac6}
 .who2{margin:12px 0 6px;font-size:14px;font-weight:600;color:var(--mute)}.who2:first-of-type{margin-top:4px}
 #empWrap{margin:0 0 10px}
@@ -285,6 +301,7 @@ dialog::backdrop{background:#0007}
       <pre class="msg" id="preview"></pre>
       <p class="muted" id="exists"></p>
     </div>
+    <button class="full rosbtn" data-roster type="button"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18M8 14h2M14 14h2M8 17.5h2"/></svg><span>ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง<small>ดูตารางเวรประจำเดือน</small></span></button>
     <div class="sendbar"><div class="in">
       <div class="sync" id="sync" role="status" aria-live="polite" hidden><span id="syncMsg"></span><button id="btnRetry" hidden>ส่งซ้ำ</button></div>
       <div class="acts">
@@ -297,6 +314,7 @@ dialog::backdrop{background:#0007}
 
   <!-- รายงาน -->
   <section class="v" id="v-report" hidden>
+    <button class="full rosbtn" data-roster type="button"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18M8 14h2M14 14h2M8 17.5h2"/></svg><span>ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง<small>ดูตารางเวรประจำเดือน</small></span></button>
     <div class="card">
       <div class="grid2">
         <div><label class="f" for="rFrom">ตั้งแต่</label><input type="date" id="rFrom"></div>
@@ -431,6 +449,8 @@ dialog::backdrop{background:#0007}
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="setTab">บัญชี</span></button>
 </nav>
 
+<dialog id="rosDlg" aria-labelledby="rosT"><div class="rosHead"><button type="button" id="rosPrev" aria-label="เดือนก่อน">‹</button><select id="rosMonth" aria-label="เลือกเดือน"></select><button type="button" id="rosNext" aria-label="เดือนถัดไป">›</button><button type="button" id="rosClose" aria-label="ปิด">✕</button></div>
+  <div class="rosBody" id="rosBody"><h3 id="rosT"></h3><p class="rosSub" id="rosSub"></p><div id="rosTbl"></div><div class="rosSign" id="rosSign"></div></div></dialog>
 <dialog id="updDlg" aria-labelledby="updT" aria-describedby="updD"><div style="text-align:center;padding:6px 4px 2px">
   <div style="font-size:54px;line-height:1">🔄</div>
   <h3 id="updT" style="margin:10px 0 6px;color:var(--pea);font-size:21px">มีเวอร์ชันใหม่</h3>
@@ -996,8 +1016,56 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.55';
+const APP_VERSION='1.56';
 $('#appVer').textContent='v'+APP_VERSION;
+
+/* ---------- ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (ดูอย่างเดียว ข้อมูลจากระบบ Standby) ---------- */
+const TH_MON=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_DOWF=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+const H_FIXED=[[1,1,'วันขึ้นปีใหม่'],[4,6,'วันจักรี'],[4,13,'วันสงกรานต์'],[4,14,'วันสงกรานต์'],[4,15,'วันสงกรานต์'],[5,1,'วันแรงงานแห่งชาติ'],[5,4,'วันฉัตรมงคล'],
+ [6,3,'วันเฉลิมพระชนมพรรษา สมเด็จพระราชินี'],[7,28,'วันเฉลิมพระชนมพรรษา ร.10'],[8,12,'วันแม่แห่งชาติ'],[10,13,'วันนวมินทรมหาราช'],[10,23,'วันปิยมหาราช'],
+ [12,5,'วันพ่อแห่งชาติ'],[12,10,'วันรัฐธรรมนูญ'],[12,31,'วันสิ้นปี']];
+const H_LUNAR={2026:[[3,3,'วันมาฆบูชา'],[5,31,'วันวิสาขบูชา'],[7,29,'วันอาสาฬหบูชา'],[7,30,'วันเข้าพรรษา'],[12,16,'วันหยุดพิเศษตามมติ ครม.']],
+ 2027:[[2,21,'วันมาฆบูชา'],[5,20,'วันวิสาขบูชา'],[7,18,'วันอาสาฬหบูชา'],[7,19,'วันเข้าพรรษา']]};
+const _hol={};
+function yearHol(y){if(_hol[y])return _hol[y];const m={},key=(mo,d)=>mo*100+d;
+ [...H_FIXED,...(H_LUNAR[y]||[])].forEach(([mo,d,n])=>{const k=key(mo,d);m[k]=m[k]||n});
+ for(const k of Object.keys(m).map(Number).sort((a,b)=>a-b)){const dt=new Date(y,Math.floor(k/100)-1,k%100);if(dt.getDay()!==0&&dt.getDay()!==6)continue;
+  const c=new Date(dt);do{c.setDate(c.getDate()+1)}while(c.getDay()===0||c.getDay()===6||(c.getFullYear()===y&&m[key(c.getMonth()+1,c.getDate())]));
+  if(c.getFullYear()===y)m[key(c.getMonth()+1,c.getDate())]='ชดเชย'+m[k]}
+ return _hol[y]=m}
+const rDay=(y,m,d)=>Math.floor(Date.UTC(y,m-1,d)/864e5);
+const rWk=n=>{const w=(n+3)%7;return 5*Math.floor((n+3)/7)+Math.min(w,4)}; // เสาร์/อาทิตย์ นับเป็นวันศุกร์
+function rosterRows(R,y,m){const N=R.order.length;if(!N)return[];const [ay,am,ad]=String(R.anchor).split('-').map(Number),an=rDay(ay,am,ad);
+ const who=n=>R.order[(((rWk(n)-rWk(an))%N)+N)%N].name,nd=new Date(y,m,0).getDate(),add=R.holAdd||[],rem=R.holRemove||[],hn=R.holNames||{},off_=(R.office||'').replace(/^กฟส\./,'');
+ const rows=[];for(let d=1;d<=nd;d++){const n=rDay(y,m,d),dow=new Date(y,m-1,d).getDay(),off0=yearHol(y)[m*100+d]||'';
+  const off=add.includes(d)?true:rem.includes(d)?false:(dow===0||dow===6||!!off0);
+  rows.push({d,dow:TH_DOWF[dow],off,prep:who(n-1),day:off?who(n):'/',eve:who(n),chk:'ผจก.'+off_,note:hn[d]||off0})}
+ return rows}
+const ROS_FIRST={y:2026,m:11};let rosCur=null;const rosCache={};
+function rosMonths(){const t=new Date(),end=t.getFullYear()*12+t.getMonth()+12,out=[];for(let i=ROS_FIRST.y*12+ROS_FIRST.m-1;i<=end;i++)out.push({y:Math.floor(i/12),m:i%12+1});return out}
+async function rosLoad(y,m){const k=y+'-'+String(m).padStart(2,'0');const b=$('#rosBody');
+ $('#rosT').textContent='ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง กฟส.จอมพระ';$('#rosSub').textContent='ประจำเดือน'+TH_MON[m-1]+' '+(y+543);$('#rosSign').innerHTML='';
+ $('#rosTbl').innerHTML='<p class="rosMsg">⏳ กำลังโหลดตาราง…</p>';
+ try{let R=rosCache[k];if(!R){R=await rpc('duty_roster',{p_id:emp,p_month:k});rosCache[k]=R}
+  if(rosCur.y!==y||rosCur.m!==m)return;
+  const rows=rosterRows(R,y,m);if(!rows.length){$('#rosTbl').innerHTML='<p class="rosMsg">ยังไม่ได้ตั้งลำดับเวร ติดต่อผู้ดูแลระบบ</p>';return}
+  const t=new Date(),isNow=t.getFullYear()===y&&t.getMonth()+1===m,td=isNow?t.getDate():0;
+  $('#rosTbl').innerHTML='<table><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"><col></colgroup><thead><tr><th rowspan="2">วันที่</th><th rowspan="2">วัน</th><th>00.30-<br>08.30 น.</th><th>08.30-<br>16.30 น.</th><th>16.30-<br>00.30 น.</th><th rowspan="2">ผู้ตรวจเวรฯ</th><th rowspan="2">หมายเหตุ</th></tr><tr><th>เตรียมพร้อม</th><th>Standby</th><th>Standby</th></tr></thead><tbody>'
+   +rows.map(r=>`<tr class="${r.off?'off':''}${r.d===td?' today':''}"><td>${r.d}</td><td>${esc(r.dow)}</td><td>${esc(r.prep)}</td><td>${esc(r.day)}</td><td>${esc(r.eve)}</td><td class="ck">${esc(r.chk)}</td><td class="nt">${esc(r.note)}</td></tr>`).join('')+'</tbody></table>';
+  $('#rosSign').innerHTML='อนุมัติ ...........................................<br>( '+esc(R.manager||'')+' )<br>ผู้จัดการการไฟฟ้าส่วนภูมิภาคสาขาจอมพระ';
+  if(td)setTimeout(()=>{const e=$('#rosTbl tr.today');if(e)b.scrollTop=Math.max(0,e.offsetTop-b.clientHeight/3)},60)
+ }catch(e){if(rosCur.y!==y||rosCur.m!==m)return;const m2=String(e&&e.message||e);$('#rosTbl').innerHTML='<p class="rosMsg">'+(ERR[m2]?esc(ERR[m2]):'โหลดตารางไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่')+'</p>'}}
+function rosGo(y,m){const ms=rosMonths();if(!ms.some(o=>o.y===y&&o.m===m))return;rosCur={y,m};$('#rosMonth').value=y+'-'+m;
+ const i=ms.findIndex(o=>o.y===y&&o.m===m);$('#rosPrev').disabled=i<=0;$('#rosNext').disabled=i>=ms.length-1;rosLoad(y,m)}
+function openRoster(){if(!me)return;const ms=rosMonths();$('#rosMonth').innerHTML=ms.map(o=>`<option value="${o.y}-${o.m}">${TH_MON[o.m-1]} ${o.y+543}</option>`).join('');
+ const t=new Date(),cur={y:t.getFullYear(),m:t.getMonth()+1},ok=ms.some(o=>o.y===cur.y&&o.m===cur.m);const d=$('#rosDlg');if(!d.open)d.showModal();
+ rosCur=ok?cur:ms[0];rosGo(rosCur.y,rosCur.m);$('#rosBody').scrollTop=0}
+for(const b of document.querySelectorAll('[data-roster]'))b.onclick=openRoster;
+$('#rosMonth').onchange=()=>{const [y,m]=$('#rosMonth').value.split('-').map(Number);rosGo(y,m)};
+$('#rosPrev').onclick=()=>{let {y,m}=rosCur;m--;if(m<1){m=12;y--}rosGo(y,m)};
+$('#rosNext').onclick=()=>{let {y,m}=rosCur;m++;if(m>12){m=1;y++}rosGo(y,m)};
+$('#rosClose').onclick=()=>$('#rosDlg').close();
 /* ---------- อัปเดตแอปด้วยมือ: ตรวจเวอร์ชันล่าสุด ล้างแคช/Service Worker แล้วโหลดใหม่ (ข้อมูลและการเข้าสู่ระบบไม่หาย) ---------- */
 let updating=false;
 const verNum=v=>String(v).split('.').map(Number);
