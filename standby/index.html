@@ -103,6 +103,10 @@ table.t tfoot td{font-weight:700;border-top:2px solid var(--line)}
 code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--accent-soft);padding:1px 5px;border-radius:5px}
 .hidden{display:none!important}
 .dlg{position:fixed;inset:0;background:rgba(20,10,30,.45);display:grid;place-items:center;z-index:100;padding:16px}.dlg-box{background:var(--panel);color:var(--fg);border-radius:14px;padding:20px 22px;max-width:420px;width:100%;box-shadow:var(--shadow)}.dlg-box p{margin:0 0 14px;font-size:16.5px}
+.ver{font:inherit;font-size:12px;font-weight:700;color:var(--accent,#5b2a86);background:var(--hol,#f3ecfa);border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:2px;cursor:pointer;min-height:0}
+#updBar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;border-radius:14px;background:#3b0a63;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px;max-width:calc(100vw - 24px);flex-wrap:wrap}
+@media(max-width:600px){#updBar{left:12px;right:12px;transform:none;max-width:none}}#updBar[hidden]{display:none}#updBar button{background:#f7b500;color:#2b0a45;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:0}#updBar button.lnk{background:transparent;color:#fff;text-decoration:underline;padding:8px 6px;font-weight:400}
+.vl h4{margin:12px 0 4px;font-size:15.5px}.vl h4 small{color:var(--muted);font-weight:400;margin-left:6px}.vl ul{margin:0;padding-left:20px;font-size:14.5px}.vl li{margin:2px 0}
 .sync{font-size:12.5px;color:var(--muted)}.sync.ok{color:var(--ok)}.sync.wait{color:var(--warn)}.sync.bad{color:var(--bad)}
 a.btn{text-decoration:none}
 body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:not(#gate),body.locked #steps,body.locked .bar-total,body.locked #btnDocx{display:none!important}
@@ -115,7 +119,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <body><div class="wrap">
 
 <header class="bar"><div class="bar-in">
-  <div class="brand"><b>รายงานเวร Standby</b><span id="barSub">—</span><span id="sync" class="sync"></span></div>
+  <div class="brand"><b>รายงานเวร Standby <button type="button" id="appVer" class="ver" title="ดูว่ามีอะไรใหม่"></button></b><span id="barSub">—</span><span id="sync" class="sync"></span></div>
   <a class="btn ghost hosted" href="../index.html">← หน้าระบบงาน</a><button class="ghost hosted" id="btnOut">ออกจากระบบ</button>
   <div class="bar-total"><small>รวมที่ขอเบิก</small><b id="barTotal">0.00</b></div>
   <button class="hosted" id="btnSave" title="บันทึกเอกสารเดือนนี้ลงฐานข้อมูล (เก็บประวัติทุกครั้ง)">บันทึก</button>
@@ -228,6 +232,8 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 
 
 <div class="toast" id="toast"></div>
+<div id="updBar" role="status" hidden><span>มีเวอร์ชันใหม่ <b id="updLabel"></b></span><button type="button" id="updBtn">อัปเดตเลย</button><button type="button" id="updNew" class="lnk">มีอะไรใหม่</button></div>
+<div id="verDlg" class="dlg hidden" role="dialog" aria-modal="true" aria-labelledby="verT"><div class="dlg-box" style="max-width:560px"><h3 id="verT" style="margin:0 0 4px">มีอะไรใหม่</h3><p id="verNow" style="color:var(--muted);font-size:14px;margin:0 0 10px"></p><div id="verList" style="max-height:60vh;overflow:auto"></div><div class="tools" style="justify-content:flex-end"><button class="primary" id="verOk">ปิด</button></div></div></div>
 <div id="dlg" class="dlg hidden" role="dialog" aria-modal="true"><div class="dlg-box"><p id="dlgMsg"></p><div class="tools" style="justify-content:flex-end"><button id="dlgNo">ยกเลิก</button><button class="primary" id="dlgOk">ตกลง</button></div></div></div>
 </div>
 
@@ -584,6 +590,32 @@ async function exportForm(kind){if(!S.staff.length){note('ยังไม่ม�
  const ok=kind==='pdf'?await dl(await pdfFromJpeg(jb,c.width,c.height),formFileBase()+'.pdf'):await dl(jb,formFileBase()+'.jpg');
  if(ok)toast('ส่งออก '+(kind==='pdf'?'PDF':'JPEG')+' แล้ว')}
 $('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>exportForm('jpg');
+
+/* ---------- เวอร์ชัน และแจ้งอัปเดต ----------
+ ขึ้นเว็บทุกครั้ง: เพิ่มรายการบนสุดใน CHANGELOG และแก้ standby/version.json ให้ v กับ label ตรงกับรายการบนสุด */
+const CHANGELOG=[
+ {v:'2570-01-02.3',label:'V1.6 · 2 ม.ค. 2570',items:['จัดเวรตามตารางเวร กฟส. (ศุกร์-เสาร์-อาทิตย์คนเดียวกัน) ต่อเนื่องข้ามเดือน','ตารางอยู่เวรแก้กระแสไฟฟ้าขัดข้อง (รายวัน) บนหน้าเว็บ และแนบท้ายบันทึกใน Word','ส่งออกตารางรายวันเป็น PDF และ JPEG','แสดงเวอร์ชัน และแจ้งเมื่อมีเวอร์ชันใหม่']},
+ {v:'2570-01-02.2',label:'V1.5 · 2 ม.ค. 2570',items:['วันหยุดนักขัตฤกษ์ และวันหยุดชดเชยคิดให้อัตโนมัติ','เพิ่มหรือลบวันหยุดพิเศษเองได้ (16 ธ.ค. 2569 เป็นวันหยุดพิเศษ)','จัดเวรแบบแยกคนวันหยุด และไม่ให้อยู่เวรวันติดกัน']},
+ {v:'2570-01-02.1',label:'V1.4 · 2 ม.ค. 2570',items:['เพิ่มขั้นตอน ตารางเวรอนุมัติ (จัดวน แยกจากข้อมูลเดิม)','เปลี่ยนชื่อ ตารางเวร เป็น บันทึกการอยู่เวร','แนบตารางเวรอนุมัติท้ายบันทึกขออนุมัติใน Word']},
+ {v:'2569-12-18.2',label:'V1.3 · 18 ธ.ค. 2569',items:['ไม่ปัดเศษ ใช้ยอดเงินจริง 2 ตำแหน่งทั้งรายคนและยอดรวม','เลขที่หนังสือ ส่วนเลขที่/ปี กรอกเอง']},
+ {v:'2569-12-18.1',label:'V1.2 · 18 ธ.ค. 2569',items:['ปุ่มบันทึก และประวัติการบันทึก (กู้คืนฉบับเก่าได้)','เลขที่หนังสือ ฉ.3 กฟส.จพ. คงที่','ผู้ควบคุมการปฏิบัติงานดึงจากฐานข้อมูล (ผู้จัดการ)','ซ่อนช่องที่ไม่ใช้']},
+ {v:'2569-12-17.1',label:'V1.1 · 17 ธ.ค. 2569',items:['ดึงเวรจากระบบบันทึกเวรอัตโนมัติ','เปลี่ยนชื่อเป็น รายงานเวร Standby','เปิดเดือนล่าสุดที่มีบันทึกเวร']},
+ {v:'2569-12-16.1',label:'V1.0 · 16 ธ.ค. 2569',items:['เริ่มใช้งาน: รายชื่อและเงินเดือนจากฐานข้อมูลพนักงาน','คำนวณค่าอยู่เวรรายคน และส่งออก Word (บันทึก ใบสำคัญจ่าย ใบรายคน)']}];
+const APP_VER=CHANGELOG[0].v,APP_VER_LABEL=CHANGELOG[0].label;
+$('#appVer').textContent=APP_VER_LABEL.split(' · ')[0];$('#appVer').title='เวอร์ชัน '+APP_VER_LABEL+' · ดูว่ามีอะไรใหม่';
+function showChangelog(extra){$('#verNow').textContent='เวอร์ชันที่ใช้อยู่: '+APP_VER_LABEL+(extra?' · '+extra:'');
+ $('#verList').innerHTML='<div class="vl">'+CHANGELOG.map(c=>`<h4>${esc(c.label.split(' · ')[0])}<small>${esc(c.label.split(' · ')[1]||'')}</small></h4><ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('')+'</div>';
+ $('#verDlg').classList.remove('hidden');$('#verOk').focus()}
+$('#appVer').onclick=()=>showChangelog();$('#verOk').onclick=()=>$('#verDlg').classList.add('hidden');
+$('#verDlg').onclick=e=>{if(e.target.id==='verDlg')$('#verDlg').classList.add('hidden')};
+let newVer=null;
+function checkUpdate(){if(!HOSTED||!window.fetch||location.protocol==='file:')return;
+ fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
+  if(j&&j.v&&j.v>APP_VER){newVer=j;$('#updLabel').textContent=j.label?'('+j.label+')':'';$('#updBar').hidden=false}}).catch(()=>{})}
+$('#updBtn').onclick=async()=>{if(dirty){if(await ask('มีการแก้ไขที่ยังไม่บันทึก — บันทึกก่อนอัปเดตไหม?')){if(!await pushSave())return}else dirty=false}
+ dirty=false;location.reload()};
+$('#updNew').onclick=()=>showChangelog(newVer?'มีเวอร์ชันใหม่ '+(newVer.label||newVer.v)+' กด "อัปเดตเลย" เพื่อใช้':'');
+window.addEventListener('focus',checkUpdate);setInterval(checkUpdate,10*60*1000);setTimeout(checkUpdate,3000);
 /* ---------- STEP 4 ---------- */
 function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th></tr></thead><tbody>';
  S.staff.forEach((p,i)=>{const c=T.per[i];h+=`<tr><td>${esc(p.name)}</td><td class="num">${c.shifts}</td><td class="num">${fmt(c.hr)}</td><td class="num">${fmt(c.rate)}</td><td class="num">${fmt(c.rounded)}</td></tr>`});
