@@ -110,7 +110,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(-
 .vl h4{margin:12px 0 4px;font-size:15.5px}.vl h4 small{color:var(--muted);font-weight:400;margin-left:6px}.vl ul{margin:0;padding-left:20px;font-size:14.5px}.vl li{margin:2px 0}
 .sync{font-size:12.5px;color:var(--muted)}.sync.ok{color:var(--ok)}.sync.wait{color:var(--warn)}.sync.bad{color:var(--bad)}
 a.btn{text-decoration:none}
-body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:not(#gate),body.locked #steps,body.locked .bar-total,body.locked #btnDocx{display:none!important}
+body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:not(#gate):not(#mpick),body.locked #steps,body.locked .bar-total,body.locked #btnDocx,body.locked #btnMonth,body.locked #btnSave{display:none!important}
+#mpInfo .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#mpInfo .chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .hist{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}.tag{background:var(--ok-soft);color:var(--ok);border-radius:6px;padding:0 6px;font-size:12px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:99;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -121,7 +122,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 
 <header class="bar"><div class="bar-in">
   <div class="brand"><b>รายงานเวร Standby <button type="button" id="appVer" class="ver" title="ดูว่ามีอะไรใหม่"></button></b><span id="barSub">—</span><span id="sync" class="sync"></span></div>
-  <a class="btn ghost hosted" href="../index.html">← หน้าระบบงาน</a><button class="ghost hosted" id="btnOut">ออกจากระบบ</button>
+  <a class="btn ghost hosted" href="../index.html">← หน้าระบบงาน</a><button class="ghost hosted" id="btnMonth" title="เลือกเดือนและปีของรายงาน">📅 เปลี่ยนเดือน</button><button class="ghost hosted" id="btnOut">ออกจากระบบ</button>
   <div class="bar-total"><small>รวมที่ขอเบิก</small><b id="barTotal">0.00</b></div>
   <button class="hosted" id="btnSave" title="บันทึกเอกสารเดือนนี้ลงฐานข้อมูล (เก็บประวัติทุกครั้ง)">บันทึก</button>
   <button class="primary" id="btnDocx" title="ส่งออกบันทึก + ใบสำคัญจ่าย + รายละเอียดรายคน">⬇ ส่งออก Word (.docx)</button>
@@ -139,6 +140,10 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 
 <section id="gate" class="hidden"><div class="card" style="max-width:420px;margin:40px auto"><h2>เข้าสู่ระบบผู้ดูแล</h2><p class="sub">ใช้รหัสพนักงานและรหัสผ่านเดียวกับหน้า Admin ของระบบงาน กฟส.จอมพระ (ข้อมูลเงินเดือนดูได้เฉพาะผู้ดูแล)</p>
 <form id="gForm" class="grid" style="grid-template-columns:1fr"><label class="f">รหัสพนักงาน<input id="gId" autocomplete="username" autocapitalize="off" required></label><label class="f">รหัสผ่าน<input id="gPw" type="password" autocomplete="current-password" required></label><button class="primary" id="gBtn" type="submit">เข้าสู่ระบบ</button></form><p id="gErr" role="alert" style="color:var(--bad)"></p></div></section>
+<section id="mpick" class="hidden"><div class="card" style="max-width:520px;margin:40px auto"><h2>เลือกเดือนและปีของรายงาน</h2><p class="sub">ทุกแท็บ (ข้อมูลเอกสาร ตารางเวรอนุมัติ บันทึกการอยู่เวร ตารางเวรปฏิบัติงานจริง ใบลาเวร) จะใช้ข้อมูลของเดือนที่เลือก</p>
+<div class="grid" style="grid-template-columns:1fr 1fr;gap:10px"><label class="f">เดือน<select id="mpM" style="font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--fg);width:100%"></select></label><label class="f">ปี พ.ศ.<select id="mpY" style="font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--fg);width:100%"></select></label></div>
+<div id="mpInfo" style="margin:12px 0;font-size:14.5px"></div>
+<button class="primary" id="mpGo" style="width:100%">เข้าใช้งาน</button> <button class="ghost hidden" id="mpCancel" style="width:100%;margin-top:8px">ยกเลิก (กลับเดือนเดิม)</button><p id="mpErr" role="alert" style="color:var(--bad)"></p></div></section>
 <!-- STEP 1 -->
 <section data-p="1">
 <div class="card"><h2>1. ข้อมูลเอกสาร</h2><p class="sub">ข้อมูลส่วนหัวของบันทึกขออนุมัติและใบสำคัญจ่าย</p>
@@ -366,7 +371,7 @@ async function loadMonth(month,yearBE){loaded=false;loadedMonth={m:month,y:yearB
  const step=S._step;if(r.doc){S=r.doc;fixS()}else S=newDoc(DB.cfg,month,yearBE);S._step=step;S.month=month;S.yearBE=yearBE;
  loaded=true;setSync(r.saved?`บันทึกล่าสุด ${r.saved.at} · ${r.saved.by}`:'เอกสารใหม่ — ยังไม่เคยบันทึก',r.saved?'ok':'wait');
  lastLogPull=Date.now();const a=applyLogs();
- applyFixed();dirty=false;renderMonths();go(S._step||1)}
+ applyFixed();dirty=false;renderMonths();rosCur=null;go(S._step||1)}
 let switching=false;
 async function switchMonth(month,yearBE){switching=true;try{if(saving)await saving.catch(()=>{});if(dirty&&await ask('เอกสารเดือน '+monthName()+' มีการแก้ไขที่ยังไม่บันทึก บันทึกก่อนเปลี่ยนเดือนไหม? (กดยกเลิก = ไม่บันทึก)'))await pushSave();await loadMonth(month,yearBE)}catch(e){note('โหลดข้อมูลเดือนไม่ได้: '+e.message)}finally{switching=false}}
 const thMonth=m=>{const [y,mo]=m.split('-').map(Number);return TH_MONTHS[mo-1]+' '+(y+543)};
@@ -627,6 +632,7 @@ $('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>expo
 /* ---------- เวอร์ชัน และแจ้งอัปเดต ----------
  ขึ้นเว็บทุกครั้ง: เพิ่มรายการบนสุดใน CHANGELOG และแก้ standby/version.json ให้ v กับ label ตรงกับรายการบนสุด */
 const CHANGELOG=[
+ {v:'2570-01-02.11',label:'V1.14 · 2 ม.ค. 2570',items:['หลังเข้าสู่ระบบ ให้เลือกเดือนและปีของรายงานก่อนเข้าใช้งาน แสดงว่าเดือนนั้นมีบันทึกเวรและเอกสารในระบบหรือไม่','ทุกแท็บใช้ข้อมูลเดือนเดียวกัน รวมถึงตารางเวรปฏิบัติงานจริง · ปุ่ม 📅 เปลี่ยนเดือน ที่แถบบน']},
  {v:'2570-01-02.10',label:'V1.13 · 2 ม.ค. 2570',items:['แท็บ 7 ใบลาเวร: เพิ่มปุ่มอัปเดตข้อมูล ดึงบันทึกการอยู่เวรล่าสุดแล้วสร้างใบลาใหม่']},
  {v:'2570-01-02.9',label:'V1.12 · 2 ม.ค. 2570',items:['เพิ่มแท็บ 7 ใบลาเวร สร้างอัตโนมัติจากการเทียบตารางเวรอนุมัติกับบันทึกการอยู่เวร','ส่งออกใบลาเวรเป็น PDF และ JPEG พร้อมตัวอย่างรูปบนหน้าเว็บ']},
  {v:'2570-01-02.8',label:'V1.11 · 2 ม.ค. 2570',items:['แท็บ 6 แสดงตัวอย่างไฟล์รูปบนหน้าเว็บ','ไฟล์ JPEG/PDF: ตัวหนังสืออยู่กึ่งกลางช่องบน iPhone ด้วย และลดขนาดอัตโนมัติเมื่อยาวเกินช่อง']},
@@ -1033,13 +1039,37 @@ if(HOSTED){document.body.classList.add('is-hosted','locked');
  $('#gForm').onsubmit=async e=>{e.preventDefault();$('#gErr').textContent='';$('#gBtn').disabled=true;const id=$('#gId').value.trim().toUpperCase(),pw=$('#gPw').value;
   try{const r=await rpc('fcpr_admin_login',{p_admin:id,p_pw:pw});if(r.ok){ADMIN={id,pw};keepAdmin(ADMIN);try{sessionStorage.setItem('hub.adminHint',id)}catch(e){}start()}}
   catch(err){$('#gErr').textContent=err.message==='bad_admin_password'?'รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง':'เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง'}$('#gBtn').disabled=false};
- async function start(){$('#gate').classList.add('hidden');document.body.classList.remove('locked');
+ // หลังเข้าสู่ระบบ: เลือกเดือน/ปีก่อนเข้าใช้งาน แล้วโหลดข้อมูลของเดือนนั้นจากฐานข้อมูล (เอกสาร บันทึกเวร พนักงาน)
+ let MP={logs:[],saved:[]};
+ function mpKey(){return `${+$('#mpY').value-543}-${String($('#mpM').value).padStart(2,'0')}`}
+ function mpInfo(){const k=mpKey(),lg=MP.logs.find(x=>x.month===k),sv=MP.saved.includes(k);
+  const chip=(key,lab)=>{const [y,mo]=key.split('-').map(Number);return `<button type="button" class="sm ghost${key===k?' on':''}" data-mp="${key}">${TH_MONTHS[mo-1]} ${y+543}${lab||''}</button>`};
+  const all=[...new Set([...MP.logs.map(x=>x.month),...MP.saved])].sort().reverse();
+  $('#mpInfo').innerHTML=`<div class="note ${lg||sv?'ok':'info'}" style="margin:0">${TH_MONTHS[$('#mpM').value-1]} ${$('#mpY').value}: `
+   +(lg?`มีบันทึกการอยู่เวรในระบบ <b>${lg.count}</b> รายการ`:'ยังไม่มีบันทึกการอยู่เวรในระบบ')+' · '+(sv?'มีเอกสารที่บันทึกไว้แล้ว':'ยังไม่มีเอกสาร (จะสร้างใหม่)')+'</div>'
+   +(all.length?`<div style="margin-top:10px;color:var(--muted)">เดือนที่มีข้อมูลในระบบ</div><div class="chips">${all.map(x=>{const l=MP.logs.find(o=>o.month===x);return chip(x,(l?` · เวร ${l.count}`:'')+(MP.saved.includes(x)?' · 💾':''))}).join('')}</div>`:'')}
+ function showPicker(def,cancel){document.body.classList.add('locked');$('#gate').classList.add('hidden');$('#steps').classList.add('hidden');$('#mpick').classList.remove('hidden');$('#mpErr').textContent='';
+  const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Bangkok'})),cy=now.getFullYear()+543;
+  $('#mpM').innerHTML=TH_MONTHS.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');
+  const ys=[];for(let y=Math.min(2569,def.y);y<=cy+1;y++)ys.push(y);$('#mpY').innerHTML=ys.map(y=>`<option value="${y}">${y}</option>`).join('');
+  $('#mpM').value=def.m;$('#mpY').value=def.y;$('#mpCancel').classList.toggle('hidden',!cancel);mpInfo();scrollTo(0,0)}
+ function hidePicker(){$('#mpick').classList.add('hidden');$('#steps').classList.remove('hidden');document.body.classList.remove('locked')}
+ $('#mpM').onchange=$('#mpY').onchange=mpInfo;
+ $('#mpInfo').onclick=e=>{const b=e.target.closest('[data-mp]');if(!b)return;const [y,mo]=b.dataset.mp.split('-').map(Number);$('#mpM').value=mo;$('#mpY').value=y+543;mpInfo()};
+ $('#mpGo').onclick=async()=>{const m=+$('#mpM').value,y=+$('#mpY').value;const bt=$('#mpGo');bt.disabled=true;bt.textContent='กำลังโหลดข้อมูล…';
+  try{if(loaded&&loadedMonth&&(loadedMonth.m!==m||loadedMonth.y!==y))await switchMonth(m,y);else if(!loaded||!loadedMonth||loadedMonth.m!==m||loadedMonth.y!==y)await loadMonth(m,y);else go(S._step||1);
+   hidePicker();go(1);toast('เปิดรายงานเดือน '+monthName())}
+  catch(e){$('#mpErr').textContent='โหลดข้อมูลไม่ได้: '+e.message}finally{bt.disabled=false;bt.textContent='เข้าใช้งาน'}};
+ $('#mpCancel').onclick=hidePicker;
+ $('#btnMonth').onclick=async()=>{try{const r=await call('standby_init',{p_month:monthKey()});MP={logs:r.log_months||[],saved:r.months||[]}}catch(e){}showPicker({m:+S.month,y:+S.yearBE},true)};
+ async function start(){$('#gate').classList.add('hidden');
   const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Bangkok'}));let m=now.getMonth(),y=now.getFullYear()+543;if(m===0){m=12;y--}
-  try{await loadMonth(m,y);
-   // เดือนก่อนหน้าไม่มีบันทึกเวรและยังไม่ได้กรอกเวร → เปิดเดือนล่าสุดที่มีบันทึกเวรแทน
-   const lm=DB.logMonths||[],has=k=>lm.some(x=>x.month===k);
-   if(!has(monthKey())&&!S.staff.some(p=>Object.keys(p.sched||{}).length)&&lm.length){const [ly,lmo]=lm[0].month.split('-').map(Number);await switchMonth(lmo,ly+543)}}
-  catch(e){if(e.message!=='bad_admin_password')note('โหลดข้อมูลไม่ได้: '+e.message)}}
+  let def={m,y};
+  try{const r=await call('standby_init',{p_month:`${y-543}-${String(m).padStart(2,'0')}`});MP={logs:r.log_months||[],saved:r.months||[]};
+   // ค่าเริ่มต้น: เดือนก่อนหน้า ถ้าไม่มีข้อมูล ใช้เดือนล่าสุดที่มีบันทึกเวร
+   const k=`${y-543}-${String(m).padStart(2,'0')}`;if(!MP.logs.some(x=>x.month===k)&&!MP.saved.includes(k)&&MP.logs.length){const [ly,lmo]=MP.logs[0].month.split('-').map(Number);def={m:lmo,y:ly+543}}}
+  catch(e){if(e.message==='bad_admin_password'){try{sessionStorage.removeItem('hub.admin')}catch(_){}ADMIN=null;showGate('กรุณาเข้าสู่ระบบอีกครั้ง');return}}
+  showPicker(def,false)}
  ADMIN=readAdmin();if(ADMIN)start();else showGate();
  addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 }else go(S._step||1);
