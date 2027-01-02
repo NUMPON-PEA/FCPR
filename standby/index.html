@@ -49,6 +49,14 @@ table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums
 table.t input{font:inherit;width:100%;border:1px solid var(--line);background:var(--field);color:var(--fg);border-radius:7px;padding:5px 7px}
 table.t tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .scroll{overflow-x:auto}
+/* วันหยุด */
+.sched th.dh.named{box-shadow:inset 0 -3px 0 #d9534f}
+.holbox{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.holl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.holi{background:var(--hol);border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;font-size:13.5px;display:inline-flex;align-items:center;gap:4px}
+.holi.off{opacity:.6;text-decoration:line-through}
+.holi .x{border:0;background:transparent;cursor:pointer;color:var(--muted);font-size:15px;padding:0 4px;min-height:0}
+.holadd{display:flex;gap:6px;flex-wrap:wrap}.holadd select,.holadd input{font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)}.holadd input{flex:1;min-width:180px}
 /* ตารางเวร */
 .sched{border-collapse:separate;border-spacing:0;font-size:13.5px}
 .sched th,.sched td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;padding:0}
@@ -169,6 +177,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <div class="tools"><button class="sm" id="btnClearSched">ล้างบันทึกการอยู่เวรเดือนนี้</button><button class="sm hosted" id="btnLogSched">↻ ดึงเวรจากระบบบันทึกเวรตอนนี้</button></div>
 <div class="scroll" style="max-height:70vh"><table class="sched" id="tblSched"></table></div>
 <div id="covNote"></div>
+<div id="holSched"></div>
 </div></section>
 
 <!-- STEP PLAN -->
@@ -179,6 +188,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">เริ่มวันที่ 1 จาก <select id="planStart" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></select></label><button class="sm primary" id="btnPlanAuto">จัดเวรวนตามลำดับ</button><button class="sm" id="btnPlanClear">ล้างตารางเวรอนุมัติ</button></div>
 <div class="scroll" style="max-height:70vh"><table class="sched" id="tblPlan"></table></div>
 <div id="planNote"></div>
+<div id="holPlan"></div>
 </div></section>
 
 <!-- STEP 4 -->
@@ -235,7 +245,7 @@ const SAMPLE={
  month:11,yearBE:2569,region:'กฟฉ.3',tWork:'16.30น.  ถึง  00.30น.',tHoliday:'08.30น. ถึง 16.30น.',wt:1,wtRef:'',
  sup:'นายอำนาจ เกษรบัว',supPos:'ผจก.กฟส.จอมพระ',supPosShort:'ผจก.กฟส.จพ.',claimant:'',account:'520100080',
  accountName:'เงินค่าอยู่เวรปฏิบัติการระบบไฟฟ้าแบบเฝ้าระวัง(Standby) ของ กฟส.จอมพระ',costCenter:'F304104001',budget:'ทำการ',
- divisor:210,hrs:8,totalMode:'rounded',holAdd:[],holRemove:[],plan:{},planStart:'',
+ divisor:210,hrs:8,totalMode:'rounded',holAdd:[],holRemove:[],holNames:{},plan:{},planStart:'',
  staff:[]};
 const HOSTED=/^https?:$/.test(location.protocol);
 let S;
@@ -304,7 +314,7 @@ function newDoc(cfg,month,yearBE){const keep=S||SAMPLE;const n=structuredClone(S
  if(cfg.manager)n.sup=cfg.manager;if(cfg.managerTitle)n.supPosShort=cfg.managerTitle;if(cfg.account)n.account=cfg.account;if(cfg.costCenter)n.costCenter=cfg.costCenter;
  n.docNum='';
  const sch=schedFromLogs();n.staff=DB.employees.filter(isStandbyEmp).map(e=>{const p=staffFromEmp(e);p.sched=sch[e.id]||{};return p});
- n.claimant=(cfg.claimantId&&n.staff.some(p=>p.id===cfg.claimantId))?cfg.claimantId:((n.staff[0]||{}).id||'');n.holAdd=[];n.holRemove=[];return n}
+ n.claimant=(cfg.claimantId&&n.staff.some(p=>p.id===cfg.claimantId))?cfg.claimantId:((n.staff[0]||{}).id||'');n.holAdd=[];n.holRemove=[];n.holNames={};return n}
 let loadedMonth={m:0,y:0};
 async function loadMonth(month,yearBE){loaded=false;loadedMonth={m:month,y:yearBE};setSync('กำลังโหลด…','wait');
  const mk=`${yearBE-543}-${String(month).padStart(2,'0')}`;const r=await call('standby_init',{p_month:mk});
@@ -346,8 +356,41 @@ function bahtText(x){x=Math.round(Number(x)*100)/100;if(!x)return 'ศูนย�
 
 /* ---------- คำนวณ ---------- */
 const daysIn=()=>new Date(S.yearBE-543,S.month,0).getDate();
-function isHoliday(d){const dow=new Date(S.yearBE-543,S.month-1,d).getDay();
- const wk=dow===0||dow===6;if(S.holAdd.includes(d))return true;if(S.holRemove.includes(d))return false;return wk}
+function isHoliday(d){if(S.holAdd.includes(d))return true;if(S.holRemove.includes(d))return false;return baseHoliday(d)}
+/* ---------- วันหยุดนักขัตฤกษ์ / วันหยุดพิเศษ ---------- */
+// วันหยุดประจำปีที่วันที่คงที่ [เดือน, วัน, ชื่อ]
+const TH_FIXED=[[1,1,'วันขึ้นปีใหม่'],[4,6,'วันจักรี'],[4,13,'วันสงกรานต์'],[4,14,'วันสงกรานต์'],[4,15,'วันสงกรานต์'],[5,1,'วันแรงงานแห่งชาติ'],[5,4,'วันฉัตรมงคล'],
+ [6,3,'วันเฉลิมพระชนมพรรษา สมเด็จพระราชินี'],[7,28,'วันเฉลิมพระชนมพรรษา ร.10'],[8,12,'วันแม่แห่งชาติ'],[10,13,'วันนวมินทรมหาราช'],[10,23,'วันปิยมหาราช'],
+ [12,5,'วันพ่อแห่งชาติ'],[12,10,'วันรัฐธรรมนูญ'],[12,31,'วันสิ้นปี']];
+// วันสำคัญทางพุทธศาสนา (ตามจันทรคติ เปลี่ยนทุกปี) และวันหยุดพิเศษตามมติ ครม. ที่ทราบแล้ว  ปี ค.ศ. → [เดือน, วัน, ชื่อ]
+const TH_LUNAR={2026:[[3,3,'วันมาฆบูชา'],[5,31,'วันวิสาขบูชา'],[7,29,'วันอาสาฬหบูชา'],[7,30,'วันเข้าพรรษา']],
+ 2027:[[2,21,'วันมาฆบูชา'],[5,20,'วันวิสาขบูชา'],[7,18,'วันอาสาฬหบูชา'],[7,19,'วันเข้าพรรษา']]};
+const _holCache={};
+function yearHolidays(y){if(_holCache[y])return _holCache[y];const m={};const key=(mo,d)=>mo*100+d;
+ [...TH_FIXED,...(TH_LUNAR[y]||[])].forEach(([mo,d,n])=>{const k=key(mo,d);m[k]=m[k]?m[k]:n});
+ // วันหยุดชดเชย: วันหยุดที่ตรงเสาร์/อาทิตย์ เลื่อนไปวันทำงานถัดไปที่ยังไม่เป็นวันหยุด
+ const base=Object.keys(m).map(Number).sort((a,b)=>a-b);
+ for(const k of base){const dt=new Date(y,Math.floor(k/100)-1,k%100);if(dt.getDay()!==0&&dt.getDay()!==6)continue;
+  const c=new Date(dt);do{c.setDate(c.getDate()+1)}while(c.getDay()===0||c.getDay()===6||(c.getFullYear()===y&&m[key(c.getMonth()+1,c.getDate())]));
+  if(c.getFullYear()===y)m[key(c.getMonth()+1,c.getDate())]='ชดเชย'+m[k]}
+ return _holCache[y]=m}
+function officialHol(d){const y=S.yearBE-543;return yearHolidays(y)[S.month*100+d]||''}
+function baseHoliday(d){const dow=new Date(S.yearBE-543,S.month-1,d).getDay();return dow===0||dow===6||!!officialHol(d)}
+function holName(d){return (S.holNames||{})[d]||officialHol(d)||''}
+function toggleHol(d){const base=baseHoliday(d),on=isHoliday(d);S.holAdd=S.holAdd.filter(x=>x!==d);S.holRemove=S.holRemove.filter(x=>x!==d);
+ if(on&&base)S.holRemove.push(d);if(!on&&!base)S.holAdd.push(d);if(on&&S.holNames)delete S.holNames[d]}
+function holListHtml(){const nd=daysIn(),items=[];for(let d=1;d<=nd;d++){const n=holName(d);const dow=new Date(S.yearBE-543,S.month-1,d).getDay();
+  if(isHoliday(d)&&(n||S.holAdd.includes(d)))items.push(`<span class="holi">${d} ${TH_DOW[dow]}. ${esc(n||'วันหยุดพิเศษ')} <button class="x" data-hdel="${d}" title="ไม่นับเป็นวันหยุด">×</button></span>`);
+  else if(S.holRemove.includes(d)&&(officialHol(d)))items.push(`<span class="holi off">${d} ${esc(officialHol(d))} (ไม่หยุด) <button class="x" data-hres="${d}" title="นับเป็นวันหยุด">↺</button></span>`)}
+ let opts='';for(let d=1;d<=nd;d++)if(!isHoliday(d))opts+=`<option value="${d}">${d} ${TH_DOW[new Date(S.yearBE-543,S.month-1,d).getDay()]}.</option>`;
+ return `<div class="holbox"><b>วันหยุดนักขัตฤกษ์ / วันหยุดพิเศษ เดือนนี้</b> <span style="color:var(--muted);font-size:13px">(นอกจากเสาร์-อาทิตย์ · ชดเชยคิดให้อัตโนมัติ)</span><div class="holl">${items.join('')||'<span style="color:var(--muted)">ไม่มี</span>'}</div>
+ <div class="holadd"><select data-hday>${opts}</select><input data-hname placeholder="ชื่อวันหยุด เช่น วันหยุดพิเศษตามมติ ครม." maxlength="60"><button class="sm" data-hadd>+ เพิ่มวันหยุดพิเศษ</button></div></div>`}
+function bindHol(box,rerender){box.innerHTML=holListHtml();box.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.hdel){const d=+b.dataset.hdel;S.holAdd=S.holAdd.filter(x=>x!==d);if(baseHoliday(d)&&!S.holRemove.includes(d))S.holRemove.push(d);if(S.holNames)delete S.holNames[d]}
+  else if(b.dataset.hres){const d=+b.dataset.hres;S.holRemove=S.holRemove.filter(x=>x!==d)}
+  else if(b.dataset.hadd!==undefined){const d=+box.querySelector('[data-hday]').value;if(!d)return;const n=box.querySelector('[data-hname]').value.trim()||'วันหยุดพิเศษ';
+   S.holRemove=S.holRemove.filter(x=>x!==d);if(!baseHoliday(d)&&!S.holAdd.includes(d))S.holAdd.push(d);S.holNames=S.holNames||{};S.holNames[d]=n}
+  else return;save();rerender();updBar()}}
 function shiftInfo(code){ // คืน {from,to,hrs,f,g}
  const f=code.includes('2'),g=code.includes('3');
  if(f&&g)return{from:'08:30',to:'00:30',hrs:16,f,g};if(f)return{from:'08:30',to:'16:30',hrs:8,f,g};
@@ -373,7 +416,7 @@ function bindForm(){fillClaimant();if(HOSTED){applyFixed();$('#docPrefix').textC
   $('#docNum').oninput=()=>{S.docNum=$('#docNum').value;applyFixed();save()};
   $('#supView').textContent=S.sup?`${S.sup} · ${S.supPos}`:'ยังไม่ได้ตั้งค่าผู้จัดการในฐานข้อมูล (duty_config → standby.manager)'}$$('[data-k]').forEach(el=>{el.value=S[el.dataset.k]??'';
   el.oninput=el.onchange=ev=>{if(el.dataset.k==='yearBE'&&(ev.type==='input'||!(+el.value>=2500&&+el.value<=2700)))return;S[el.dataset.k]=el.dataset.num?Number(el.value):el.value;
-   if(el.dataset.k==='month'||el.dataset.k==='yearBE'){S.holAdd=[];S.holRemove=[];
+   if(el.dataset.k==='month'||el.dataset.k==='yearBE'){S.holAdd=[];S.holRemove=[];S.holNames={};
     if(HOSTED&&ADMIN){const m=S.month,y=S.yearBE;S.month=+loadedMonth.m;S.yearBE=+loadedMonth.y;if((m!==loadedMonth.m||y!==loadedMonth.y)&&!switching)switchMonth(m,y);return}}
    save();updBar()}});
  $$('input[name=wt]').forEach(r=>{r.checked=+r.value===+S.wt;r.onchange=()=>{S.wt=+r.value;save();wtVis()}});wtVis()}
@@ -393,7 +436,7 @@ $('#btnAddStaff').onclick=()=>{S.staff.push({name:'',id:'',lvl:'',pos:'พชง
 const CYCLE=['','3','23','2'];
 function renderSched(){const nd=daysIn(),t=$('#tblSched'),SL=logSlots();$('#schedTitle').textContent='— '+monthName();
  let h='<thead><tr><th class="nm">พนักงาน</th>';
- for(let d=1;d<=nd;d++){const dow=new Date(S.yearBE-543,S.month-1,d).getDay();h+=`<th class="dh ${isHoliday(d)?'hol':''}" data-d="${d}" title="คลิกเพื่อสลับวันหยุด">${d}<small>${TH_DOW[dow]}</small></th>`}
+ for(let d=1;d<=nd;d++){const dow=new Date(S.yearBE-543,S.month-1,d).getDay();const hn=holName(d);h+=`<th class="dh ${isHoliday(d)?'hol':''} ${hn&&isHoliday(d)?'named':''}" data-d="${d}" title="${esc(hn?hn+' · ':'')}คลิกเพื่อสลับวันหยุด">${d}<small>${TH_DOW[dow]}</small></th>`}
  h+='<th class="tot">กะ</th><th class="tot">บาท</th></tr></thead><tbody>';
  S.staff.forEach((p,i)=>{const c=calc(p);h+=`<tr><td class="nm">${esc(p.name)||'(ไม่มีชื่อ)'}</td>`;
   for(let d=1;d<=nd;d++){const v=p.sched[d]||'';const own=SL[d]&&Object.values(SL[d]).includes(p.id);h+=`<td class="c ${v?'s'+v:''} ${!v&&isHoliday(d)?'hol':''} ${own?'db':''}" data-i="${i}" data-d="${d}" ${own?'title="จากระบบบันทึกเวร"':''}>${v==='3'?'๓':v==='2'?'๒':v==='23'?'๒๓':''}</td>`}
@@ -411,10 +454,8 @@ function renderSched(){const nd=daysIn(),t=$('#tblSched'),SL=logSlots();$('#sche
   n+=(DB.shifts||[]).length?`<div class="note info">ดึงอัตโนมัติจากระบบบันทึกเวร: ${DB.shifts.length} รายการในเดือนนี้ (อัปเดตทุก 1 นาทีขณะเปิดหน้านี้)</div>`
    :`<div class="note warn">ระบบบันทึกเวรยังไม่มีการเข้าเวรของเดือน ${monthName()} ${lm.length?'· เปิดเดือนที่มีบันทึก: '+lm.map(x=>monthBtn(x.month,' ('+x.count+' รายการ)')).join(' '):''}<br>ถ้าเดือนนี้ไม่ได้บันทึกในระบบบันทึกเวร ให้คลิกช่องในตารางเพื่อกรอกเอง</div>`;
   if(a.miss.length)n+=`<div class="note warn">ในบันทึกเวรมี ${a.miss.map(esc).join(', ')} ซึ่งไม่อยู่ในรายชื่อผู้อยู่เวร — เพิ่มได้ที่ขั้นตอน 2</div>`}
- $('#covNote').innerHTML=n}
-$('#tblSched').onclick=e=>{const th=e.target.closest('th.dh');if(th){const d=+th.dataset.d,wk=[0,6].includes(new Date(S.yearBE-543,S.month-1,d).getDay());
-  const on=isHoliday(d);S.holAdd=S.holAdd.filter(x=>x!==d);S.holRemove=S.holRemove.filter(x=>x!==d);
-  if(on&&wk)S.holRemove.push(d);if(!on&&!wk)S.holAdd.push(d);save();renderSched();return}
+ $('#covNote').innerHTML=n;bindHol($('#holSched'),renderSched)}
+$('#tblSched').onclick=e=>{const th=e.target.closest('th.dh');if(th){toggleHol(+th.dataset.d);save();renderSched();updBar();return}
  const td=e.target.closest('td.c');if(!td)return;const p=S.staff[+td.dataset.i],d=+td.dataset.d;const cur=p.sched[d]||'';
  const nx=CYCLE[(CYCLE.indexOf(cur)+1)%CYCLE.length];if(nx)p.sched[d]=nx;else delete p.sched[d];const a=applyLogs();if(a.changed&&(p.sched[d]||'')!==nx)toast('กะที่มีในระบบบันทึกเวรแก้ไม่ได้ (แก้ที่ระบบบันทึกเวร)');save();renderSched();updBar()};
 $('#btnClearSched').onclick=async()=>{if(await ask('ล้างบันทึกการอยู่เวรของทุกคน?')){S.staff.forEach(p=>p.sched={});save();renderSched();updBar()}};
@@ -425,7 +466,7 @@ function renderPlan(){const nd=daysIn(),t=$('#tblPlan');if(!S.plan||typeof S.pla
  const sel=$('#planStart');sel.innerHTML=S.staff.map((p,i)=>`<option value="${esc(p.id||p.name)}">${i+1}. ${esc(p.name)||'(ไม่มีชื่อ)'}</option>`).join('');
  if(S.planStart&&S.staff.some(p=>(p.id||p.name)===S.planStart))sel.value=S.planStart;
  let h='<thead><tr><th class="nm">พนักงาน</th>';
- for(let d=1;d<=nd;d++){const dow=new Date(S.yearBE-543,S.month-1,d).getDay();h+=`<th class="dh ${isHoliday(d)?'hol':''}">${d}<small>${TH_DOW[dow]}</small></th>`}
+ for(let d=1;d<=nd;d++){const dow=new Date(S.yearBE-543,S.month-1,d).getDay();const hn=holName(d);h+=`<th class="dh ${isHoliday(d)?'hol':''} ${hn&&isHoliday(d)?'named':''}" data-d="${d}" title="${esc(hn?hn+' · ':'')}คลิกเพื่อสลับวันหยุด">${d}<small>${TH_DOW[dow]}</small></th>`}
  h+='<th class="tot">กะ</th></tr></thead><tbody>';let all=0;
  S.staff.forEach((p,i)=>{const pl=planOf(p);let n=0;h+=`<tr><td class="nm">${esc(p.name)||'(ไม่มีชื่อ)'}</td>`;
   for(let d=1;d<=nd;d++){const v=pl[d]||'';n+=(v.includes('2')?1:0)+(v.includes('3')?1:0);h+=`<td class="c ${v?'s'+v:''} ${!v&&isHoliday(d)?'hol':''}" data-i="${i}" data-d="${d}">${SHIFT_TXT(v)}</td>`}
@@ -437,9 +478,9 @@ function renderPlan(){const nd=daysIn(),t=$('#tblPlan');if(!S.plan||typeof S.pla
  h+=`<td class="tot"><b>${all}</b></td></tr></tbody>`;t.innerHTML=S.staff.length?h:'';
  let n='';if(!S.staff.length)n='<div class="note warn">ยังไม่มีรายชื่อผู้อยู่เวร — เพิ่มได้ที่ขั้นตอน 2</div>';
  else{if(miss.length)n+=`<div class="note bad">ยังไม่มีผู้อยู่เวรครบในวันที่: ${miss.join(', ')}</div>`;if(dup.length)n+=`<div class="note warn">มีผู้อยู่เวรซ้ำกะเดียวกันในวันที่: ${dup.join(', ')}</div>`;if(!miss.length&&!dup.length)n='<div class="note ok">ครอบคลุมครบทุกวัน ไม่มีเวรซ้ำ</div>'}
- $('#planNote').innerHTML=n}
+ $('#planNote').innerHTML=n;bindHol($('#holPlan'),renderPlan)}
 $('#planStart').onchange=()=>{S.planStart=$('#planStart').value;save()};
-$('#tblPlan').onclick=e=>{const td=e.target.closest('td.c');if(!td)return;const pl=planOf(S.staff[+td.dataset.i]),d=+td.dataset.d,cur=pl[d]||'';
+$('#tblPlan').onclick=e=>{const th=e.target.closest('th.dh');if(th){toggleHol(+th.dataset.d);save();renderPlan();updBar();return}const td=e.target.closest('td.c');if(!td)return;const pl=planOf(S.staff[+td.dataset.i]),d=+td.dataset.d,cur=pl[d]||'';
  const nx=CYCLE[(CYCLE.indexOf(cur)+1)%CYCLE.length];if(nx)pl[d]=nx;else delete pl[d];save();renderPlan()};
 $('#btnPlanClear').onclick=async()=>{if(await ask('ล้างตารางเวรอนุมัติของทุกคน?')){S.plan={};save();renderPlan()}};
 $('#btnPlanAuto').onclick=async()=>{if(!S.staff.length)return;const has=Object.values(S.plan||{}).some(o=>Object.keys(o).length);
@@ -542,6 +583,7 @@ function docPlan(){const o=[];const nd=daysIn();const tw=16838-Math.round(2.2*CM
    return cell(para(run(SHIFT_TXT(v),{sz:11,b:!!v}),{al:'center'}),dW,v==='3'?{fill:'E4D7F0'}:v==='2'?{fill:'F6E6C2'}:v==='23'?{fill:'EBD9D2'}:isHoliday(d)?{fill:'FFF4EA'}:{})});
   rows.push({h:420,c:[cell(para(run(String(k+1),{sz:12}),{al:'center'}),400),cell(para(run(p.name,{sz:12}),{al:'left'}),nmW),...cs,cell(para(run(String(n),{sz:12,b:true}),{al:'center'}),totW)]})});
  o.push(table(grid,rows));
+ {const hl=[];for(let d=1;d<=nd;d++)if(isHoliday(d)&&holName(d))hl.push(d+' '+holName(d));if(hl.length)o.push(para(run('วันหยุดนักขัตฤกษ์ / วันหยุดพิเศษ:  '+hl.join(' · '),{sz:12}),{before:120}))}
  o.push(para(run('หมายเหตุ   ๓ = กะ ๓ เวลา 16.30 - 00.30 น.     ๒ = กะ ๒ เวลา 08.30 - 16.30 น.     ๒๓ = กะ ๒ และ กะ ๓     ช่องสีส้ม = วันหยุด',{sz:12}),{before:120}));
  o.push(para('',{after:500}));
  o.push(para(run('ลงชื่อ ..................................................... ผู้จัดตารางเวร',{sz:14}),{ind:1000}));
