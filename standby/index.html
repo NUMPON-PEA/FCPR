@@ -62,7 +62,8 @@ table.t tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .formtbl th,.formtbl td{border:1px solid var(--line);padding:4px 6px}
 .formtbl thead th{background:var(--panel);font-weight:700}
 .formtbl tr.off td{background:#fdf1cf;color:#c4161c;font-weight:600}
-.formtbl td.nt{text-align:left;font-size:13.5px}#tblRosSum td,#tblRosSum th{white-space:nowrap;font-size:13.5px;padding:4px}
+.formtbl td.nt{text-align:left;font-size:13.5px}
+.leavetbl input{font:inherit;font-size:13.5px;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--fg);width:100%;min-width:0}.leavetbl tr.skip td{opacity:.45;text-decoration:line-through}.leavetbl tr.skip td:last-child{text-decoration:none;opacity:1}#tblRosSum td,#tblRosSum th{white-space:nowrap;font-size:13.5px;padding:4px}
 /* ตารางเวร */
 .sched{border-collapse:separate;border-spacing:0;font-size:13.5px}
 .sched th,.sched td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;padding:0}
@@ -133,6 +134,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
   <button data-s="3"><span class="n">4</span>บันทึกการอยู่เวร</button>
   <button data-s="4"><span class="n">5</span>ตรวจสอบ & ส่งออก</button>
   <button data-s="6"><span class="n">6</span>ตารางเวรปฏิบัติงานจริง</button>
+  <button data-s="7"><span class="n">7</span>ใบลาเวร</button>
 </nav></header>
 
 <section id="gate" class="hidden"><div class="card" style="max-width:420px;margin:40px auto"><h2>เข้าสู่ระบบผู้ดูแล</h2><p class="sub">ใช้รหัสพนักงานและรหัสผ่านเดียวกับหน้า Admin ของระบบงาน กฟส.จอมพระ (ข้อมูลเงินเดือนดูได้เฉพาะผู้ดูแล)</p>
@@ -216,6 +218,17 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <h3 style="margin:18px 0 6px">ตัวอย่างไฟล์รูป <span style="font-weight:400;color:var(--muted);font-size:14px">(ไฟล์เดียวกับที่ส่งออก JPEG/PDF · กดค้างที่รูปเพื่อบันทึกได้)</span></h3><div style="text-align:center"><img id="rosImg" alt="ตัวอย่างตารางเวรเป็นรูป" style="max-width:100%;width:760px;border:1px solid var(--line);border-radius:8px;background:#fff"></div>
 </div></section>
 
+<!-- STEP 7: ใบลาเวร -->
+<section data-p="7" class="hidden">
+<div class="card"><h2>7. ใบลาเวร <span id="leaveTitle" style="color:var(--muted);font-weight:500"></span></h2>
+<p class="sub">สร้างให้อัตโนมัติจากการเทียบรายวัน: <b>ผู้ลาเวร</b> = คนในตารางเวรอนุมัติ (ขั้นตอน 3) · <b>ผู้ปฏิบัติงานแทน</b> = คนที่ลงชื่อในบันทึกการอยู่เวร (ขั้นตอน 4) · ถ้าคนในตารางอนุมัติมีชื่อในบันทึกการอยู่เวรของวันเดียวกัน ถือว่าไม่ได้ลา</p>
+<div id="leaveSrc" class="note info" style="margin:6px 0"></div>
+<div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">ว.ด.ป.ที่ยื่นใบลา (ทุกแถวที่ยังว่าง) <input type="date" id="leaveFiled" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></label><button class="sm primary" id="btnLeavePdf">⬇ PDF</button><button class="sm" id="btnLeaveJpg">⬇ JPEG</button></div>
+<div class="scroll"><table class="formtbl leavetbl" id="tblLeave"></table></div>
+<div id="leaveNote"></div>
+<h3 style="margin:18px 0 6px">ตัวอย่างไฟล์รูป <span style="font-weight:400;color:var(--muted);font-size:14px">(ไฟล์เดียวกับที่ส่งออก · กดค้างที่รูปเพื่อบันทึกได้)</span></h3><div id="leaveImgs" style="display:grid;gap:10px;justify-items:center"></div>
+</div></section>
+
 <!-- STEP 4 -->
 <section data-p="4" class="hidden">
 <div class="two"><div>
@@ -273,7 +286,7 @@ const SAMPLE={
  month:11,yearBE:2569,region:'กฟฉ.3',tWork:'16.30น.  ถึง  00.30น.',tHoliday:'08.30น. ถึง 16.30น.',wt:1,wtRef:'',
  sup:'นายอำนาจ เกษรบัว',supPos:'ผจก.กฟส.จอมพระ',supPosShort:'ผจก.กฟส.จพ.',claimant:'',account:'520100080',
  accountName:'เงินค่าอยู่เวรปฏิบัติการระบบไฟฟ้าแบบเฝ้าระวัง(Standby) ของ กฟส.จอมพระ',costCenter:'F304104001',budget:'ทำการ',
- divisor:210,hrs:8,totalMode:'rounded',holAdd:[],holRemove:[],holNames:{},plan:{},planStart:'',planMode:'form',
+ divisor:210,hrs:8,totalMode:'rounded',holAdd:[],holRemove:[],holNames:{},plan:{},planStart:'',planMode:'form',leaveEdit:{},leaveFiled:'',
  staff:[]};
 const HOSTED=/^https?:$/.test(location.protocol);
 let S;
@@ -614,6 +627,7 @@ $('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>expo
 /* ---------- เวอร์ชัน และแจ้งอัปเดต ----------
  ขึ้นเว็บทุกครั้ง: เพิ่มรายการบนสุดใน CHANGELOG และแก้ standby/version.json ให้ v กับ label ตรงกับรายการบนสุด */
 const CHANGELOG=[
+ {v:'2570-01-02.9',label:'V1.12 · 2 ม.ค. 2570',items:['เพิ่มแท็บ 7 ใบลาเวร สร้างอัตโนมัติจากการเทียบตารางเวรอนุมัติกับบันทึกการอยู่เวร','ส่งออกใบลาเวรเป็น PDF และ JPEG พร้อมตัวอย่างรูปบนหน้าเว็บ']},
  {v:'2570-01-02.8',label:'V1.11 · 2 ม.ค. 2570',items:['แท็บ 6 แสดงตัวอย่างไฟล์รูปบนหน้าเว็บ','ไฟล์ JPEG/PDF: ตัวหนังสืออยู่กึ่งกลางช่องบน iPhone ด้วย และลดขนาดอัตโนมัติเมื่อยาวเกินช่อง']},
  {v:'2570-01-02.7',label:'V1.10 · 2 ม.ค. 2570',items:['เปลี่ยนชื่อแท็บ 6 เป็น ตารางเวรปฏิบัติงานจริง']},
  {v:'2570-01-02.6',label:'V1.9 · 2 ม.ค. 2570',items:['เพิ่มแท็บ 6 ตารางเวรปฏิบัติงานจริง จัดอัตโนมัติทุกเดือนตั้งแต่ พ.ย. 2569 พร้อมตารางสรุปรายคน','ส่งออกตารางเวรเป็น Excel (เดือนละชีต ตามแบบไฟล์ตัวอย่าง) PDF และ JPEG']},
@@ -717,6 +731,82 @@ async function exportRosterXlsx(){const [fy,fm]=$('#rosFrom').value.split('-').m
  const name=`Standby_Roster_${fy+543}-${String(fm).padStart(2,'0')}_to_${ty+543}-${String(tm).padStart(2,'0')}.xlsx`;
  if(await dl(blob,name))toast('ส่งออก Excel แล้ว ('+months.length+' เดือน)')}
 $('#btnRosXlsx').onclick=exportRosterXlsx;
+
+/* ---------- ใบลาเวร (ขั้นตอน 7) ----------
+ ผู้ลาเวร = คนในตารางเวรอนุมัติ (ขั้นตอน 3; ถ้ายังไม่ได้จัด ใช้ตารางเวรปฏิบัติงานจริงขั้นตอน 6)
+ ผู้ปฏิบัติงานแทน = คนที่ลงชื่อในบันทึกการอยู่เวร (ขั้นตอน 4) · เทียบช่วง 08.30-16.30 (กะ ๒) และ 16.30-00.30 (กะ ๓) แยกกัน */
+const LEAVE_PER_PAGE=22;
+const planAny=()=>S.staff.some(p=>Object.keys(planOf(p)).length);
+const fullName=p=>p?(p.name||[p.name,p.surname].filter(Boolean).join(' ')):'';
+function empFull(e){if(!e)return'';const st=S.staff.find(p=>p.id===e.id);return st?st.name:[e.name,e.surname].filter(Boolean).join(' ')}
+const thShort=(y,m,d)=>`${d}/${m}/${String(y+543).slice(-2)}`;
+function isoToShort(iso){if(!iso)return'';const [y,m,d]=iso.split('-').map(Number);return thShort(y,m,d)}
+function leaveRows(){const nd=daysIn(),y=S.yearBE-543,m=+S.month,usePlan=planAny();const ros=usePlan?null:rosterRows(y,m);const out=[];
+ for(let d=1;d<=nd;d++)for(const slot of ['2','3']){
+  let pl;if(usePlan)pl=S.staff.find(p=>(planOf(p)[d]||'').includes(slot));
+  else{const r=ros[d-1];const id=r?(slot==='3'?r.eveId:r.dayId):'';pl=id?(S.staff.find(p=>p.id===id)||{id,name:empFull((DB.employees||[]).find(e=>e.id===id))}):null}
+  const ac=S.staff.find(p=>(p.sched[d]||'').includes(slot));
+  // ผู้ที่อยู่ในตารางอนุมัติ ถ้ามีชื่อในบันทึกการอยู่เวรของวันเดียวกัน (ช่วงใดก็ได้) ถือว่าไม่ได้ลา
+  if(!pl||!ac||pl.id===ac.id||S.staff.some(p=>p.id===pl.id&&(p.sched[d]||'')))continue;
+  const key=d+'-'+slot,ed=S.leaveEdit[key]||{};
+  out.push({key,d,slot,date:thShort(y,m,d),from:slot==='2'?'08.30':'16.30',to:slot==='2'?'16.30':'00.30',leave:fullName(pl),sub:fullName(ac),
+   filed:ed.filed||S.leaveFiled||'',reason:ed.reason??'ลากิจ',skip:!!ed.skip})}
+ return{rows:out,usePlan}}
+function renderLeave(){$('#leaveTitle').textContent='— '+monthName();$('#leaveFiled').value=S.leaveFiled||'';
+ const {rows,usePlan}=leaveRows();
+ $('#leaveSrc').innerHTML=usePlan?'ผู้ลาเวรเทียบจาก <b>ตารางเวรอนุมัติ (ขั้นตอน 3)</b>':'ยังไม่ได้จัดตารางเวรอนุมัติในขั้นตอน 3 — ผู้ลาเวรเทียบจาก <b>ตารางเวรปฏิบัติงานจริง (ขั้นตอน 6)</b> แทน';
+ let h='<thead><tr><th rowspan="2">ที่</th><th rowspan="2">ว.ด.ป.<br>ที่ยื่นใบลา</th><th rowspan="2">ว.ด.ป.<br>ที่ขอลา</th><th colspan="2">ช่วงเวลา</th><th rowspan="2">สาเหตุการลา</th><th>ผู้ลาเวร</th><th>ผู้ปฏิบัติงานแทน</th><th rowspan="2">ไม่ใส่<br>ในใบลา</th></tr><tr><th>เริ่ม</th><th>ถึง</th><th>ตัวบรรจง</th><th>ตัวบรรจง</th></tr></thead><tbody>';
+ let n=0;rows.forEach(r=>{if(!r.skip)n++;h+=`<tr class="${r.skip?'skip':''}"><td>${r.skip?'-':n}</td><td><input type="date" data-lk="${r.key}" data-lf="filed" value="${esc(r.filed)}"></td><td>${r.date}</td><td>${r.from}</td><td>${r.to}</td><td><input data-lk="${r.key}" data-lf="reason" value="${esc(r.reason)}" maxlength="40"></td><td>${esc(r.leave)}</td><td>${esc(r.sub)}</td><td><input type="checkbox" data-lk="${r.key}" data-lf="skip" ${r.skip?'checked':''} style="width:auto"></td></tr>`});
+ $('#tblLeave').innerHTML=rows.length?h+'</tbody>':'';
+ $('#leaveNote').innerHTML=rows.length?`<div class="note info">${n} รายการในใบลา${rows.length>n?` (ไม่ใส่ ${rows.length-n} รายการ)`:''} · ${Math.max(1,Math.ceil(n/LEAVE_PER_PAGE))} หน้า</div>`
+  :`<div class="note ok">เดือนนี้ไม่มีการลาเวร — คนที่ลงชื่อในบันทึกการอยู่เวรตรงกับ${usePlan?'ตารางเวรอนุมัติ':'ตารางเวรปฏิบัติงานจริง'}ทุกช่วง (หรือยังไม่มีบันทึกการอยู่เวร)</div>`;
+ leavePreview()}
+$('#tblLeave').onchange=e=>{const el=e.target.closest('[data-lk]');if(!el)return;const k=el.dataset.lk,f=el.dataset.lf;S.leaveEdit[k]=S.leaveEdit[k]||{};
+ S.leaveEdit[k][f]=f==='skip'?el.checked:el.value;save();renderLeave()};
+$('#leaveFiled').onchange=()=>{S.leaveFiled=$('#leaveFiled').value;save();renderLeave()};
+// วาดใบลาเวร A4 แนวนอน หน้าละ LEAVE_PER_PAGE แถว (วางข้อความเองแบบเดียวกับตารางเวร เพื่อให้ตรงกลางบน iPhone)
+async function drawLeavePages(){const all=leaveRows().rows.filter(r=>!r.skip);const pages=Math.max(1,Math.ceil(all.length/LEAVE_PER_PAGE));const out=[];
+ const F='Sarabun, "TH Sarabun New", Tahoma, sans-serif';try{await Promise.all(['400','700'].map(w=>document.fonts.load(`${w} 30px Sarabun`)))}catch(e){}
+ for(let pg=0;pg<pages;pg++){const W=2339,H=1654,sc=W/297;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.textBaseline='middle';g.direction='ltr';g.textAlign='left';
+  const txt=(t,x,y,o={})=>{const wt=o.b?'700':'400';let sz=o.sz||28;const s=String(t??'');g.font=`${wt} ${sz}px ${F}`;
+   if(o.max)while(sz>14&&g.measureText(s).width>o.max){sz-=1;g.font=`${wt} ${sz}px ${F}`}
+   const mw=g.measureText(s).width,al=o.al||'center';g.fillStyle=o.color||'#000';g.fillText(s,al==='center'?x-mw/2:al==='right'?x-mw:x,y)};
+  const mx=10*sc,top=12*sc;
+  txt('ใบลาเวรแก้กระแสไฟฟ้าขัดข้อง '+S.office,W/2,top,{sz:40,b:true,max:W-2*mx});
+  txt(`ประจำเดือน  ${TH_MONTHS[S.month-1]}  พ.ศ.  ${S.yearBE}  มีรายละเอียดดังต่อไปนี้`+(pages>1?`   (หน้า ${pg+1}/${pages})`:''),W/2,top+56,{sz:30,max:W-2*mx});
+  const cols=[10,24,24,16,16,34,48,20,48,20];cols.push(297-20-cols.reduce((a,b)=>a+b,0));const xs=[mx];cols.forEach(w=>xs.push(xs[xs.length-1]+w*sc));
+  const hh=44;let y=top+100;g.lineWidth=2;g.strokeStyle='#333';
+  const box=(i,j,yy,h,t,o)=>{g.strokeRect(xs[i],yy,xs[j+1]-xs[i],h);if(t)txt(t,(xs[i]+xs[j+1])/2,yy+h/2,{sz:24,b:true,max:xs[j+1]-xs[i]-10,...o})};
+  box(0,0,y,hh*2,'ที่');box(1,1,y,hh*2,'');txt('ว.ด.ป.',(xs[1]+xs[2])/2,y+hh*0.65,{sz:24,b:true});txt('ที่ยื่นใบลา',(xs[1]+xs[2])/2,y+hh*1.35,{sz:24,b:true});
+  box(2,2,y,hh*2,'');txt('ว.ด.ป.',(xs[2]+xs[3])/2,y+hh*0.65,{sz:24,b:true});txt('ที่ขอลา',(xs[2]+xs[3])/2,y+hh*1.35,{sz:24,b:true});
+  box(3,4,y,hh,'ช่วงเวลา');box(3,3,y+hh,hh,'เริ่ม');box(4,4,y+hh,hh,'ถึง');box(5,5,y,hh*2,'สาเหตุการลา');
+  box(6,7,y,hh,'ผู้ลาเวร');box(6,6,y+hh,hh,'ตัวบรรจง');box(7,7,y+hh,hh,'ลายเซ็น');
+  box(8,9,y,hh,'ผู้ปฏิบัติงานแทน');box(8,8,y+hh,hh,'ตัวบรรจง');box(9,9,y+hh,hh,'ลายเซ็น');box(10,10,y,hh,'ผู้บังคับบัญชา');box(10,10,y+hh,hh,'ผจก.');
+  y+=hh*2;const rh=Math.floor((H-y-14*sc)/LEAVE_PER_PAGE);
+  for(let k=0;k<LEAVE_PER_PAGE;k++){const r=all[pg*LEAVE_PER_PAGE+k];const v=r?[pg*LEAVE_PER_PAGE+k+1,isoToShort(r.filed),r.date,r.from,r.to,r.reason,r.leave,'',r.sub,'','']:Array(11).fill('');
+   v.forEach((t,i)=>{g.strokeRect(xs[i],y,xs[i+1]-xs[i],rh);if(t!=='')txt(t,(xs[i]+xs[i+1])/2,y+rh/2+1,{sz:26,max:xs[i+1]-xs[i]-12})});y+=rh}
+  out.push(c)}
+ return out}
+// PDF หลายหน้าจากรูป JPEG (ขนาดหน้าตามสัดส่วนรูป: แนวนอน/แนวตั้ง A4)
+async function pdfFromJpegs(list){const enc=new TextEncoder();const parts=[];let len=0;const off=[];const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+ const obj=(n,body)=>{off[n]=len;add(`${n} 0 obj\n`);body();add('\nendobj\n')};const N=list.length;add('%PDF-1.4\n');
+ obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>add(`<< /Type /Pages /Kids [${list.map((_,i)=>(3+i*3)+' 0 R').join(' ')}] /Count ${N} >>`));
+ for(let i=0;i<N;i++){const {blob,w,h}=list[i];const img=new Uint8Array(await blob.arrayBuffer());const land=w>h;const PW=land?841.89:595.28,PH=land?595.28:841.89;const cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;const b=3+i*3;
+  obj(b,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${b+1} 0 R >> >> /Contents ${b+2} 0 R >>`));
+  obj(b+1,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`);add(img);add('\nendstream')});
+  obj(b+2,()=>add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`))}
+ const total=3+N*3,xref=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let n=1;n<total;n++)x+=String(off[n]).padStart(10,'0')+' 00000 n \n';
+ add(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+let leaveTok=0,leaveUrls=[];
+async function leavePreview(){const tok=++leaveTok;const cs=await drawLeavePages();if(tok!==leaveTok)return;const bl=await Promise.all(cs.map(jpegBlob));if(tok!==leaveTok)return;
+ leaveUrls.forEach(u=>URL.revokeObjectURL(u));leaveUrls=bl.map(b=>URL.createObjectURL(b));
+ $('#leaveImgs').innerHTML=leaveUrls.map((u,i)=>`<img src="${u}" alt="ใบลาเวร หน้า ${i+1}" style="max-width:100%;width:1000px;border:1px solid var(--line);border-radius:8px;background:#fff">`).join('')}
+async function exportLeave(kind){const cs=await drawLeavePages();const bl=await Promise.all(cs.map(jpegBlob));const base=`Standby_Leave_${S.yearBE}-${String(S.month).padStart(2,'0')}`;
+ let ok=true;if(kind==='pdf')ok=await dl(await pdfFromJpegs(bl.map((b,i)=>({blob:b,w:cs[i].width,h:cs[i].height}))),base+'.pdf');
+ else for(let i=0;i<bl.length;i++)ok=(await dl(bl[i],base+(bl.length>1?'_p'+(i+1):'')+'.jpg'))&&ok;
+ if(ok)toast('ส่งออกใบลาเวร '+(kind==='pdf'?'PDF':'JPEG')+' แล้ว')}
+$('#btnLeavePdf').onclick=()=>exportLeave('pdf');$('#btnLeaveJpg').onclick=()=>exportLeave('jpg');
 /* ---------- STEP 4 ---------- */
 function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th></tr></thead><tbody>';
  S.staff.forEach((p,i)=>{const c=T.per[i];h+=`<tr><td>${esc(p.name)}</td><td class="num">${c.shifts}</td><td class="num">${fmt(c.hr)}</td><td class="num">${fmt(c.rate)}</td><td class="num">${fmt(c.rounded)}</td></tr>`});
@@ -738,7 +828,7 @@ function memoPreview(T){const wt=['ปฏิบัติงานให้หน
  <p style="margin:4px 0">โดยให้ ${esc(S.sup)} ${esc(S.supPos)} เป็นผู้ควบคุมการปฏิบัติงาน</p><div class="c" style="margin-top:20px">(${esc(S.sup)})<br>${esc(S.supPosShort)}</div>`}
 
 function updBar(){const T=totals();$('#barTotal').textContent=fmt(T.grand)+' ฿';$('#barSub').textContent=`${S.office} · ${monthName()} · ${S.staff.length} คน · ${T.sh} กะ`}
-function render(s){if(s==1)bindForm();if(s==2)renderStaff();if(s==3)renderSched();if(s==4)renderCalc();if(s==5)renderPlan();if(s==6)renderRoster();updBar()}
+function render(s){if(s==1)bindForm();if(s==2)renderStaff();if(s==3)renderSched();if(s==4)renderCalc();if(s==5)renderPlan();if(s==6)renderRoster();if(s==7)renderLeave();updBar()}
 
 /* ---------- JSON / reset / theme ---------- */
 const DLP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
