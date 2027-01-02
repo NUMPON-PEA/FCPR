@@ -194,6 +194,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <p class="big" id="sumBig" style="margin:12px 0 0">0.00</p><p class="baht" id="sumText"></p>
 <h3>ส่งออก</h3>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optMemo" checked> บันทึกขออนุมัติ</label>
+<label style="display:flex;gap:8px;font-size:15px;padding-left:24px"><input type="checkbox" id="optPlan" checked> แนบตารางเวรอนุมัติท้ายบันทึก (หน้าแนวนอน)</label>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optVoucher" checked> ใบสำคัญจ่ายเงิน</label>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optPerson" checked> รายละเอียดรายคน (กพ.35 - ร.32)</label>
 <label style="display:flex;gap:8px;font-size:15px"><input type="checkbox" id="optLogo" checked> ใส่ตราสัญลักษณ์จากไฟล์เดิม</label>
@@ -513,8 +514,34 @@ function image(rid,cx,cy,al='left',anchor=null){const id=++imgId;const g=`<a:gra
 const CM=567; // twips per cm
 const sect=(last)=>`<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${Math.round(1.5*CM)}" w:right="${Math.round(1.0*CM)}" w:bottom="${Math.round(1.0*CM)}" w:left="${Math.round(1.8*CM)}" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr>`;
 const TW=11906-Math.round(2.8*CM); // text width
+const sectP=(land)=>`<w:p><w:pPr><w:sectPr>${land?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${Math.round((land?1.2:1.5)*CM)}" w:right="${Math.round(1.0*CM)}" w:bottom="${Math.round(1.0*CM)}" w:left="${Math.round((land?1.2:1.8)*CM)}" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr></w:pPr></w:p>`;
+function planHas(){return S.staff.some(p=>Object.keys((S.plan||{})[p.id||p.name||'']||{}).length)}
+// ตารางเวรอนุมัติ แนบท้ายบันทึก (หน้า A4 แนวนอน)
+function docPlan(){const o=[];const nd=daysIn();const tw=16838-Math.round(2.2*CM);const nmW=2500,totW=560,dW=Math.floor((tw-nmW-totW-400)/nd);
+ o.push(para(run('ตารางเวรอนุมัติ การอยู่เวรปฏิบัติการระบบไฟฟ้าแบบเฝ้าระวัง (Standby)',{sz:16,b:true}),{al:'center'}));
+ o.push(para(run(`${S.office}  ประจำเดือน ${monthName()}  (แนบท้ายบันทึกเลขที่ ${S.docNo})`,{sz:14}),{al:'center',after:120}));
+ const H={fill:'EDE7F3',b:true};const grid=[400,nmW,...Array(nd).fill(dW),totW];
+ const rows=[];
+ rows.push({c:[cell(para(run('ที่',{sz:12,b:true}),{al:'center'}),400,{...H,vm:'r'}),cell(para(run('ชื่อ - สกุล',{sz:12,b:true}),{al:'center'}),nmW,{...H,vm:'r'}),
+  ...Array.from({length:nd},(_,i)=>cell(para(run(String(i+1),{sz:11,b:true}),{al:'center'}),dW,isHoliday(i+1)?{fill:'FCE4D0'}:{fill:'EDE7F3'})),
+  cell(para(run('รวม',{sz:11,b:true}),{al:'center'}),totW,{...H,vm:'r'})]});
+ rows.push({c:[cell('',400,{...H,vm:'c'}),cell('',nmW,{...H,vm:'c'}),
+  ...Array.from({length:nd},(_,i)=>{const d=i+1;return cell(para(run(TH_DOW[new Date(S.yearBE-543,S.month-1,d).getDay()],{sz:9}),{al:'center'}),dW,isHoliday(d)?{fill:'FCE4D0'}:{fill:'EDE7F3'})}),
+  cell('',totW,{...H,vm:'c'})]});
+ S.staff.forEach((p,k)=>{const pl=(S.plan||{})[p.id||p.name||'']||{};let n=0;
+  const cs=Array.from({length:nd},(_,i)=>{const d=i+1,v=d<=nd?(pl[d]||''):'';n+=(v.includes('2')?1:0)+(v.includes('3')?1:0);
+   return cell(para(run(SHIFT_TXT(v),{sz:11,b:!!v}),{al:'center'}),dW,v==='3'?{fill:'E4D7F0'}:v==='2'?{fill:'F6E6C2'}:v==='23'?{fill:'EBD9D2'}:isHoliday(d)?{fill:'FFF4EA'}:{})});
+  rows.push({h:420,c:[cell(para(run(String(k+1),{sz:12}),{al:'center'}),400),cell(para(run(p.name,{sz:12}),{al:'left'}),nmW),...cs,cell(para(run(String(n),{sz:12,b:true}),{al:'center'}),totW)]})});
+ o.push(table(grid,rows));
+ o.push(para(run('หมายเหตุ   ๓ = กะ ๓ เวลา 16.30 - 00.30 น.     ๒ = กะ ๒ เวลา 08.30 - 16.30 น.     ๒๓ = กะ ๒ และ กะ ๓ (วันหยุด)     ช่องสีส้ม = วันหยุด',{sz:12}),{before:120}));
+ o.push(para('',{after:500}));
+ o.push(para(run('ลงชื่อ ..................................................... ผู้จัดตารางเวร',{sz:14}),{ind:1000}));
+ o.push(para(run('( ..................................................... )',{sz:14}),{ind:1500,after:200}));
+ o.push(para(run('ลงชื่อ ..................................................... ผู้ควบคุมการปฏิบัติงาน',{sz:14}),{ind:1000,before:200}));
+ o.push(para(run('( '+S.sup+' )',{sz:14}),{ind:1500}));o.push(para(run(S.supPosShort||'',{sz:14}),{ind:1500}));
+ return o.join('')}
 
-function docMemo(T,logo){const o=[];const L=[];
+function docMemo(T,logo,withPlan){const o=[];const L=[];
  if(logo)L.push(image('rIdLogo1',Math.round(1.5*360000),Math.round(1.5*360000*234/232),'left',{x:0,y:-120000}));
  o.push(para(L.join('')+run('บันทึก',{sz:29,b:true}),{al:'center',after:200,before:120}));
  o.push(para(run('จาก',{b:true})+run('   '+S.office+'\t')+run('ถึง',{b:true})+run('  '+S.to),{tabs:[{p:5200}],before:240}));
@@ -527,6 +554,7 @@ function docMemo(T,logo){const o=[];const L=[];
  o.push(para('(ข้อ 3 และ ข้อ 4 ไม่ต้องบันทึกเลขที่ WBS โครงข่าย กิจกรรม และเลขที่ใบสั่งในการขอเบิกล่วงเวลา:Infotype 2005)',{ind:1700,sz:14}));
  o.push(para(`ในวันที่  1 - ${daysIn()}  ${monthName()}  ตั้งแต่เวลา  ${S.tWork}  ในวันทำงานปกติ และ เวลา  ${S.tHoliday}  ในวันหยุดราชการ ดังรายชื่อดังต่อไปนี้.-`,{first:1440,al:'thaiDistribute',before:60}));
  S.staff.forEach((p,i)=>o.push(para(run(`${i+1}.${p.name}\tเลขประจำตัว  ${p.id}\tตำแหน่ง  ${p.lvl}\tแผนก  ${S.office}`),{ind:720,tabs:[{p:3500},{p:5850},{p:7450}]})));
+ if(withPlan)o.push(para('ทั้งนี้ รายละเอียดการอยู่เวรตามตารางเวรอนุมัติแนบท้าย',{first:1440,before:60}));
  o.push(para(run('รวมเป็นเงินค่าใช้จ่ายในการปฏิบัติงานประมาณ   ')+run(fmt(T.grand),{b:true})+run('   บาท'),{ind:1440,before:60}));
  o.push(para('( '+bahtText(T.grand)+' )',{ind:1440}));
  o.push(para(`โดยให้   ${S.sup}  ${S.supPos}  เป็นผู้ควบคุมการปฏิบัติงาน`,{first:1440,before:60}));
@@ -600,7 +628,8 @@ function docPerson(p,c,first){const o=[];const nd=daysIn();const tw=TW;
 async function exportDocx(){if(!S.staff.length){note('ยังไม่มีรายชื่อพนักงาน');return}
  const T=totals();const logo=$('#optLogo').checked;imgId=0;
  const parts=[];let first=true;
- if($('#optMemo').checked){parts.push(docMemo(T,logo));first=false}
+ if($('#optMemo').checked){const wp=$('#optPlan').checked&&planHas();parts.push(docMemo(T,logo,wp));first=false;
+  if(wp){parts.push(sectP(false)+docPlan()+sectP(true));first=true}}
  if($('#optVoucher').checked){parts.push(docVoucher(T,logo,first));first=false}
  if($('#optPerson').checked)S.staff.forEach((p,i)=>{parts.push(docPerson(p,T.per[i],first));first=false});
  if(!parts.length){note('เลือกอย่างน้อย 1 ส่วนเพื่อส่งออก');return}
