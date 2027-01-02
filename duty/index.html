@@ -23,6 +23,29 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,.btn,nav.tabs,header{-webkit-user-select:none;user-select:none;touch-action:manipulation}
 @media(display-mode:standalone){html,body{overscroll-behavior-y:none}}
+/* ===== ความรู้สึกแบบแอป: หน้าเข้าสู่ระบบเต็มจอ + ปฏิสัมพันธ์แบบแอป ===== */
+html,body{min-height:100dvh}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,select,pre,.msg,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+button,.btn,nav.tabs button{transition:transform .12s ease,background-color .15s,opacity .15s}
+button:not(:disabled):active,.btn:active{transform:scale(.97)}
+.v:not([hidden]){animation:vin .24s ease-out both}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body.is-login{background:linear-gradient(170deg,#9b1680 0,#74045f 42%,#3d0232 100%) fixed;padding-bottom:0}
+body.is-login header{background:transparent;box-shadow:none;position:absolute;left:0;right:0}
+body.is-login header .ttl,body.is-login header .who{visibility:hidden}
+body.is-login main{max-width:none;padding:0}
+#v-login.center{max-width:none;margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+#v-login .hero{margin:0;padding:calc(58px + env(safe-area-inset-top)) 24px 26px;color:#fff;width:100%;max-width:520px}
+#v-login .hero img{width:92px;height:92px;border-radius:24px;box-shadow:0 10px 28px #0006}
+#v-login .hero h2{color:#fff;font-size:22px}#v-login .hero h2 .sb{color:#f5d97a;opacity:1}#v-login .hero p{color:#ffffffcc}
+#v-login .install{width:calc(100% - 32px);max-width:488px;margin:0 0 12px}
+#v-login>.card{flex:1;width:100%;max-width:520px;margin:0;border:0;border-radius:30px 30px 0 0;box-shadow:0 -8px 30px #0004;padding:24px 20px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#v-login>.card>.credit{margin-top:auto;padding-top:18px}
+#v-login input,#v-login .btn,#v-login button.full{min-height:52px}
+#v-login .linkbtn{min-height:40px}
+@media(prefers-reduced-motion:reduce){.v:not([hidden]){animation:none}button,.btn{transition:none}}
+
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 header{background:var(--pea);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 2px 10px #0003}
 header .ttl{display:flex;align-items:center;gap:10px}
@@ -235,8 +258,8 @@ dialog::backdrop{background:#0007}
       <p class="muted" id="loginMsg" style="color:var(--bad);min-height:1.5em;margin:8px 0 0"></p>
       <button class="full findbtn" id="btnFind" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="4" width="34" height="40" rx="7" fill="#74045f"/><rect x="12" y="9" width="24" height="10" rx="2.5" fill="#fff"/><path d="M15 14h2m3 0h2m3 0h2m3 0h2" stroke="#74045f" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="31" r="9" fill="#fff"/><path d="M26 23.5 20 32h4.5l-2 7.5L29 30h-4.6z" fill="#f2b705" stroke="#c48f00" stroke-width=".8" stroke-linejoin="round"/></svg><span>ค้นหาอุปกรณ์<small>และแจ้งกระแสไฟฟ้าขัดข้อง</small></span></button>
       <button class="full" data-vguide type="button" style="margin-top:8px">🎬 วิดีโอคู่มือ (Android · iPhone · วิธีใช้งาน · ETE)</button>
+      <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
     </div>
-    <p class="credit">พัฒนาโดย การไฟฟ้าส่วนภูมิภาคสาขาจอมพระ<br><b>Numpol Boonmemak</b> · <span data-ver></span></p>
   </section>
 
   <!-- บันทึก -->
@@ -805,7 +828,7 @@ function show(v){
   view=v;
   const needLogin=!me&&v!=='find';
   for(const s of document.querySelectorAll('.v'))s.hidden=true;
-  $('#v-'+(needLogin?'login':v)).hidden=false;
+  $('#v-'+(needLogin?'login':v)).hidden=false;document.body.classList.toggle('is-login',needLogin);
   $('#tabs').hidden=!me;$('#fBack').hidden=!!me;
   for(const e of document.querySelectorAll('.adm'))e.hidden=!(me&&me.admin);
   $('#setTab').textContent=me&&me.admin?'ตั้งค่า':'บัญชี';
@@ -964,7 +987,7 @@ $('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='da
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',e=>{let t=null;try{t=localStorage.getItem('peaDuty.theme')}catch{}if(!t){document.documentElement.dataset.theme=e.matches?'dark':'light';thmIcon()}});
 thmIcon();
 /* เวอร์ชันแอป — เปลี่ยนพร้อม CACHE ใน sw.js (duty-vNN) */
-const APP_VERSION='1.52';
+const APP_VERSION='1.53';
 $('#appVer').textContent='v'+APP_VERSION;
 for(const e of document.querySelectorAll('[data-ver]'))e.textContent='เวอร์ชัน '+APP_VERSION;
 boot();
