@@ -223,7 +223,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <div class="card"><h2>7. ใบลาเวร <span id="leaveTitle" style="color:var(--muted);font-weight:500"></span></h2>
 <p class="sub">สร้างให้อัตโนมัติจากการเทียบรายวัน: <b>ผู้ลาเวร</b> = คนในตารางเวรอนุมัติ (ขั้นตอน 3) · <b>ผู้ปฏิบัติงานแทน</b> = คนที่ลงชื่อในบันทึกการอยู่เวร (ขั้นตอน 4) · ถ้าคนในตารางอนุมัติมีชื่อในบันทึกการอยู่เวรของวันเดียวกัน ถือว่าไม่ได้ลา</p>
 <div id="leaveSrc" class="note info" style="margin:6px 0"></div>
-<div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">ว.ด.ป.ที่ยื่นใบลา (ทุกแถวที่ยังว่าง) <input type="date" id="leaveFiled" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></label><button class="sm primary" id="btnLeavePdf">⬇ PDF</button><button class="sm" id="btnLeaveJpg">⬇ JPEG</button></div>
+<div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">ว.ด.ป.ที่ยื่นใบลา (ทุกแถวที่ยังว่าง) <input type="date" id="leaveFiled" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></label><button class="sm" id="btnLeaveRefresh" title="ดึงบันทึกการอยู่เวรล่าสุดจากระบบบันทึกเวร แล้วสร้างใบลาใหม่">↻ อัปเดตข้อมูล</button><button class="sm primary" id="btnLeavePdf">⬇ PDF</button><button class="sm" id="btnLeaveJpg">⬇ JPEG</button></div>
 <div class="scroll"><table class="formtbl leavetbl" id="tblLeave"></table></div>
 <div id="leaveNote"></div>
 <h3 style="margin:18px 0 6px">ตัวอย่างไฟล์รูป <span style="font-weight:400;color:var(--muted);font-size:14px">(ไฟล์เดียวกับที่ส่งออก · กดค้างที่รูปเพื่อบันทึกได้)</span></h3><div id="leaveImgs" style="display:grid;gap:10px;justify-items:center"></div>
@@ -343,7 +343,7 @@ let lastLogPull=0;
 async function refreshLogs(manual){if(!HOSTED||!ADMIN||!loaded)return;const mk=monthKey();try{setSync('กำลังดึงเวรจากระบบบันทึกเวร…','wait');
  const r=await call('standby_init',{p_month:mk});if(mk!==monthKey())return;DB.shifts=r.shifts||[];DB.logMonths=r.log_months||DB.logMonths;DB.employees=r.employees||DB.employees;lastLogPull=Date.now();
  const a=applyLogs();if(!a.changed&&!dirty)setSync('เวรตรงกับระบบบันทึกเวรแล้ว ('+DB.shifts.length+' รายการ)','ok');
- if(S._step==3)renderSched();updBar();if(manual)toast(a.changed?'อัปเดตบันทึกการอยู่เวร '+a.changed+' ช่อง':'บันทึกการอยู่เวรตรงกับระบบบันทึกเวรแล้ว')}
+ if(S._step==3)renderSched();if(S._step==7)renderLeave();updBar();if(manual)toast(a.changed?'อัปเดตบันทึกการอยู่เวร '+a.changed+' ช่อง':'บันทึกการอยู่เวรตรงกับระบบบันทึกเวรแล้ว')}
  catch(e){setSync('ดึงเวรไม่สำเร็จ: '+e.message,'bad')}}
 const DOC_PREFIX_DEFAULT='ฉ.3 กฟส.จพ.';
 function applyFixed(){const c=DB.cfg||{};S.docPrefix=c.docNo||S.docPrefix||DOC_PREFIX_DEFAULT;
@@ -627,6 +627,7 @@ $('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>expo
 /* ---------- เวอร์ชัน และแจ้งอัปเดต ----------
  ขึ้นเว็บทุกครั้ง: เพิ่มรายการบนสุดใน CHANGELOG และแก้ standby/version.json ให้ v กับ label ตรงกับรายการบนสุด */
 const CHANGELOG=[
+ {v:'2570-01-02.10',label:'V1.13 · 2 ม.ค. 2570',items:['แท็บ 7 ใบลาเวร: เพิ่มปุ่มอัปเดตข้อมูล ดึงบันทึกการอยู่เวรล่าสุดแล้วสร้างใบลาใหม่']},
  {v:'2570-01-02.9',label:'V1.12 · 2 ม.ค. 2570',items:['เพิ่มแท็บ 7 ใบลาเวร สร้างอัตโนมัติจากการเทียบตารางเวรอนุมัติกับบันทึกการอยู่เวร','ส่งออกใบลาเวรเป็น PDF และ JPEG พร้อมตัวอย่างรูปบนหน้าเว็บ']},
  {v:'2570-01-02.8',label:'V1.11 · 2 ม.ค. 2570',items:['แท็บ 6 แสดงตัวอย่างไฟล์รูปบนหน้าเว็บ','ไฟล์ JPEG/PDF: ตัวหนังสืออยู่กึ่งกลางช่องบน iPhone ด้วย และลดขนาดอัตโนมัติเมื่อยาวเกินช่อง']},
  {v:'2570-01-02.7',label:'V1.10 · 2 ม.ค. 2570',items:['เปลี่ยนชื่อแท็บ 6 เป็น ตารางเวรปฏิบัติงานจริง']},
@@ -806,6 +807,7 @@ async function exportLeave(kind){const cs=await drawLeavePages();const bl=await 
  let ok=true;if(kind==='pdf')ok=await dl(await pdfFromJpegs(bl.map((b,i)=>({blob:b,w:cs[i].width,h:cs[i].height}))),base+'.pdf');
  else for(let i=0;i<bl.length;i++)ok=(await dl(bl[i],base+(bl.length>1?'_p'+(i+1):'')+'.jpg'))&&ok;
  if(ok)toast('ส่งออกใบลาเวร '+(kind==='pdf'?'PDF':'JPEG')+' แล้ว')}
+$('#btnLeaveRefresh').onclick=async()=>{const bt=$('#btnLeaveRefresh');if(!HOSTED||!ADMIN){renderLeave();toast('สร้างใบลาใหม่จากข้อมูลในเครื่องแล้ว');return}bt.disabled=true;bt.textContent='กำลังอัปเดต…';try{await refreshLogs(true);renderLeave()}finally{bt.disabled=false;bt.textContent='↻ อัปเดตข้อมูล'}};
 $('#btnLeavePdf').onclick=()=>exportLeave('pdf');$('#btnLeaveJpg').onclick=()=>exportLeave('jpg');
 /* ---------- STEP 4 ---------- */
 function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th></tr></thead><tbody>';
