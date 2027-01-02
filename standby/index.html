@@ -111,8 +111,9 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <nav class="steps" id="steps">
   <button data-s="1"><span class="n">1</span>ข้อมูลเอกสาร</button>
   <button data-s="2"><span class="n">2</span>พนักงานผู้อยู่เวร</button>
-  <button data-s="3"><span class="n">3</span>ตารางเวร</button>
-  <button data-s="4"><span class="n">4</span>ตรวจสอบ & ส่งออก</button>
+  <button data-s="5"><span class="n">3</span>ตารางเวรอนุมัติ</button>
+  <button data-s="3"><span class="n">4</span>บันทึกการอยู่เวร</button>
+  <button data-s="4"><span class="n">5</span>ตรวจสอบ & ส่งออก</button>
 </nav></header>
 
 <section id="gate" class="hidden"><div class="card" style="max-width:420px;margin:40px auto"><h2>เข้าสู่ระบบผู้ดูแล</h2><p class="sub">ใช้รหัสพนักงานและรหัสผ่านเดียวกับหน้า Admin ของระบบงาน กฟส.จอมพระ (ข้อมูลเงินเดือนดูได้เฉพาะผู้ดูแล)</p>
@@ -152,7 +153,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 
 <!-- STEP 2 -->
 <section data-p="2" class="hidden">
-<div class="card"><h2>2. พนักงานผู้อยู่เวร</h2><p class="sub">หนึ่งแถว = หนึ่งชีตรายคน (กพ.35 - ร.32) ในไฟล์เดิม · ลำดับในตารางนี้คือลำดับในบันทึกขออนุมัติ</p>
+<div class="card"><h2>2. พนักงานผู้อยู่เวร</h2><p class="sub">ลำดับในตารางนี้คือลำดับในบันทึกขออนุมัติและลำดับการจัดเวรวน</p>
 <div class="scroll"><table class="t" id="tblStaff"><thead><tr>
 <th>#</th><th>ชื่อ - สกุล</th><th>รหัส</th><th>ระดับ</th><th>ตำแหน่ง</th><th class="num">เงินเดือน</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th></th></tr></thead><tbody></tbody></table></div>
 <div class="tools"><button id="btnPickStaff" class="primary hosted">＋ เลือกจากฐานข้อมูลพนักงาน</button><button id="btnSyncStaff" class="hosted">↻ อัปเดตชื่อ/ตำแหน่ง/เงินเดือนจากฐานข้อมูล</button><button id="btnAddStaff">＋ เพิ่มเอง</button></div>
@@ -162,18 +163,28 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 
 <!-- STEP 3 -->
 <section data-p="3" class="hidden">
-<div class="card"><h2>3. ตารางเวร <span id="schedTitle" style="color:var(--muted);font-weight:500"></span></h2>
-<p class="sub">คลิกช่องเพื่อวนค่า: ว่าง → กะ ๓ (16:30-00:30) → กะ ๒+๓ (08:30-00:30) → กะ ๒ (08:30-16:30) → ว่าง · คลิกหัววันที่เพื่อสลับวันหยุด · ช่อง X ในไฟล์เดิมคือ <code>F11:G41</code> ของแต่ละชีต</p>
+<div class="card"><h2>4. บันทึกการอยู่เวร <span id="schedTitle" style="color:var(--muted);font-weight:500"></span></h2>
+<p class="sub">คลิกช่องเพื่อวนค่า: ว่าง → กะ ๓ (16:30-00:30) → กะ ๒+๓ (08:30-00:30) → กะ ๒ (08:30-16:30) → ว่าง · คลิกหัววันที่เพื่อสลับวันหยุด</p>
 <div class="legend"><span><i style="background:#5b2a86"></i>กะ ๓ 16:30-00:30</span><span><i style="background:#d9a441"></i>กะ ๒ 08:30-16:30</span><span><i style="background:linear-gradient(135deg,#d9a441 50%,#5b2a86 50%)"></i>กะ ๒+๓ (วันหยุด)</span><span><i style="background:var(--hol);border:1px solid var(--line)"></i>วันหยุด</span><span class="hosted"><i style="background:#1b7b4b;border-radius:50%;width:9px;height:9px;vertical-align:1px"></i>ดึงอัตโนมัติจากระบบบันทึกเวร (แก้ที่ระบบบันทึกเวร)</span></div>
-<div class="tools"><button class="sm" id="btnClearSched">ล้างตารางเวรเดือนนี้</button><button class="sm hosted" id="btnLogSched">↻ ดึงเวรจากระบบบันทึกเวรตอนนี้</button><button class="sm" id="btnAutoSched">จัดเวรอัตโนมัติ (วนตามลำดับ)</button></div>
+<div class="tools"><button class="sm" id="btnClearSched">ล้างบันทึกการอยู่เวรเดือนนี้</button><button class="sm hosted" id="btnLogSched">↻ ดึงเวรจากระบบบันทึกเวรตอนนี้</button></div>
 <div class="scroll" style="max-height:70vh"><table class="sched" id="tblSched"></table></div>
 <div id="covNote"></div>
+</div></section>
+
+<!-- STEP PLAN -->
+<section data-p="5" class="hidden">
+<div class="card"><h2>3. ตารางเวรอนุมัติ <span id="planTitle" style="color:var(--muted);font-weight:500"></span></h2>
+<p class="sub">ตารางเวรที่จัดไว้ล่วงหน้า แยกจากบันทึกการอยู่เวรและยอดเงิน · กดจัดเวรวนตามลำดับรายชื่อ แล้วคลิกช่องเพื่อแก้ได้ (ว่าง → กะ ๓ → กะ ๒+๓ → กะ ๒ → ว่าง)</p>
+<div class="legend"><span><i style="background:#5b2a86"></i>กะ ๓ 16:30-00:30</span><span><i style="background:#d9a441"></i>กะ ๒ 08:30-16:30</span><span><i style="background:linear-gradient(135deg,#d9a441 50%,#5b2a86 50%)"></i>กะ ๒+๓ (วันหยุด)</span><span><i style="background:var(--hol);border:1px solid var(--line)"></i>วันหยุด</span></div>
+<div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">เริ่มวันที่ 1 จาก <select id="planStart" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></select></label><button class="sm primary" id="btnPlanAuto">จัดเวรวนตามลำดับ</button><button class="sm" id="btnPlanClear">ล้างตารางเวรอนุมัติ</button></div>
+<div class="scroll" style="max-height:70vh"><table class="sched" id="tblPlan"></table></div>
+<div id="planNote"></div>
 </div></section>
 
 <!-- STEP 4 -->
 <section data-p="4" class="hidden">
 <div class="two"><div>
-<div class="card"><h2>4. สรุปการคำนวณรายคน</h2><p class="sub">ตรงกับแถว 42-47 ของแต่ละชีตรายคน</p>
+<div class="card"><h2>5. สรุปการคำนวณรายคน</h2><p class="sub">คำนวณจากบันทึกการอยู่เวร</p>
 <div class="scroll"><table class="t" id="tblCalc"></table></div>
 <div id="checks"></div></div>
 <div class="card"><h2>ตัวอย่างบันทึกขออนุมัติ</h2><div class="preview" id="preview"></div></div>
@@ -223,7 +234,7 @@ const SAMPLE={
  month:11,yearBE:2569,region:'กฟฉ.3',tWork:'16.30น.  ถึง  00.30น.',tHoliday:'08.30น. ถึง 16.30น.',wt:1,wtRef:'',
  sup:'นายอำนาจ เกษรบัว',supPos:'ผจก.กฟส.จอมพระ',supPosShort:'ผจก.กฟส.จพ.',claimant:'',account:'520100080',
  accountName:'เงินค่าอยู่เวรปฏิบัติการระบบไฟฟ้าแบบเฝ้าระวัง(Standby) ของ กฟส.จอมพระ',costCenter:'F304104001',budget:'ทำการ',
- divisor:210,hrs:8,totalMode:'rounded',holAdd:[],holRemove:[],
+ divisor:210,hrs:8,totalMode:'rounded',holAdd:[],holRemove:[],plan:{},planStart:'',
  staff:[]};
 const HOSTED=/^https?:$/.test(location.protocol);
 let S;
@@ -280,7 +291,7 @@ let lastLogPull=0;
 async function refreshLogs(manual){if(!HOSTED||!ADMIN||!loaded)return;const mk=monthKey();try{setSync('กำลังดึงเวรจากระบบบันทึกเวร…','wait');
  const r=await call('standby_init',{p_month:mk});if(mk!==monthKey())return;DB.shifts=r.shifts||[];DB.logMonths=r.log_months||DB.logMonths;DB.employees=r.employees||DB.employees;lastLogPull=Date.now();
  const a=applyLogs();if(!a.changed&&!dirty)setSync('เวรตรงกับระบบบันทึกเวรแล้ว ('+DB.shifts.length+' รายการ)','ok');
- if(S._step==3)renderSched();updBar();if(manual)toast(a.changed?'อัปเดตตารางเวร '+a.changed+' ช่อง':'ตารางเวรตรงกับระบบบันทึกเวรแล้ว')}
+ if(S._step==3)renderSched();updBar();if(manual)toast(a.changed?'อัปเดตบันทึกการอยู่เวร '+a.changed+' ช่อง':'บันทึกการอยู่เวรตรงกับระบบบันทึกเวรแล้ว')}
  catch(e){setSync('ดึงเวรไม่สำเร็จ: '+e.message,'bad')}}
 const DOC_PREFIX_DEFAULT='ฉ.3 กฟส.จพ.';
 function applyFixed(){const c=DB.cfg||{};S.docPrefix=c.docNo||S.docPrefix||DOC_PREFIX_DEFAULT;
@@ -405,9 +416,35 @@ $('#tblSched').onclick=e=>{const th=e.target.closest('th.dh');if(th){const d=+th
   if(on&&wk)S.holRemove.push(d);if(!on&&!wk)S.holAdd.push(d);save();renderSched();return}
  const td=e.target.closest('td.c');if(!td)return;const p=S.staff[+td.dataset.i],d=+td.dataset.d;const cur=p.sched[d]||'';
  const nx=CYCLE[(CYCLE.indexOf(cur)+1)%CYCLE.length];if(nx)p.sched[d]=nx;else delete p.sched[d];const a=applyLogs();if(a.changed&&(p.sched[d]||'')!==nx)toast('กะที่มีในระบบบันทึกเวรแก้ไม่ได้ (แก้ที่ระบบบันทึกเวร)');save();renderSched();updBar()};
-$('#btnClearSched').onclick=async()=>{if(await ask('ล้างตารางเวรของทุกคน?')){S.staff.forEach(p=>p.sched={});save();renderSched();updBar()}};
-$('#btnAutoSched').onclick=async()=>{if(!S.staff.length)return;if(!await ask('จัดเวรใหม่ทั้งเดือนแบบวนตามลำดับรายชื่อ (ทับของเดิม)?'))return;
- S.staff.forEach(p=>p.sched={});let k=0;for(let d=1;d<=daysIn();d++){S.staff[k%S.staff.length].sched[d]=isHoliday(d)?'23':'3';k++}save();renderSched();updBar()};
+$('#btnClearSched').onclick=async()=>{if(await ask('ล้างบันทึกการอยู่เวรของทุกคน?')){S.staff.forEach(p=>p.sched={});save();renderSched();updBar()}};
+/* ---------- ตารางเวรอนุมัติ (แยกจากบันทึกการอยู่เวร) ---------- */
+const SHIFT_TXT=v=>v==='3'?'๓':v==='2'?'๒':v==='23'?'๒๓':'';
+function planOf(p){const k=p.id||p.name||'';if(!S.plan[k])S.plan[k]={};return S.plan[k]}
+function renderPlan(){const nd=daysIn(),t=$('#tblPlan');if(!S.plan||typeof S.plan!=='object')S.plan={};$('#planTitle').textContent='— '+monthName();
+ const sel=$('#planStart');sel.innerHTML=S.staff.map((p,i)=>`<option value="${esc(p.id||p.name)}">${i+1}. ${esc(p.name)||'(ไม่มีชื่อ)'}</option>`).join('');
+ if(S.planStart&&S.staff.some(p=>(p.id||p.name)===S.planStart))sel.value=S.planStart;
+ let h='<thead><tr><th class="nm">พนักงาน</th>';
+ for(let d=1;d<=nd;d++){const dow=new Date(S.yearBE-543,S.month-1,d).getDay();h+=`<th class="dh ${isHoliday(d)?'hol':''}">${d}<small>${TH_DOW[dow]}</small></th>`}
+ h+='<th class="tot">กะ</th></tr></thead><tbody>';let all=0;
+ S.staff.forEach((p,i)=>{const pl=planOf(p);let n=0;h+=`<tr><td class="nm">${esc(p.name)||'(ไม่มีชื่อ)'}</td>`;
+  for(let d=1;d<=nd;d++){const v=pl[d]||'';n+=(v.includes('2')?1:0)+(v.includes('3')?1:0);h+=`<td class="c ${v?'s'+v:''} ${!v&&isHoliday(d)?'hol':''}" data-i="${i}" data-d="${d}">${SHIFT_TXT(v)}</td>`}
+  all+=n;h+=`<td class="tot">${n}</td></tr>`});
+ let miss=[],dup=[];h+='<tr class="cov"><td class="nm" style="font-size:12px;color:var(--muted)">ตรวจความครอบคลุม</td>';
+ for(let d=1;d<=nd;d++){let n2=0,n3=0;S.staff.forEach(p=>{const v=planOf(p)[d]||'';if(v.includes('2'))n2++;if(v.includes('3'))n3++});
+  let cls='cov-ok',txt='✓';if(n3===0||(isHoliday(d)&&n2===0)){cls='cov-miss';txt='!';miss.push(d)}else if(n3>1||n2>1){cls='cov-dup';txt='×2';dup.push(d)}
+  h+=`<td class="${cls}" title="กะ๒: ${n2} คน, กะ๓: ${n3} คน">${txt}</td>`}
+ h+=`<td class="tot"><b>${all}</b></td></tr></tbody>`;t.innerHTML=S.staff.length?h:'';
+ let n='';if(!S.staff.length)n='<div class="note warn">ยังไม่มีรายชื่อผู้อยู่เวร — เพิ่มได้ที่ขั้นตอน 2</div>';
+ else{if(miss.length)n+=`<div class="note bad">ยังไม่มีผู้อยู่เวรครบในวันที่: ${miss.join(', ')}</div>`;if(dup.length)n+=`<div class="note warn">มีผู้อยู่เวรซ้ำกะเดียวกันในวันที่: ${dup.join(', ')}</div>`;if(!miss.length&&!dup.length)n='<div class="note ok">ครอบคลุมครบทุกวัน ไม่มีเวรซ้ำ</div>'}
+ $('#planNote').innerHTML=n}
+$('#planStart').onchange=()=>{S.planStart=$('#planStart').value;save()};
+$('#tblPlan').onclick=e=>{const td=e.target.closest('td.c');if(!td)return;const pl=planOf(S.staff[+td.dataset.i]),d=+td.dataset.d,cur=pl[d]||'';
+ const nx=CYCLE[(CYCLE.indexOf(cur)+1)%CYCLE.length];if(nx)pl[d]=nx;else delete pl[d];save();renderPlan()};
+$('#btnPlanClear').onclick=async()=>{if(await ask('ล้างตารางเวรอนุมัติของทุกคน?')){S.plan={};save();renderPlan()}};
+$('#btnPlanAuto').onclick=async()=>{if(!S.staff.length)return;const has=Object.values(S.plan||{}).some(o=>Object.keys(o).length);
+ if(has&&!await ask('จัดเวรวนตามลำดับรายชื่อทั้งเดือนใหม่ (ทับตารางเวรอนุมัติเดิม)?'))return;
+ S.planStart=$('#planStart').value;S.plan={};let k=Math.max(0,S.staff.findIndex(p=>(p.id||p.name)===S.planStart));
+ for(let d=1;d<=daysIn();d++){planOf(S.staff[k%S.staff.length])[d]=isHoliday(d)?'23':'3';k++}save();renderPlan();toast('จัดเวรวนตามลำดับแล้ว')};
 
 /* ---------- STEP 4 ---------- */
 function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th></tr></thead><tbody>';
@@ -430,7 +467,7 @@ function memoPreview(T){const wt=['ปฏิบัติงานให้หน
  <p style="margin:4px 0">โดยให้ ${esc(S.sup)} ${esc(S.supPos)} เป็นผู้ควบคุมการปฏิบัติงาน</p><div class="c" style="margin-top:20px">(${esc(S.sup)})<br>${esc(S.supPosShort)}</div>`}
 
 function updBar(){const T=totals();$('#barTotal').textContent=fmt(T.grand)+' ฿';$('#barSub').textContent=`${S.office} · ${monthName()} · ${S.staff.length} คน · ${T.sh} กะ`}
-function render(s){if(s==1)bindForm();if(s==2)renderStaff();if(s==3)renderSched();if(s==4)renderCalc();updBar()}
+function render(s){if(s==1)bindForm();if(s==2)renderStaff();if(s==3)renderSched();if(s==4)renderCalc();if(s==5)renderPlan();updBar()}
 
 /* ---------- JSON / reset / theme ---------- */
 const DLP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
