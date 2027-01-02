@@ -132,7 +132,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
   <button data-s="5"><span class="n">3</span>ตารางเวรอนุมัติ</button>
   <button data-s="3"><span class="n">4</span>บันทึกการอยู่เวร</button>
   <button data-s="4"><span class="n">5</span>ตรวจสอบ & ส่งออก</button>
-  <button data-s="6"><span class="n">6</span>ตารางเวร</button>
+  <button data-s="6"><span class="n">6</span>ตารางเวรปฏิบัติงานจริง</button>
 </nav></header>
 
 <section id="gate" class="hidden"><div class="card" style="max-width:420px;margin:40px auto"><h2>เข้าสู่ระบบผู้ดูแล</h2><p class="sub">ใช้รหัสพนักงานและรหัสผ่านเดียวกับหน้า Admin ของระบบงาน กฟส.จอมพระ (ข้อมูลเงินเดือนดูได้เฉพาะผู้ดูแล)</p>
@@ -608,6 +608,7 @@ $('#btnFormPdf').onclick=()=>exportForm('pdf');$('#btnFormJpg').onclick=()=>expo
 /* ---------- เวอร์ชัน และแจ้งอัปเดต ----------
  ขึ้นเว็บทุกครั้ง: เพิ่มรายการบนสุดใน CHANGELOG และแก้ standby/version.json ให้ v กับ label ตรงกับรายการบนสุด */
 const CHANGELOG=[
+ {v:'2570-01-02.7',label:'V1.10 · 2 ม.ค. 2570',items:['เปลี่ยนชื่อแท็บ 6 เป็น ตารางเวรปฏิบัติงานจริง']},
  {v:'2570-01-02.6',label:'V1.9 · 2 ม.ค. 2570',items:['เพิ่มแท็บ 6 ตารางเวรปฏิบัติงานจริง จัดอัตโนมัติทุกเดือนตั้งแต่ พ.ย. 2569 พร้อมตารางสรุปรายคน','ส่งออกตารางเวรเป็น Excel (เดือนละชีต ตามแบบไฟล์ตัวอย่าง) PDF และ JPEG']},
  {v:'2570-01-02.5',label:'V1.8 · 2 ม.ค. 2570',items:['ผู้ควบคุมการปฏิบัติงาน (ชื่อและตำแหน่ง) ดึงจากพนักงานหมวดสิทธิ์ ผู้จัดการ ในฐานข้อมูล']},
  {v:'2570-01-02.4',label:'V1.7 · 2 ม.ค. 2570',items:['ตารางเวรรายวัน (PDF, JPEG, Word): เอาช่องผู้จัดตารางเวรออก','ชื่อและตำแหน่งเต็มของผู้จัดการอยู่กึ่งกลางใต้เส้นลงชื่อ']},
