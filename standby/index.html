@@ -174,7 +174,7 @@ body:not(.is-hosted) .hosted{display:none!important}body.locked .wrap>section:no
 <!-- STEP PLAN -->
 <section data-p="5" class="hidden">
 <div class="card"><h2>3. ตารางเวรอนุมัติ <span id="planTitle" style="color:var(--muted);font-weight:500"></span></h2>
-<p class="sub">ตารางเวรที่จัดไว้ล่วงหน้า แยกจากบันทึกการอยู่เวรและยอดเงิน · กดจัดเวรวนตามลำดับรายชื่อ แล้วคลิกช่องเพื่อแก้ได้ (ว่าง → กะ ๓ → กะ ๒+๓ → กะ ๒ → ว่าง)</p>
+<p class="sub">ตารางเวรที่จัดไว้ล่วงหน้า แยกจากบันทึกการอยู่เวรและยอดเงิน · จัดเวรวนตามลำดับรายชื่อ: วันทำงาน 1 คน (กะ ๓) วันหยุดและเสาร์-อาทิตย์แยก 2 คน (กะ ๒ กับกะ ๓) และไม่ให้คนเดิมอยู่เวรวันติดกัน · คลิกช่องเพื่อแก้ได้ (ว่าง → กะ ๓ → กะ ๒+๓ → กะ ๒ → ว่าง)</p>
 <div class="legend"><span><i style="background:#5b2a86"></i>กะ ๓ 16:30-00:30</span><span><i style="background:#d9a441"></i>กะ ๒ 08:30-16:30</span><span><i style="background:linear-gradient(135deg,#d9a441 50%,#5b2a86 50%)"></i>กะ ๒+๓ (วันหยุด)</span><span><i style="background:var(--hol);border:1px solid var(--line)"></i>วันหยุด</span></div>
 <div class="tools" style="align-items:center"><label style="display:flex;align-items:center;gap:6px;font-size:14px">เริ่มวันที่ 1 จาก <select id="planStart" style="font:inherit;font-size:14px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--fg)"></select></label><button class="sm primary" id="btnPlanAuto">จัดเวรวนตามลำดับ</button><button class="sm" id="btnPlanClear">ล้างตารางเวรอนุมัติ</button></div>
 <div class="scroll" style="max-height:70vh"><table class="sched" id="tblPlan"></table></div>
@@ -445,7 +445,16 @@ $('#btnPlanClear').onclick=async()=>{if(await ask('ล้างตาราง�
 $('#btnPlanAuto').onclick=async()=>{if(!S.staff.length)return;const has=Object.values(S.plan||{}).some(o=>Object.keys(o).length);
  if(has&&!await ask('จัดเวรวนตามลำดับรายชื่อทั้งเดือนใหม่ (ทับตารางเวรอนุมัติเดิม)?'))return;
  S.planStart=$('#planStart').value;S.plan={};let k=Math.max(0,S.staff.findIndex(p=>(p.id||p.name)===S.planStart));
- for(let d=1;d<=daysIn();d++){planOf(S.staff[k%S.staff.length])[d]=isHoliday(d)?'23':'3';k++}save();renderPlan();toast('จัดเวรวนตามลำดับแล้ว')};
+ // วันทำงาน: 1 คน (กะ ๓) · วันหยุด/เสาร์-อาทิตย์: แยก 2 คน (กะ ๒ และกะ ๓) · ไม่ให้คนเดิมอยู่เวรวันติดกัน
+ const N=S.staff.length;let prev=new Set(),warn=false;
+ for(let d=1;d<=daysIn();d++){const slots=isHoliday(d)?['2','3']:['3'];const today=new Set();
+  for(const sh of slots){let pick=-1;
+   for(let t=0;t<N;t++){const j=(k+t)%N;if(!today.has(j)&&!prev.has(j)){pick=j;break}}
+   if(pick<0){warn=true;for(let t=0;t<N;t++){const j=(k+t)%N;if(!today.has(j)){pick=j;break}}}
+   if(pick<0){warn=true;pick=k%N}
+   const pl=planOf(S.staff[pick]);pl[d]=(pl[d]?'23':sh);today.add(pick);k=pick+1}
+  prev=today}
+ save();renderPlan();toast(warn?'จัดเวรแล้ว แต่คนไม่พอ มีบางวันที่ต้องอยู่เวรติดกัน':'จัดเวรวนตามลำดับแล้ว')};
 
 /* ---------- STEP 4 ---------- */
 function renderCalc(){const T=totals();let h='<thead><tr><th>ชื่อ</th><th class="num">จำนวนกะ</th><th class="num">อัตรา/ชม.</th><th class="num">อัตรา/กะ</th><th class="num">รวมเงิน</th></tr></thead><tbody>';
@@ -533,7 +542,7 @@ function docPlan(){const o=[];const nd=daysIn();const tw=16838-Math.round(2.2*CM
    return cell(para(run(SHIFT_TXT(v),{sz:11,b:!!v}),{al:'center'}),dW,v==='3'?{fill:'E4D7F0'}:v==='2'?{fill:'F6E6C2'}:v==='23'?{fill:'EBD9D2'}:isHoliday(d)?{fill:'FFF4EA'}:{})});
   rows.push({h:420,c:[cell(para(run(String(k+1),{sz:12}),{al:'center'}),400),cell(para(run(p.name,{sz:12}),{al:'left'}),nmW),...cs,cell(para(run(String(n),{sz:12,b:true}),{al:'center'}),totW)]})});
  o.push(table(grid,rows));
- o.push(para(run('หมายเหตุ   ๓ = กะ ๓ เวลา 16.30 - 00.30 น.     ๒ = กะ ๒ เวลา 08.30 - 16.30 น.     ๒๓ = กะ ๒ และ กะ ๓ (วันหยุด)     ช่องสีส้ม = วันหยุด',{sz:12}),{before:120}));
+ o.push(para(run('หมายเหตุ   ๓ = กะ ๓ เวลา 16.30 - 00.30 น.     ๒ = กะ ๒ เวลา 08.30 - 16.30 น.     ๒๓ = กะ ๒ และ กะ ๓     ช่องสีส้ม = วันหยุด',{sz:12}),{before:120}));
  o.push(para('',{after:500}));
  o.push(para(run('ลงชื่อ ..................................................... ผู้จัดตารางเวร',{sz:14}),{ind:1000}));
  o.push(para(run('( ..................................................... )',{sz:14}),{ind:1500,after:200}));
